@@ -1,0 +1,5 @@
+import { open } from './browser.mjs';const {b,p,errs}=await open('http://localhost:5173/');await p.waitForFunction(()=>window.__game,null,{timeout:30000});await p.evaluate(()=>window.__auto=true);await p.waitForTimeout(500);
+await p.click('[data-a=new]');await p.waitForTimeout(200);await p.click('[data-i="0"]');await p.waitForTimeout(900);await p.screenshot({path:'tools/shots/n1.jpg'});await p.click('#sel .go.s');await p.waitForTimeout(3000);await p.screenshot({path:'tools/shots/n2.jpg'});await p.waitForTimeout(6000);await p.screenshot({path:'tools/shots/n3.jpg'});await p.waitForTimeout(3700);await p.screenshot({path:'tools/shots/n4.jpg'});await p.waitForTimeout(5500);
+console.log(JSON.stringify(await p.evaluate(()=>[__game.W.cut,__game.cam.cut,__game.W.p.x,__game.W.p.y,__game.W.p.z,__game.W.p.hp,__game.vehicles.length])),errs);
+// walk to Olive by hand
+await p.keyboard.press('KeyE');await p.waitForTimeout(400);console.log(await p.evaluate(()=>[__game.prompt.cur?.t,__game.M.cur?.d.id]));await b.close();

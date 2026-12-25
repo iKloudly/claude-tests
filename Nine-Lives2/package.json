@@ -1,0 +1,19 @@
+{
+  "name": "nine-lives2",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && node build.mjs",
+    "test": "node tests/play.mjs && node tests/opening.mjs && node tests/campaign.mjs && node tests/stability.mjs"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "typescript": "5.7.3",
+    "playwright": "1.49.1",
+    "esbuild": "0.25.12"
+  }
+}

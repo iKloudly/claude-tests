@@ -1,0 +1,9 @@
+// Real key presses: steal a car, get chased, shoot, heist lobby.
+import {game} from './h.mjs';const t=await game({cat:'shadow',save:{done:{m1:3,m2:2,m3:1,m4:3,m5:1,m6:1,m7:1,m8:1},choice:{heist:'loud',crew:'reyna'},money:8000,weapons:['claws','hairball','bazooka'],ammo:{hairball:300,bazooka:12},hour:20.4}});const {ev,wait,shot,log,p,hold}=t;
+await ev(()=>{g.setWeather('rain',true);const v=new g.Vehicle('muscle',g.X[9]-2.6,g.Z[4]-20,Math.PI);window.V=v;g.at(g.X[9],g.Z[4]-20,Math.PI);g.W.p.enter(v);g.setStars(4);});
+await p.keyboard.down('KeyW');for(let i=0;i<9;i++){await wait(1100);if(i===3)await shot('n1');if(i===5)await hold('KeyA',160);if(i===7)await shot('n2');}
+log('chase',await ev(()=>({stars:g.W.wanted.stars,spd:V.speed,hp:V.hp,x:V.x|0,z:V.z|0,cops:g.vehicles.filter(v=>v.ai?.mode==='chase').map(v=>[Math.hypot(v.x-V.x,v.z-V.z)|0,+v.speed.toFixed(0)]),heli:!!g.heliInfo(),fps:g.perf.fps})));await p.keyboard.up('KeyW');
+await ev(()=>{g.W.p.exit(true);g.clearWanted(false);const d=g.M.defs.find(d=>d.id==='m9');g.at(d.x,d.z,0);g.startMission(d);});await wait(1500);await t.key('KeyE');await wait(400);
+await ev(()=>{const G=g.nav.goal;g.at(G.x,G.z,Math.PI/2,g.interiors.find(i=>i.id==='bank').y+.05);g.Combat.select('hairball');});await wait(700);
+await ev(()=>{const n=g.W.npcs.filter(n=>n.team==='kennel'&&!n.dead)[0];const q=g.W.p;if(n)g.cam.yaw=Math.atan2(n.x-q.x,n.z-q.z);g.fake.down('Mouse2');});await wait(300);await ev(()=>g.fake.down('Mouse0'));await wait(900);await shot('n3');await wait(500);await ev(()=>{g.fake.up('Mouse0');g.fake.up('Mouse2');});log('heist',await ev(()=>[g.M.cur?.i,g.W.p.hp,document.querySelector('#obj .o').textContent,document.querySelector('#obj .x').textContent]));
+await ev(()=>{g.bus.emit('abort');g.W.p.hp=g.W.p.maxHp;g.setWeather('clear',true);g.at(g.landmarks.club.x+10,g.landmarks.club.z,-Math.PI/2);});await wait(3500);await shot('n4');await t.end();

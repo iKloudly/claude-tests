@@ -1,0 +1,49 @@
+{
+  "name": "nine-lives",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nine Lives: an open-world 3D cat crime-comedy",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "start": "vite build && vite preview --open",
+    "desktop": "npm run build && npx --yes electron@33 . --windowed",
+    "package": "npm run build && npx --yes -p electron@33 -p electron-builder@25 electron-builder --dir"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "playwright": "1.49",
+    "typescript": "5.7",
+    "vite": "^6.4.6"
+  },
+  "main": "desktop/main.cjs",
+  "build": {
+    "appId": "com.ninelives.game",
+    "productName": "Nine Lives",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "desktop/**",
+      "package.json"
+    ],
+    "electronVersion": "33.2.1",
+    "linux": {
+      "target": "AppImage"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    }
+  }
+}
