@@ -1,6 +1,27 @@
 # Nine Lives • Port Clawdia
 
-Open **index.html** directly in desktop Chrome or Edge with hardware acceleration enabled. You can copy just this file to another computer. It contains the game, Three.js, the art and the soundtrack. No server, network or installation is needed to play.
+## Start and play
+
+You need desktop Chrome or Edge with hardware acceleration on. There is nothing to install and no server to start.
+
+1. Open the `Nine-Lives2` folder in your file manager.
+2. Open **index.html** in Chrome or Edge, by double-clicking it or dragging it into a browser window.
+
+That one file contains the game, Three.js, the art and the soundtrack. It works offline, and you can copy just that file to another computer.
+
+### Optional: play from a local server
+
+Use this if your browser won't open local files. It needs [Node.js](https://nodejs.org) 18 or newer. From the root of the repo:
+
+```sh
+cd Nine-Lives2
+npm install
+npx esbuild --servedir=. --serve=127.0.0.1:5174
+```
+
+Open **http://localhost:5174** and leave the terminal open while you play. Press Ctrl+C to stop. Saves made here are separate from saves made by opening the file directly.
+
+### Your first few minutes
 
 Choose a cat, change its look with **Style**, then select **Hit the streets**. Follow the gold marker to the first meeting, then walk to the Salty Paw on the other side of the street. Shops open on the north side of their blocks. Walk up to the counter and press **E**.
 
@@ -29,7 +50,7 @@ Three local slots save story checkpoints, collectibles, appearance, inventory an
 
 ## Rebuilding and testing
 
-For contributors in WSL Bash, run these commands from Nine-Lives2 with Node and npm installed.
+`index.html` is generated from `src/` and `audio/`, so don't edit it by hand. After changing the source, run these commands from Nine-Lives2 with Node and npm installed, and commit the new `index.html`.
 
 ```sh
 npm ci
