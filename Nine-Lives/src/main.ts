@@ -1,20 +1,22 @@
 /** Boot, frame loop, quality settings, menu stage, respawns. */
 import * as THREE from 'three';
 import { S, OPT, PRESET, Save, writeSave, fresh, cash, stat, readSave, saveOpt, store } from './core/state';
-import { bus, clamp, clamp01, damp, dist2, R, money } from './core/util';
+import { bus, clamp, clamp01, damp, dist2, R, money, lerp } from './core/util';
 import { initInput, pollInput, endInput, pressed, consume, inp, lock, fake, down } from './core/input';
 import { W } from './systems/ctx';
 import { generate, landmarks, interiors, props, roofs, sardines, pois } from './world/city';
 import { buildWorld, world, stream } from './world/geo';
 import { initProps, propGroup, updateProps } from './world/props';
 import { scene, camera, sun, env, setWeather, updateEnv, setLightPool, renderMirror, mirror, headA } from './world/env';
-import { initPost, composer, bloom, gradeU } from './world/post';
+import { sizePost, renderFrame, post, gradeU, target, compilePost } from './world/post';
 import { initPhysics, physStats, stepPhysics } from './systems/physics';
 import { initFx, updateFx, fx } from './systems/fx';
 import { initPlay, updatePlay, own, prompt } from './systems/play';
 import { Combat } from './systems/combat';
 import { Player } from './entities/player';
-import { vehGroup, vehicles, Vehicle } from './entities/vehicle';
+import { vehGroup, vehicles, Vehicle, rareMats } from './entities/vehicle';
+import { Animal, SHAPES } from './entities/animal';
+import { CATS } from './data/cats';
 import { crowd, Npc, makeGang } from './entities/npc';
 import { traffic, unseat, newAI } from './systems/traffic';
 import { clearWanted, setStars, heliInfo } from './systems/police';
@@ -25,16 +27,23 @@ import * as UI from './ui/ui';
 import { M, startMission, updateMission, inScene, abort } from './systems/mission';
 import { STORY, resetVault, openVault } from './data/story';
 import * as A from './systems/activities';
+import * as RPG from './systems/rpg';
 import { terrain, districtAt, D, isWater, X, Z } from './world/terrain';
 import { floorAt, boxes, ceilAt } from './world/collide';
 
+import { setShadows, renderShadows, bakeVisibility, casters } from './world/light';
+import { bakeSurfaces, leafAtlas } from './world/tex';
+import { setGrass, updateGrass } from './world/grass';
+import { U } from './world/materials';
+import { VEH } from './data/vehicles';
 const canvas=document.getElementById('c') as HTMLCanvasElement;let r:THREE.WebGLRenderer;let dyn=1,vw=0,vh=0,built=false;
-function detect(){if(store.get('ninelives.opt'))return;const g=r.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'').toLowerCase();const p=/swiftshader|llvmpipe|software/.test(n)?'low':/intel|mali|adreno|uhd|iris/.test(n)?'medium':/apple|rtx|rx \d{4}|radeon pro/.test(n)?'high':'high';OPT.preset=p;Object.assign(OPT,PRESET[p]);saveOpt();}
-let lights=-1,sh=-1;
-function apply(){const lo=OPT.preset==='low',dpr=Math.min(devicePixelRatio||1,lo?1:1.5);const w=Math.max(320,Math.round(innerWidth*dpr*OPT.scale*dyn)),h=Math.max(200,Math.round(innerHeight*dpr*OPT.scale*dyn));if(w!==vw||h!==vh||!built){r.setSize(w,h,false);if(!built)initPost(r,w,h,lo?0:4,OPT.bloom);else composer.setSize(w,h);vw=w;vh=h;built=true;}
-  bloom.enabled=OPT.bloom;bloom.resolution.set(w/2,h/2);mirror.on=OPT.mirror;camera.aspect=innerWidth/innerHeight;camera.far=1500;camera.updateProjectionMatrix();
-  if(sh!==OPT.shadows){sh=OPT.shadows;sun.castShadow=sh>0;const s=[512,1024,2048,4096][sh];sun.shadow.mapSize.set(s,s);sun.shadow.map?.dispose();sun.shadow.map=null;}
-  const n=lo?2:OPT.shadows>=3?10:OPT.shadows>=2?7:4;if(n!==lights){lights=n;setLightPool(n);}crowd.max=lo?18:OPT.shadows>=2?42:34;traffic.max=lo?11:OPT.shadows>=2?22:17;traffic.parked=lo?10:OPT.shadows>=2?22:16;gradeU.uMode.value=OPT.color;}
+function detect(){if(OPT.found)return;OPT.found=true;const g=r.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),n=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'').toLowerCase();const p=/swiftshader|llvmpipe|software/.test(n)?'low':/intel|mali|adreno|uhd|iris/.test(n)?'medium':/apple|rtx|rx \d{4}|radeon pro/.test(n)?'high':'high';OPT.preset=p;Object.assign(OPT,PRESET[p]);saveOpt();}
+let lights=-1,sh=-1,gr=-1;
+/** Canvas pixels are capped so a 4K monitor does not quadruple the cost of the full-screen passes. */
+function apply(){const pi=['low','medium','high','ultra'].indexOf(OPT.preset),q=pi<0?OPT.shadows:pi,cap=[960,1080,1280,1700][q]*OPT.res;const dpr=Math.min(devicePixelRatio||1,2),k=Math.min(1,cap/(innerHeight*dpr)),w=Math.max(320,Math.round(innerWidth*dpr*k)),h=Math.max(200,Math.round(innerHeight*dpr*k));if(w!==vw||h!==vh||!built){r.setPixelRatio(1);r.setSize(w,h,false);vw=w;vh=h;built=true;}
+  sizePost(w,h,Math.min(1,OPT.scale));post.bloom=OPT.bloom;post.ao=OPT.ao;mirror.on=OPT.mirror;camera.aspect=innerWidth/innerHeight;camera.near=.12;camera.far=1500;camera.updateProjectionMatrix();
+  if(sh!==OPT.shadows){sh=OPT.shadows;setShadows(sh);}const g=[0,3500,7500,14000][OPT.grass];if(g!==gr){gr=g;setGrass(g,scene);}
+  const n=[3,5,8,10][q];if(n!==lights){lights=n;setLightPool(n);}crowd.max=[18,30,42,50][q];traffic.max=[11,17,22,24][q];traffic.parked=[10,16,22,24][q];gradeU.uMode.value=OPT.color;}
 bus.on('options',apply);addEventListener('resize',()=>built&&apply());
 /* ---------- menu stage ---------- */
 const stage={x:0,y:0,z:0,yaw:0,t:0,preview:false};
@@ -62,43 +71,66 @@ bus.on('respawn',respawn);async function respawn(){down_=0;await UI.fade(1,500);
 bus.on('unlock',()=>{if(S.mode==='play'&&!UI.anyScreen()&&!(window as any).__auto)UI.pause();});document.addEventListener('visibilitychange',()=>{suspend(document.hidden);if(document.hidden&&S.mode==='play'&&!UI.anyScreen())UI.pause();});
 canvas.addEventListener('click',()=>{initAudio();if(S.mode==='play'&&!UI.anyScreen())lock();});addEventListener('pointerdown',()=>initAudio());addEventListener('keydown',()=>initAudio());
 /* ---------- frame ---------- */
-let last=0,acc=0,fpsN=0,fpsT=0,fps=60,slow=0,fast=0,strT=0;export const perf={fps:60,cpu:0,calls:0,tris:0,frames:0};
-const focus=new THREE.Vector3();
+let sdt=1/60,debt=0,ft=1/60,slow=0,dT=0,hold=0,last=0,acc=0,fpsN=0,fpsT=0,fps=60,strT=0;export const perf={fps:60,cpu:0,calls:0,tris:0,frames:0};
+const focus=new THREE.Vector3(),sv=new THREE.Vector3(),pv=new THREE.Vector3(),lp=new THREE.Vector3(),sp3=new THREE.Vector3(),cd3=new THREE.Vector3();
 function step(dt:number){
   pollInput(dt);if(cam.photo)UI.photoTick();const wheel=S.mode==='play'&&UI.updateWheel();const mode=S.mode;let g=dt;
   if(W.hitstop>0){W.hitstop-=dt;g=dt*0.06;}else if(wheel)g=dt*0.2;W.dt=g;
   UI.menuNav(dt);
-  if(mode==='play'&&!UI.anyScreen()&&!inScene()&&!intro){if(pressed('pause')){consume('pause');UI.pause();}else if(pressed('map')&&!W.cut){consume('map');UI.openMap();}else if(pressed('phone')&&!cam.photo&&!W.cut&&W.p.koT<=0){consume('phone');UI.openPhone();}}
+  if(mode==='play'&&!UI.anyScreen()&&!inScene()&&!intro){if(pressed('pause')){consume('pause');UI.pause();}else if(pressed('map')&&!W.cut){consume('map');UI.openMap();}else if(pressed('phone')&&!cam.photo&&!W.cut&&W.p.koT<=0){consume('phone');UI.openPhone();}else if(pressed('hero')&&!cam.photo&&!W.cut&&W.p.koT<=0){consume('hero');UI.openHero();}}
   const p=W.p;
   if(mode==='menu'){W.time+=dt;menuCam(dt);updatePlay(dt);p.x=stage.x;p.y=stage.y;p.z=stage.z;env.lock=true;}
-  else if(S.mode==='play'){env.lock=false;if(intro)introTick(dt);updateMission(g);updatePlay(g);A.updateActivities(g);A.achievements(dt);if(down_>0){down_-=dt;if(down_<=0)respawn();}}
+  else if(S.mode==='play'){env.lock=false;if(intro)introTick(dt);updateMission(g);updatePlay(g);A.updateActivities(g);RPG.updateRpg(g);A.achievements(dt);if(down_>0){down_-=dt;if(down_<=0)respawn();}}
   if(S.mode==='play'||mode==='menu')updateCam(dt);
 }
 function frame(t:number){requestAnimationFrame(frame);if(!last)last=t;let dt=(t-last)/1000;if(OPT.fps&&dt<1/OPT.fps-0.002)return;last=t;const raw=dt;dt=Math.min(dt,0.05);const c0=performance.now();
+  // Timer noise makes steady motion judder, so animate with a smoothed step that never drifts from real time.
+  sdt=lerp(sdt,dt,Math.abs(dt-sdt)>.02?1:.18);debt=clamp(debt+dt-sdt,-.03,.03);const fix=debt*.12;debt-=fix;dt=clamp(sdt+fix,.001,.05);
   try{step(dt);render(dt);}catch(e){console.error(e);}
   endInput();perf.cpu=damp(perf.cpu,performance.now()-c0,4,dt);perf.frames++;fpsN++;fpsT+=raw;if(fpsT>0.5){fps=fpsN/fpsT;perf.fps=fps;fpsN=0;fpsT=0;UI.fpsText(Math.round(fps)+' fps');
-    if(OPT.preset!=='custom'&&S.mode==='play'&&!document.hidden){if(fps<27)slow++;else slow=0;if(fps>(OPT.fps||60)*0.93)fast++;else fast=0;if(slow>5&&dyn>0.62){dyn=Math.max(0.62,dyn-0.1);slow=0;apply();}else if(fast>24&&dyn<1){dyn=Math.min(1,dyn+0.06);fast=0;apply();}}}}
+  }
+  // Adaptive resolution: only a viewport moves, so it can react several times a second.
+  ft=lerp(ft,raw,raw>.1?.02:.06);if(OPT.adapt&&!document.hidden){dT-=raw;const goal=1/(OPT.fps||OPT.goal);if(dT<=0){dT=.25;const lo=OPT.preset==='ultra'?.75:.56;if(ft>goal*1.1&&dyn>lo)dyn=Math.max(lo,dyn*(ft>goal*1.5?.9:.96));else if(ft<goal*1.04&&dyn<1){hold++;if(hold>6){dyn=Math.min(1,dyn*1.025);}}else hold=0;
+      // Still far too slow at the lowest resolution: step the preset down once in a while, unless the player chose it.
+      slow=ft>goal*1.7&&dyn<=lo+.02?slow+1:0;if(slow>24&&OPT.autoq&&OPT.preset!=='low'){slow=0;const n=OPT.preset==='ultra'?'high':OPT.preset==='high'?'medium':'low';OPT.preset=n;Object.assign(OPT,PRESET[n]);saveOpt();apply();UI.toast('Graphics set to '+n,'Keeps the game smooth. Change it under Settings.');}}}else dyn=1;}
 function render(dt:number){const p=W.p,q=p.pos,ind=!!W.interior&&!p.car;const paused=S.mode==='pause'||S.mode==='ui';
   focus.set(q.x+Math.sin(cam.yaw)*18,q.y||0,q.z+Math.cos(cam.yaw)*18);if(S.mode==='menu')focus.set(stage.x,stage.y,stage.z-14);strT-=dt;if(strT<=0){strT=0.1;stream(q.x,q.z,330*OPT.draw,1);}
   camera.updateMatrixWorld();updateProps(camera.position.x,camera.position.z,camera,OPT.draw);if(!paused)updateFx(dt*(W.hitstop>0?0.1:1));
   const v=p.car;if(v&&env.night>0.25&&!v.dead){headA.position.set(v.x+v.fx*v.d.L*0.45,v.y+0.75,v.z+v.fz*v.d.L*0.45);headA.target.position.set(v.x+v.fx*16,v.y-0.6,v.z+v.fz*16);headA.intensity=75*env.night;}else headA.intensity=0;
-  updateEnv(paused?0:dt,focus,r,OPT.shadows>=2?58:44,ind,1200*OPT.draw);
-  if(gradeU){gradeU.uHurt.value=damp(gradeU.uHurt.value,S.mode==='menu'?0:clamp01(p.hurtT*1.4+(p.hp<p.maxHp*0.28?0.35+0.15*Math.sin(W.time*5):0)),8,dt);gradeU.uBoost.value=damp(gradeU.uBoost.value,(v&&v.boost>0?0.8:0)+(p.def.abil==='zoomies'&&p.abilT>0?0.6:0)+(v?clamp01((v.speed-26)/26)*0.35:0),6,dt);gradeU.uGray.value=damp(gradeU.uGray.value,p.koT>0?0.85:0,3,dt);}
-  r.info.reset();renderMirror(r,vw,vh,q.x>470||q.z>430||q.x<-250&&q.z>120);composer.render();perf.calls=r.info.render.calls;perf.tris=r.info.render.triangles;
+  updateEnv(paused?0:dt,focus,r,ind,1200*OPT.draw);updateGrass(camera.position,Math.sin(cam.yaw),Math.cos(cam.yaw),p,OPT.grass>0&&!ind);
+  gradeU.uHurt.value=damp(gradeU.uHurt.value,S.mode==='menu'?0:clamp01(p.hurtT*1.4+(p.hp<p.maxHp*0.28?0.35+0.15*Math.sin(W.time*5):0)),8,dt);gradeU.uBoost.value=damp(gradeU.uBoost.value,(v&&v.boost>0?0.8:0)+(p.def.abil==='zoomies'&&p.abilT>0?0.6:0)+(v?clamp01((v.speed-26)/26)*0.35:0),6,dt);gradeU.uGray.value=damp(gradeU.uGray.value,p.koT>0?0.85:0,3,dt);
+  r.info.reset();scene.updateMatrixWorld();camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  sv.set(camera.position.x+Math.sin(cam.yaw)*60,0,camera.position.z+Math.cos(cam.yaw)*60);pv.set(q.x+Math.sin(cam.yaw)*6,q.y||0,q.z+Math.cos(cam.yaw)*6);if(S.mode==='menu')pv.set(stage.x,stage.y,stage.z);renderShadows(r,scene,env.L,sv,pv,dt);
+  renderMirror(r,vw,vh,q.x>470||q.z>430||q.x<-250&&q.z>120);
+  const px=v?v.x:p.x,py=v?v.y:p.y,pz=v?v.z:p.z;post.playerD.set(px-lp.x,py-lp.y,pz-lp.z);if(post.playerD.lengthSq()>25){post.playerD.set(0,0,0);post.reset=true;}lp.set(px,py,pz);
+  // project the sun for light shafts
+  sp3.copy(env.L).multiplyScalar(900).add(camera.position).project(camera);const vis=env.L.dot(camera.getWorldDirection(cd3))>0&&env.night<.6&&!ind?clamp01(1.6-Math.hypot(sp3.x,sp3.y))*(1-env.cloud*.7):0;gradeU.uSun.value.set(sp3.x*.5+.5,sp3.y*.5+.5,OPT.bloom?vis:0);gradeU.uRay.value.copy(sun.color);gradeU.uExp.value=damp(gradeU.uExp.value,ind?1.25:1.0+env.night*.28,3,dt);
+  renderFrame(r,OPT.scale*dyn);perf.calls=r.info.render.calls;perf.tris=r.info.render.triangles;
   UI.updateHud(dt);
   if(audioReady()){const f=cam.yaw;ears.x=camera.position.x;ears.y=camera.position.y;ears.z=camera.position.z;ears.rx=-Math.cos(f);ears.rz=Math.sin(f);const sea=clamp01(1-Math.min(Math.abs(700-q.x),Math.abs(620-q.z),Math.max(0,q.x+250))/170);const act=S.mode==='play';
     updateLoops(dt,{rain:env.rain,sea,wind:0.2+clamp01((q.y-8)/60)*0.8+env.rain*0.2,city:(1-sea*0.5)*0.8,night:env.night*(env.rain<0.2?1:0),inside:env.inside,eng:act&&v&&!v.dead?v:null,skid:act&&v?v.slip:0,purr:act&&p.purrT>0.35?1:0,speed:act?(v?v.speed:Math.hypot(p.vx,p.vz)):0,fire:0});
     if(S.mode==='play'&&!M.cur&&!W.act)music.mood=W.wanted.stars>0?'chase':W.combat>0.5?'combat':'explore';updateMusic(dt);setDuck(inScene()?0.45:paused?0.35:1);}
   void acc;}
+/** Draw everything once, at night in the rain and by day indoors, so no shader is compiled in the middle of play. */
+const kept:THREE.Object3D[]=[]; // Never disposed: three.js deletes a program with its last material, and rebuilding one costs a visible stutter.
+async function warm(){const bg=vehicles[0]?.body.geometry||propGroup.children.map(o=>(o as THREE.Mesh).geometry)[0];
+  for(const [i,sh] of [0,0,10,10].entries()){const c=CATS[i%2?CATS.findIndex(q=>q.coat.fur===0):0]||CATS[0];const a=new Animal(SHAPES[c.shape],{...c.coat,hat:'',outfit:''} as any,.03,sh);a.root.position.set(stage.x+i*.6,stage.y,stage.z-3);a.root.updateMatrixWorld(true);kept.push(a.root);}
+  for(const m of rareMats()){const q=new THREE.Mesh(bg,m);q.position.set(stage.x,stage.y,stage.z-6);kept.push(q);}scene.add(...kept);
+  const cars=Object.keys(VEH).map((k,i)=>new Vehicle(k,stage.x+i*7-30,stage.z-40,0,0x8899aa)),vis:[THREE.Object3D,boolean,boolean,number][]=[];
+  // Submit every shader first and let the driver build them side by side, then draw.
+  updateEnv(0.016,focus,r,false,1200);r.setRenderTarget(target());await Promise.all([r.compileAsync(scene,camera),r.compileAsync(casters,camera),compilePost(r)]);r.setRenderTarget(null);
+  for(const [h,w] of [[22,'rain'],[13,'clear']] as const){env.hour=h;setWeather(w,true);scene.traverse(o=>{const n=(o as any).isInstancedMesh?(o as THREE.InstancedMesh).count:-1;vis.push([o,o.visible,o.frustumCulled,n]);o.visible=true;o.frustumCulled=false;if(n===0)(o as THREE.InstancedMesh).count=1;});
+    dyn=.2;try{render(0.016);}catch(e){console.warn(e);}for(const [o,v,f,n] of vis){o.visible=v;o.frustumCulled=f;if(n===0)(o as THREE.InstancedMesh).count=0;}vis.length=0;await UI.loading(h>20?.92:.96,'Practising the pounce...');}
+  dyn=1;for(const o of kept)scene.remove(o);for(const c of cars)c.remove();env.hour=19.55;setWeather('clear',true);render(0.016);post.reset=true;}
 /* ---------- boot ---------- */
 async function boot(){
-  try{r=new THREE.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false});}catch{document.getElementById('ltx').textContent='This game needs WebGL 2. Try a current version of Chrome, Edge or Firefox.';return;}
-  r.info.autoReset=false;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1;detect();
-  const t0=performance.now();await UI.loading(0.08,'Waking the city...');await initPhysics();await UI.loading(0.2,'Laying streets...');generate();await UI.loading(0.4,'Stacking buildings...');buildWorld();await UI.loading(0.58,'Hiding sardines...');initProps();paintMap();
+  try{r=new THREE.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false,depth:false,stencil:false});}catch{document.getElementById('ltx').textContent='This game needs WebGL 2. Try a current version of Chrome, Edge or Firefox.';return;}
+  r.info.autoReset=false;r.debug.checkShaderErrors=new URLSearchParams(location.search).has('debug');r.shadowMap.enabled=false;r.toneMapping=THREE.NoToneMapping;scene.matrixWorldAutoUpdate=false;detect();const an=Math.min(8,r.capabilities.getMaxAnisotropy());U.uSurf.value=bakeSurfaces(r,an);U.uLeaf.value=leafAtlas(an);
+  const t0=performance.now();await UI.loading(0.08,'Waking the city...');await initPhysics();await UI.loading(0.2,'Laying streets...');generate();await UI.loading(0.4,'Stacking buildings...');bakeVisibility(r);buildWorld();await UI.loading(0.58,'Hiding sardines...');initProps();paintMap();
   await UI.loading(0.72,'Brushing fur...');S.d=fresh('biscuit');const saved=[0,1,2].map(readSave).filter(Boolean).sort((a,b)=>b.when-a.when)[0];if(saved){S.d.cat=saved.cat;S.d.coat=saved.coat;S.d.hat=saved.hat;S.d.glasses=saved.glasses;S.d.outfit=saved.outfit;}
-  scene.add(world,propGroup,vehGroup);initFx();initPlay();W.p=new Player();W.p.build();Combat.init();initInput(canvas);M.defs=STORY();A.initActivities();apply();env.hour=19.55;setWeather('clear',true);env.lock=true;menuStage();stream(stage.x,stage.z,330,99);
-  await UI.loading(0.88,'Tuning the radio...');menuCam(0.1);updateCam(0.016);render(0.016);await UI.loading(1,'Landing on feet...');perfBoot=performance.now()-t0;UI.mainMenu();UI.loaded();requestAnimationFrame(frame);
-  (window as any).__game={S,W,OPT,M,UI,A,env,cam,fake,perf,vehicles,landmarks,interiors,pois,props,nav,traffic,crowd,prompt,Combat,scene,camera,sardines,roofs,X,Z,boot:perfBoot,setWeather,setStars,clearWanted,startMission,Vehicle,makeGang,floorAt,terrain,physStats,own,r,bus,probe,snd,radio,boxes,ceilAt,state:{writeSave,readSave},endInput,inScene,abort,step,render,openVault,resetVault,heliInfo,apply,mem:()=>({geo:r.info.memory.geometries,tex:r.info.memory.textures,npc:W.npcs.length,veh:vehicles.length})};}
+  scene.add(world,propGroup,vehGroup);initFx();initPlay();W.p=new Player();W.p.build();Combat.init();initInput(canvas);M.defs=STORY();A.initActivities();RPG.initRpg();apply();env.hour=19.55;setWeather('clear',true);env.lock=true;menuStage();stream(stage.x,stage.z,330,99);
+  await UI.loading(0.88,'Tuning the radio...');menuCam(0.1);updateCam(0.016);await warm();await UI.loading(1,'Landing on feet...');perfBoot=performance.now()-t0;UI.mainMenu();UI.loaded();requestAnimationFrame(frame);
+  (window as any).__game={RPG,PRESET,post,dynRes:()=>dyn,S,W,OPT,M,UI,A,env,cam,fake,perf,vehicles,landmarks,interiors,pois,props,nav,traffic,crowd,prompt,Combat,scene,camera,sardines,roofs,X,Z,boot:perfBoot,setWeather,setStars,clearWanted,startMission,Vehicle,makeGang,floorAt,terrain,physStats,own,r,bus,probe,snd,radio,boxes,ceilAt,state:{writeSave,readSave},endInput,inScene,abort,step,render,openVault,resetVault,heliInfo,apply,mem:()=>({geo:r.info.memory.geometries,tex:r.info.memory.textures,npc:W.npcs.length,veh:vehicles.length})};}
 bus.on('achievement',(id:string)=>(window as any).desktop?.achievement(id));
 let perfBoot=0;boot();
 void dist2;void unseat;void newAI;void stepPhysics;void fx;void D;void districtAt;void isWater;void terrain;void down;void PRESET;

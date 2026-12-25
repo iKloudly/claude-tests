@@ -1,7 +1,7 @@
 /** Data-driven mission engine: steps, cast, checkpoints, cutscenes, medals. Content lives in data/story.ts. */
 import * as THREE from 'three';
 import { W, shake } from './ctx';
-import { S, cash, stat, writeSave, lvl, OPT } from '../core/state';
+import { perk, S, cash, stat, writeSave, lvl, OPT } from '../core/state';
 import { bus, dist2, clamp, fmtTime, money, R, clamp01 } from '../core/util';
 import { pressed, consume, label } from '../core/input';
 import { Npc, makeGang } from '../entities/npc';
@@ -58,7 +58,7 @@ function advance(c:Ctx,to=c.i+1){const o=c.steps[c.i];o?.exit?.(c);c.mk?.dispose
 }
 export const setGoal=(x:number,z:number,y=0)=>{nav.goal={x,z};hud.goalY=y;};
 export const jump=(c:Ctx,n=1)=>advance(c,c.i+n);
-function pass(c:Ctx){const d=c.d,first=!S.d.done[d.id];const fast=c.t<=d.par,clean=d.stealth?!c.spotted:c.dmg<=(d.dmgPar??60);const med=1+(fast?1:0)+(clean?1:0);S.d.done[d.id]=Math.max(S.d.done[d.id]||0,med);const p=Math.round(d.pay*(first?1:0.3)*(1+(med-1)*0.15));cash(p,d.n);stat('missions');if(!d.side)S.d.act=Math.max(S.d.act,d.act);d.onDone?.(c);
+function pass(c:Ctx){const d=c.d,first=!S.d.done[d.id];const fast=c.t<=d.par,clean=d.stealth?!c.spotted:c.dmg<=(d.dmgPar??60);const med=1+(fast?1:0)+(clean?1:0);S.d.done[d.id]=Math.max(S.d.done[d.id]||0,med);const p=Math.round(d.pay*(first?1:0.3)*(1+(med-1)*0.15)*(perk('boss')?1.15:1));cash(p,d.n);stat('missions');if(!d.side)S.d.act=Math.max(S.d.act,d.act);d.onDone?.(c);
   big(d.side?'Job done':'Mission passed',`${money(p)} &nbsp; Time ${fmtTime(c.t)} (gold ${fmtTime(d.par)})${fast?' ✓':''} &nbsp; ${d.goal2||(d.stealth?'Unseen':'Under '+(d.dmgPar??60)+' damage')}${clean?' ✓':''}`,'#ffc145',6,['','🥉','🥈','🥇'][med]);snd.pass();finish(c);snap();writeSave();bus.emit('missiondone',d);}
 function finish(c:Ctx){c.over=true;M.cur=null;W.mission=null;W.noCrime=false;objective('','');timer('');nav.goal=null;hud.goalY=0;traffic.on=true;c.mk?.dispose();for(const m of c.marks)m.dispose();c.marks=[];c.mk=null;
   for(const n of c.npcs)if(n.state!=='gone'){n.keep=false;if(n.car&&n.car.driver===n&&n.team!=='ally'){unseat(n);}if(n.team==='ally'||n.role==='story'){const q=n;setTimeout(()=>{if(q.state!=='gone')q.remove();},n.car?200:9000);}else if(!n.dead){n.set('flee');n.panic=8;n.team='civ';n.role='ped';}}for(const v of c.vehs)v.mission=false;music.mood='explore';}

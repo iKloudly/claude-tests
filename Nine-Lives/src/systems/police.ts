@@ -1,7 +1,8 @@
 /** Five-paw wanted system: crimes need a witness, then patrols escalate to SWAT and a helicopter. */
 import * as THREE from 'three';
+import { caster } from '../world/light';
 import { W, shake } from './ctx';
-import { S, stat, skill, lvl, OPT } from '../core/state';
+import { perk, S, stat, skill, lvl, OPT } from '../core/state';
 import { bus, clamp, clamp01, damp, dist2, R, wrapA } from '../core/util';
 import { Npc, makeGang, witnesses } from '../entities/npc';
 import { Vehicle, vehicles } from '../entities/vehicle';
@@ -20,7 +21,7 @@ const w=W.wanted;let pend=0,pt=0,spawnT=0,sir=0;
 export const setStars=(n:number)=>{w.heat=n?T[n-1]+4:0;recalc();if(n){see();w.seen=14;}};
 function recalc(){const o=w.stars;let s=0;while(s<5&&w.heat>=T[s])s++;w.stars=s;if(s>o){snd.star();bus.emit('stars',s);stat('maxstars',Math.max(0,s-(S.d.stats.maxstars||0)));w.seen=Math.max(w.seen,8);}else if(s<o&&s===0)bus.emit('stars',0);}
 const see=()=>{const p=W.p.pos;w.lkx=p.x;w.lkz=p.z;w.seen=2.5;w.search=16+w.stars*8;w.radius=42+w.stars*22;};
-export function addHeat(n:number){if(W.noCrime)return;w.heat=Math.min(T[4]+40,w.heat+n*[0.7,1,1.25][OPT.diff]);recalc();see();}
+export function addHeat(n:number){if(W.noCrime)return;w.heat=Math.min(T[4]+40,w.heat+n*[0.7,1,1.25][OPT.diff]*(perk('ghost')?.75:1));recalc();see();}
 export function clearWanted(msg=true){if(w.stars&&msg){bus.emit('toast',{t:'You got away',s:'The heat is off. For now.',i:'paw'});stat('escapes');skill('stealth',4*w.stars);bus.emit('escaped',w.stars);}w.heat=0;w.stars=0;w.seen=0;pend=0;for(const n of W.npcs)if(n.team==='cop'&&n.role==='cop'&&!n.keep){n.mark='';if(n.state==='fight'){n.set('walk');n.startWalk();}}for(const v of vehicles)if(v.siren&&v.ai){v.siren=false;v.ai=newAI({mode:'cruise'});const [i,j]=nodeOf(v.x,v.z);v.ai.i=i;v.ai.j=j;v.ai.d=[0,1,2,3].find(d=>edge(i,j,d))??0;}bus.emit('stars',0);}
 bus.on('crime',(c:any)=>{if(W.noCrime||W.p.koT>0)return;stat('crimes');const near=witnesses(c.x,c.z,32);let cop=false,wit=0;
   for(const n of near){if(n===c.v&&n.dead)continue;if(n.team==='cop'){if(dist2(n.x,n.z,c.x,c.z)<30&&(n.canSee(34)||n===c.v)){cop=true;n.target=W.p;n.alert=9;n.set('fight');if(R()<0.6)n.bark('cop',true);}continue;}
@@ -34,7 +35,7 @@ function roadblock(){const p=W.p,q=p.pos,sp=Math.hypot(p.vx,p.vz);if(sp<9)return
 /* Helicopter */
 const heli:any={g:null,x:0,y:60,z:0,vx:0,vz:0,hp:220,on:false,rot:null,cone:null,spot:null,fire:0,down:0};
 function buildHeli(){const k=new Kit(),B=0x24365e;k.ball(B,0,0,0.6,1.1,0.95,14,0.9,1.5).box(B,0,0.25,-2.6,0.4,0.5,3.6).box(B,0,0.9,-4.2,0.1,1.2,0.7).ball(0x9fd8e0,0,0.15,1.5,0.85,0.8,12).box(0xf4f4f0,0,-0.1,-0.4,1.9,0.5,1.4).cyl(0x333842,0,1.2,0,0.1,0.12,0.5,8);for(const s of [1,-1])k.cyl(0x333842,s*0.9,-1.25,0.2,0.05,0.05,3.4,6,Math.PI/2).cyl(0x333842,s*0.8,-0.9,0.9,0.04,0.04,0.8,5,0,s*0.3).cyl(0x333842,s*0.8,-0.9,-0.5,0.04,0.04,0.8,5,0,s*0.3);
-  heli.g=new THREE.Group();const m=new THREE.Mesh(k.build(),propMat);m.castShadow=true;heli.g.add(m);heli.rot=new THREE.Mesh(new THREE.BoxGeometry(9,0.05,0.3),new THREE.MeshStandardMaterial({color:0x22252c}));heli.rot.position.y=1.5;const r2=heli.rot.clone();r2.rotation.y=Math.PI/2;heli.rot.add(r2);r2.position.y=0;heli.g.add(heli.rot);
+  heli.g=new THREE.Group();const m=new THREE.Mesh(k.build(),propMat);caster(m);heli.g.add(m);heli.rot=new THREE.Mesh(new THREE.BoxGeometry(9,0.05,0.3),new THREE.MeshStandardMaterial({color:0x22252c}));heli.rot.position.y=1.5;const r2=heli.rot.clone();r2.rotation.y=Math.PI/2;heli.rot.add(r2);r2.position.y=0;heli.g.add(heli.rot);
   const cg=new THREE.ConeGeometry(1,1,24,1,true);cg.translate(0,-0.5,0);heli.cone=new THREE.Mesh(cg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,vertexShader:'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(vec3(.85,.92,1.)*.10*(.25+h*h),1.);}'}));heli.cone.frustumCulled=false;scene.add(heli.cone);noReflect.push(heli.cone);
   heli.spot=new THREE.SpotLight(0xe6f0ff,0,140,0.13,0.4,0.6);scene.add(heli.g);heli.g.visible=heli.cone.visible=false;}
 let tx=0,tz=0;

@@ -366,8 +366,8 @@ function beach(){
 }
 function dockside(){
   for(let k=0;k<4;k++){const x=-110+k*170,z=QUAY-9,y=CURB,c=0xe8803a;
-    for(const a of [-5,5])for(const b of [-5,5])solid(x+a-0.4,y,z+b-0.4,x+a+0.4,y+20,z+b+0.4,c,{f:F.PIPE,big:true});
-    solid(x-5.6,y+20,z-5.6,x+5.6,y+22,z+5.6,c,{big:true});solid(x-1.4,y+22,z-16,x+1.4,y+23.4,z+34,c,{k:7,big:true});solid(x-1.6,y+17,z+4,x+1.6,y+20,z+8,0xf6efe2,{k:1});solid(x-0.7,y+23.4,z-0.7,x+0.7,y+34,z+0.7,c,{big:true});
+    for(const a of [-5,5])for(const b of [-5,5])solid(x+a-0.4,y,z+b-0.4,x+a+0.4,y+20,z+b+0.4,c,{f:F.PIPE,k:4,big:true});
+    solid(x-5.6,y+20,z-5.6,x+5.6,y+22,z+5.6,c,{k:4,big:true});solid(x-1.4,y+22,z-16,x+1.4,y+23.4,z+34,c,{k:7,big:true});solid(x-1.6,y+17,z+4,x+1.6,y+20,z+8,0xf6efe2,{k:1});solid(x-0.7,y+23.4,z-0.7,x+0.7,y+34,z+0.7,c,{k:4,big:true});
     solid(x-0.06,y+9,z+26,x+0.06,y+22,z+26.12,0x333333,{col:false});solid(x-3,y+6.4,z+23,x+3,y+9,z+29,G.pick(CONT),{k:4});solid(x-0.3,y+34,z-0.3,x+0.3,y+34.5,z+0.3,0xff3030,{em:4,col:false});}
   // Moored freighter
   const x0=190,x1=330,z0=QUAY+3,z1=QUAY+25;solid(x0,-4,z0,x1,2.6,z1,0x9c3f3a,{big:true});solid(x0,2.6,z0,x1,3.6,z1,0x2d3550,{big:true});solid(x0+2,3.55,z0+1.5,x1-2,3.7,z1-1.5,0x8f8a80,{});

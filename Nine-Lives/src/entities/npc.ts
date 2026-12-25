@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Animal, SHAPES, newAS, AS, Coat, OUTFITS } from './animal';
 import { W, shake } from '../systems/ctx';
-import { S, stat, skill, lvl, cash, OPT } from '../core/state';
+import { S, stat, skill, lvl, cash, OPT, perk, bonus } from '../core/state';
 import { clamp, clamp01, damp, dampA, wrapA, bus, R, dist2, lerp } from '../core/util';
 import { floorAt, pushOut, hit, los, opt, ceilAt } from '../world/collide';
 import { X, Z, NG, nodeExists, vE, hE, districtAt, D, terrain, isWater, WATER } from '../world/terrain';
@@ -48,15 +48,15 @@ export class Npc{
   bark(k:string,force=false){if(this.bub>0&&!force||this.dead)return;const t=BARKS[k]?R.pick(BARKS[k]):k;this.bub=3.2;bus.emit('bark',{n:this,t});this.s.talk=1;const p=this;setTimeout(()=>p.s.talk=0,1100);if(dist2(this.x,this.z,W.p.pos.x,W.p.pos.z)<26){if(['dog','shep','bull'].includes(this.a.shape.id)&&R()<0.5)snd.bark(this,this.voice);else snd.talk(this,this.voice,Math.min(9,2+t.length/7|0));}}
   set(st:string,t=0){this.state=st;this.t=t;}
   /** Did this animal notice the player? Distance, facing, light, stealth and cover all matter. */
-  canSee(range=this.range){const p=W.p;if(this.dead||p.koT>0||p.hide)return false;if(p.def.abil==='vanish'&&p.abilT>0)return false;const q=p.pos,d=Math.hypot(q.x-this.x,q.z-this.z,(q.y-this.y)*1.2);let r=range*(p.car?1.3:1)*(1-p.def.stats.stealth*0.28)*(1-lvl('stealth')*0.25)*(p.crouch?0.52:1)*lerp(1,0.78,env.night)*(1-env.fog*0.35);if(d>r)return false;if(d>2.6){const a=Math.abs(wrapA(Math.atan2(q.x-this.x,q.z-this.z)-this.yaw));if(a>1.15&&!(p.noise>0.7&&d<6))return false;}return los(this.x,this.y+0.7,this.z,q.x,p.y+(p.crouch?0.25:0.5),q.z);}
-  hurt(n:number,by:any,dx=0,dz=0,o:{stun?:number,fling?:number,quiet?:boolean}={}){if(this.dead||this.state==='gone'||this.immune)return;this.hp-=n;this.hitT=0.18;this.a.flash=0.9;this.a.squash(-2);this.vx+=dx*4;this.vz+=dz*4;fx.fur(this.x,this.y+0.5,this.z,this.a.coat.a);if(o.stun)this.st=Math.max(this.st,o.stun);
+  canSee(range=this.range){const p=W.p;if(this.dead||p.koT>0||p.hide)return false;if(p.def.abil==='vanish'&&p.abilT>0)return false;const q=p.pos,d=Math.hypot(q.x-this.x,q.z-this.z,(q.y-this.y)*1.2);let r=range*(p.car?1.3:1)*(1-p.def.stats.stealth*0.28)*(1-lvl('stealth')*0.25)*(1-(perk('toes')?.22:0)-Math.min(.3,bonus('sneak')/100))*(p.crouch?0.52:1)*lerp(1,0.78,env.night)*(1-env.fog*0.35);if(d>r)return false;if(d>2.6){const a=Math.abs(wrapA(Math.atan2(q.x-this.x,q.z-this.z)-this.yaw));if(a>1.15&&!(p.noise>0.7&&d<6))return false;}return los(this.x,this.y+0.7,this.z,q.x,p.y+(p.crouch?0.25:0.5),q.z);}
+  hurt(n:number,by:any,dx=0,dz=0,o:{stun?:number,fling?:number,quiet?:boolean}={}){if(this.dead||this.state==='gone'||this.immune)return;if(by?.isPlayer){let c=false;if(n<900){c=R()<(perk('crit')?.15:.04)+bonus('crit')/100;n*=(1+bonus('dmg')/100+(perk('claws')?.2:0)+(S.d.level-1)*.02)*(c?2:1)*R.r(.92,1.08);}bus.emit('dealt',{n:this,d:Math.min(n,this.hp),c});}this.hp-=n;this.hitT=0.18;this.a.flash=0.9;this.a.squash(-2);this.vx+=dx*4;this.vz+=dz*4;fx.fur(this.x,this.y+0.5,this.z,this.a.coat.a);if(o.stun)this.st=Math.max(this.st,o.stun);
     if(this.hp<=0){this.ko(dx*(o.fling||4),o.fling?Math.min(7,o.fling*0.6):2.5,dz*(o.fling||4),by);return;}
     if(by?.isPlayer){if(!o.quiet)this.bark('hit');if(this.team==='civ'){if(this.role==='keeper')return;if(this.bold>0.72){this.target=by;this.set('fight');}else{this.panic=9;this.set('flee');}}else{this.alert=1;this.aware=1;this.target=by;if(this.state!=='ride')this.set('fight');bus.emit('ally',this);}}}
   ko(ix:number,iy:number,iz:number,by:any=null){if(this.dead)return;this.hp=0;this.set('ko',this.keep||this.role==='ped'?16:9);this.mark='';this.s.ko=1;snd.bonk(this);fx.stars(this.x,this.y+0.8,this.z,8);
     if(this.car){if(this.car.driver===this)this.car.driver=null;this.car=null;}
     // Ragdoll: the body tumbles in Rapier, carrying the limp animal
     this.holder=new THREE.Group();scene.add(this.holder);this.a.root.position.set(0,-0.22,0);this.a.root.rotation.set(0,0,0);this.holder.add(this.a.root);this.dyn=spawn('body',this.x,this.y+0.45,this.z,{mesh:this.holder,h:[0.24*this.a.shape.s,0.17*this.a.shape.s,0.42*this.a.shape.s],m:12,ry:this.yaw,vx:clamp(ix,-14,14),vy:iy,vz:clamp(iz,-14,14),life:60});
-    if(by?.isPlayer){stat('kos');skill('combat',1.2);if(!this.robbed&&this.cash){cash(this.cash,'');fx.money(this.x,this.y+0.6,this.z);this.robbed=true;}}bus.emit('ko',{n:this,by});this.onKo?.();}
+    if(by?.isPlayer){stat('kos');skill('combat',1.2);if(!this.robbed&&this.cash){cash(Math.round(this.cash*(1+bonus('luck')/100)),'');fx.money(this.x,this.y+0.6,this.z);this.robbed=true;}}bus.emit('ko',{n:this,by});this.onKo?.();}
   wake(){if(this.dyn?.gone)this.dyn=null;const p=this.dyn?.b.translation();if(p){this.x=p.x;this.z=p.z;this.y=floorAt(p.x,p.z,p.y+0.3);}if(this.dyn){kill(this.dyn);this.dyn=null;}scene.add(this.a.root);this.holder?.removeFromParent();this.holder=null;this.s.ko=0;this.hp=this.max*0.6;this.set(this.role==='ped'?'flee':'walk');this.panic=5;}
   startWalk(){let b=1e9;for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(!nodeExists(i,j))continue;for(const sx of [-1,1])for(const sz of [-1,1]){const c=corner(i,j,sx,sz),d=dist2(c.x,c.z,this.x,this.z);if(d<b&&d>1){b=d;this.nav={i,j,sx,sz};}}}this.next(true);}
   next(first=false){const n=this.nav;if(!n)return;if(!first){const o:Nav[]=[];const {i,j,sx,sz}=n;

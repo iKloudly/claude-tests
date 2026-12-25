@@ -1,0 +1,22 @@
+/** Perks, collar gear and bounty targets. Effects are read where they apply through perk() and bonus() in core/state. */
+export interface Perk{ id:string; n:string; d:string; icon:string }
+export const TREES:{n:string,c:string,p:Perk[]}[]=[
+ {n:'Claw',c:'#ff7a5c',p:[{id:'claws',n:'Sharp Claws',d:'All your attacks hit 20% harder.',icon:'claw'},{id:'crit',n:'Whetstone',d:'Critical hits land far more often, for double damage.',icon:'star'},{id:'rush',n:'Adrenaline',d:'Every knockout restores health and stamina.',icon:'heart'},{id:'quake',n:'Heavy Paws',d:'The fourth swipe of a combo sends out a shockwave.',icon:'wave'}]},
+ {n:'Paw',c:'#5ad8c8',p:[{id:'legs',n:'Long Stride',d:'Run 8% faster.',icon:'run'},{id:'lungs',n:'Deep Lungs',d:'40 more stamina, and it returns 30% faster.',icon:'wind'},{id:'glide',n:'Bag Glider',d:'Hold jump in the air to drift down on a carrier bag.',icon:'glide'},{id:'double',n:'Second Wind',d:'Jump once more in mid-air.',icon:'jump'}]},
+ {n:'Shadow',c:'#a992ff',p:[{id:'toes',n:'Soft Toes',d:'Animals notice you from 22% less distance.',icon:'eye'},{id:'nose',n:'Treasure Nose',d:'Stashes and sardines show on the minimap from much further away.',icon:'chest'},{id:'fingers',n:'Light Paws',d:'Pickpocketing nearly always works and pays double.',icon:'coin'},{id:'ghost',n:'Forgettable Face',d:'Crimes draw 25% less police attention.',icon:'badge'}]},
+ {n:'Street',c:'#ffc861',p:[{id:'fur',n:'Thick Fur',d:'30 more health.',icon:'shield'},{id:'haggle',n:'Haggler',d:'Everything in shops costs 12% less.',icon:'tag'},{id:'heal',n:'Fast Healer',d:'Out of trouble, health returns all the way to full.',icon:'heart'},{id:'boss',n:'Kingpin',d:'Jobs, missions and bounties pay 15% more.',icon:'crown'}]}];
+export const RARITY=[{n:'Common',c:'#c9ced6',m:1},{n:'Uncommon',c:'#7ddc8a',m:1.5},{n:'Rare',c:'#63b3ff',m:2.1},{n:'Epic',c:'#c08bff',m:2.9},{n:'Legendary',c:'#ffb347',m:4}];
+export const SLOTS:Record<string,{n:string,icon:string,base:string[]}>={collar:{n:'Collar',icon:'collar',base:['Leather Collar','Spiked Collar','Studded Collar','Velvet Collar','Chain Collar']},bell:{n:'Bell',icon:'bell',base:['Brass Bell','Silver Bell','Muffled Bell','Temple Bell','Cracked Bell']},tag:{n:'Tag',icon:'tagi',base:['Name Tag','Library Card','Rabies Tag','Dog Tag (stolen)','Room Key']},boots:{n:'Mittens',icon:'boot',base:['Wool Mittens','Grip Mittens','Biker Mittens','Oven Mittens','Climbing Mittens']}};
+export const STATS:Record<string,{n:string,v:number,u:string}>={dmg:{n:'damage',v:5,u:'%'},crit:{n:'critical chance',v:3,u:'%'},hp:{n:'health',v:9,u:''},armor:{n:'damage resistance',v:4,u:'%'},stam:{n:'stamina',v:10,u:''},speed:{n:'speed',v:2.2,u:'%'},luck:{n:'cash from fights',v:12,u:'%'},xp:{n:'experience',v:5,u:'%'},sneak:{n:'stealth',v:5,u:'%'}};
+export const PREFIX=['Scruffy','Tidy','Alley-Forged','Midnight','Nine-Lived'];
+export interface Bounty{ id:string; n:string; t:string; gang:'kings'|'kennel'|'trash'|'guard'; x:number; z:number; hp:number; wpn:string; crew:number; s:number; pay:number; say:string }
+/** x and z are indexes into the street grid. */
+export const BOUNTIES:Bounty[]=[
+ {id:'b1',n:'Fat Tony Two-Bowls',t:'Eats twice. Pays never.',gang:'kings',x:6,z:7,hp:230,wpn:'',crew:2,s:1.25,pay:900,say:'You smell like cheap kibble.'},
+ {id:'b2',n:'Rusty Lidlifter',t:'Raccoon. Owns every bin on the east side.',gang:'trash',x:8,z:8,hp:270,wpn:'sling',crew:3,s:1.2,pay:1200,say:'One cat\'s trash is MY trash.'},
+ {id:'b3',n:'Sergeant Biscuit',t:'Dishonourably discharged from obedience school.',gang:'kennel',x:5,z:9,hp:340,wpn:'dart',crew:2,s:1.3,pay:1700,say:'Sit. Stay. Suffer.'},
+ {id:'b4',n:'Velvet Vinnie',t:'Runs the Strip in a very small jacket.',gang:'kings',x:10,z:4,hp:380,wpn:'hairball',crew:3,s:1.2,pay:2200,say:'Mind the jacket.'},
+ {id:'b5',n:'Mama Dumpling',t:'Possum matriarch. Plays dead. Never is.',gang:'trash',x:3,z:9,hp:430,wpn:'yarn',crew:3,s:1.35,pay:2600,say:'Play dead for me, sweetie.'},
+ {id:'b6',n:'The Groomer',t:'Collects collars. Not from shops.',gang:'guard',x:7,z:4,hp:480,wpn:'dart',crew:3,s:1.25,pay:3200,say:'You are overdue a trim.'},
+ {id:'b7',n:'Big Bad Barkley',t:'Three hundred pounds of misunderstanding.',gang:'kennel',x:2,z:3,hp:620,wpn:'',crew:3,s:1.55,pay:4000,say:'WHO is a good boy? ME.'},
+ {id:'b8',n:'Whiskers the Elder',t:'Eight lives gone. All of them taken in fights.',gang:'kings',x:8,z:2,hp:760,wpn:'bazooka',crew:4,s:1.3,pay:6500,say:'I have one left. How about you?'}];

@@ -4,7 +4,7 @@ An open-world crime comedy where you are a cat. Built with TypeScript, Three.js,
 
 ## Start and play
 
-You need [Node.js](https://nodejs.org) 18 or newer, and a current Chrome or Edge with hardware acceleration on. Other browsers have not been tested.
+You need [Node.js](https://nodejs.org) 18 or newer, and a current Chrome or Edge with hardware acceleration on. Firefox starts and plays, but has only been checked briefly and without a graphics card. Safari is untested.
 
 1. Open a terminal in this folder. From the root of the repo:
    ```bash
@@ -18,7 +18,7 @@ You need [Node.js](https://nodejs.org) 18 or newer, and a current Chrome or Edge
    ```bash
    npm run dev
    ```
-4. Open **http://localhost:5173** in Chrome or Edge. Loading takes about 5 seconds.
+4. Open **http://localhost:5173** in Chrome or Edge. Loading takes about 10 seconds, because every shader is prepared up front so nothing stutters later.
 5. Choose **New game**, pick a save slot and a cat, and start. Press E to skip the intro, then follow the marker to your first mission.
 
 To stop the server, press Ctrl+C in the terminal.
@@ -27,7 +27,8 @@ To stop the server, press Ctrl+C in the terminal.
 
 **If something goes wrong**
 - **The page doesn't open:** use the address the terminal prints. Vite picks another port if 5173 is taken.
-- **It runs slowly:** choose the Low or Medium graphics preset in Settings, and check that hardware acceleration is on in the browser.
+- **It runs slowly:** check that hardware acceleration is on in the browser first. The game picks a graphics preset for your machine and lowers its resolution when frames take too long. If that is not enough, choose Low in Settings, or turn down **Output size** and **Wet street reflections**.
+- **It looks soft:** that is the adaptive resolution. Turn it off in Settings, or lower **Frame rate to aim for**.
 
 **Saves** stay in the browser you play in, separately for each address. They don't move between computers, or between ports 5173 and 4173.
 
@@ -40,10 +41,20 @@ To stop the server, press Ctrl+C in the terminal.
 | Jump, climb, handbrake | Space | Special ability | Q |
 | Sneak | Ctrl | Weapon wheel | Tab (hold) |
 | Dodge | C | Map / phone | M / P |
-| Claw, fire | Left click | Meow (hold: purr) / hiss | V / X |
-| Aim | Right click | Radio / horn / camera | R / H / B |
+| Claw, fire | Left click | Character: skills, gear, journal | I |
+| Aim | Right click | Meow (hold: purr) / hiss | V / X |
+| Glide, second jump (perks) | Space in the air | Radio / horn / camera | R / H / B |
 
 Everything can be rebound in Settings. Gamepads are supported but have not been tested with a real controller. To climb, jump at a wall and hold forward. Let go of the keys to hang still and catch your breath.
+
+## Getting stronger
+
+- **Levels:** missions, fights, races and discoveries give experience. Each level is worth one perk point, spent on the Character screen (I). There are 16 perks in four branches, up to level 25.
+- **Gear:** collars, bells, tags and mittens drop from 40 hidden stashes and from bounties, in five rarities.
+- **Lookouts:** climb to one of the 8 flags and take in the view. It shows nearby stashes on the map, and you can then click it on the map to travel there.
+- **Bounties:** eight named bosses, marked with a skull on the map.
+
+Saves from earlier versions still load and start at level 1.
 
 ## Desktop
 
@@ -58,10 +69,10 @@ On desktop, saves are plain files in the `saves` folder of the app's user data d
 
 | Folder | What is in it |
 |---|---|
-| `src/data` | Tuning and content: cats, vehicles, weapons, missions (`story.ts`), dialogue, awards |
-| `src/world` | City generator, streaming geometry, shaders, sky, weather, collision |
+| `src/data` | Tuning and content: cats, vehicles, weapons, missions (`story.ts`), perks, gear and bounties (`rpg.ts`), dialogue, awards |
+| `src/world` | City generator, streaming geometry, baked surfaces (`tex.ts`), materials, shadows and fog (`light.ts`), grass, sky, weather, the frame pipeline (`post.ts`), collision |
 | `src/entities` | Animals (sculpting, skinning, fur, gaits), player, NPCs, vehicles |
-| `src/systems` | Missions, activities, traffic, police, combat, physics, camera, audio, effects |
-| `src/ui` | HUD, map, phone, shops, menus |
+| `src/systems` | Missions, levels and loot (`rpg.ts`), activities, traffic, police, combat, physics, camera, audio, effects |
+| `src/ui` | HUD, map, phone, shops, menus, Character screen (`hero.ts`), icons |
 | `desktop` | Electron shell |
-| `tools` | Browser tests: `node tools/bot.mjs m1 s1 ...` plays missions, `t_*.mjs` check systems. Need `npm run dev` running and `npx playwright install chromium` |
+| `tools` | Browser tests: `node tools/bot.mjs m1 s1 ...` plays missions, `t_*.mjs` check systems, `t_hitch.mjs`, `t_fps.mjs` and `t_pass.mjs` measure speed, `gallery.mjs` takes the same screenshots every time. Need `npm run dev` running and `npx playwright install chromium` |

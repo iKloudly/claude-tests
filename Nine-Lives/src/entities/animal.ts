@@ -1,9 +1,11 @@
 /** Procedural animals: a distance-field sculpt meshed with surface nets, auto-skinned, and animated with IK gaits. */
 import * as THREE from 'three';
+import { caster } from '../world/light';
 import { clamp, clamp01, damp, dampA, lerp, smooth, TAU, wrapA } from '../core/util';
-import { GLSL_NOISE, U } from '../world/materials';
+import { GLSL_NOISE, U, gearMat, moveMat } from '../world/materials';
+import { linkG } from '../world/light';
 import { Kit } from '../world/props';
-import { propMat } from '../world/materials';
+import { noReflect } from '../world/geo';
 
 export interface Shape{ id:string; L:number; R:number; leg:number; head:number; neck:number; muz:number; muzR:number; ear:'tri'|'flop'|'long'|'round'|'big'; earS:number; tail:number; tailR:number; tailUp:number; belly:number; s:number; eye:number }
 const BASE:Shape={id:'cat',L:1,R:1,leg:1,head:1,neck:1,muz:1,muzR:1,ear:'tri',earS:1,tail:1,tailR:1,tailUp:0.5,belly:0,s:1,eye:1};
@@ -101,11 +103,11 @@ export function sculpt(s:Shape,res:number):Built{
 }
 
 /* ---------- coat shader ---------- */
-export function coatMat(b:Built,c:Coat,shell=false){
+export function coatMat(b:Built,c:Coat,shell=false,cls='.25'){
   const sphynx=(c.fur??1)===0,m=new THREE.MeshStandardMaterial({roughness:sphynx?0.62:0.88,envMapIntensity:0.55});
   const un:any={cA:{value:new THREE.Color(c.a)},cB:{value:new THREE.Color(c.b)},cC:{value:new THREE.Color(c.c)},cN:{value:new THREE.Color(c.nose??0xe88f92)},uPat:{value:c.pat},uH:{value:new THREE.Vector4(b.hc.x,b.hc.y,b.hc.z,b.hr)},uNo:{value:b.nose},uBody:{value:new THREE.Vector4(b.hy,b.shape.L,b.shape.R,b.shape.earS)},uOut:{value:c.outfit||0},cO:{value:new THREE.Color(c.oc??0x2fb8ac)},cP:{value:new THREE.Color(c.od??0xffffff)},uFade:{value:1},uFlash:{value:0},uFur:{value:c.fur??1},uTime:U.uTime,uWind:U.uWind,uWetF:{value:0}};
-  m.userData.u=un;
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,un);
+  m.userData.u=un;m.defines={...m.defines,G_CLS:cls};
+  m.onBeforeCompile=s=>{linkG(s);Object.assign(s.uniforms,un);
     s.vertexShader=(shell?'attribute float aShell;varying float vSh;\n':'')+'attribute vec3 aRest;attribute vec3 aInfo;varying vec3 vR;varying vec3 vI;varying vec3 vRN;varying float vO;uniform float uOut,uFur,uTime,uWind;uniform vec4 uBody,uH;\nfloat outMask(vec3 r,vec3 i){if(uOut<.5||i.x>=0.||i.y>.5)return 0.;float z=r.z/uBody.y;float m=smoothstep(uOut>2.5?.02:-.2,uOut>2.5?.03:-.19,z)*(1.-smoothstep(.27,.28,z))*smoothstep(uBody.x*.5,uBody.x*.52,r.y)*(1.-smoothstep(uBody.x+.13,uBody.x+.14,r.y));return m;}\n'
      +s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvR=aRest;vI=aInfo;vRN=normal;vO=outMask(aRest,aInfo);transformed+=normal*vO*.014;'+(shell?'vSh=aShell;float fl=.03*uFur*(aInfo.x>=0.?1.35:1.)*(aInfo.z>.5?mix(.35,1.,smoothstep(.12,.3,aRest.y)):1.)*(aInfo.y>.5?mix(1.,.3,smoothstep(.02,.1,aRest.z-uH.z)):1.)*(aInfo.y>1.5?.35:1.);vec3 dr=normal+vec3(0.,-.35,-.45)*aShell;transformed+=dr*fl*aShell;transformed.x+=sin(uTime*2.+aRest.z*9.)*.004*aShell*(.4+uWind);':''));
     s.fragmentShader=(shell?'varying float vSh;\n':'')+'varying vec3 vR;varying vec3 vI;varying vec3 vRN;varying float vO;uniform vec3 cA,cB,cC,cN,cO,cP;uniform vec4 uH,uBody;uniform vec3 uNo;uniform float uPat,uOut,uFade,uFlash,uFur,uTime;\n'+GLSL_NOISE+`
@@ -139,17 +141,17 @@ export function coatMat(b:Built,c:Coat,shell=false){
      diffuseColor.rgb=cc;if(uFade<.99){float dn=h21(floor(gl_FragCoord.xy));if(dn>uFade)discard;}`)
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=cr;')
      .replace('#include <opaque_fragment>','float rim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight+=cc*rim*.4*(ambientLightColor+.25);outgoingLight=mix(outgoingLight,vec3(2.2,.5,.4),uFlash);\n#include <opaque_fragment>');};
-  m.customProgramCacheKey=()=>'coat'+shell;return m;
+  m.customProgramCacheKey=()=>'coat'+shell+cls;return m;
 }
-function eyeMat(iris:number,lid:THREE.Color){const u:any={uI:{value:new THREE.Color(iris)},uP:{value:0.5},uB:{value:0},uL:{value:new THREE.Vector2()},uF:{value:lid},uSq:{value:0},uNight:U.uNight,uFade:{value:1}};
-  const m=new THREE.MeshStandardMaterial({roughness:0.06,envMapIntensity:1.6});m.userData.u=u;
-  m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader='attribute vec3 aE;varying vec3 vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=aE;');
+function eyeMat(iris:number,lid:THREE.Color,cls='.25'){const u:any={uI:{value:new THREE.Color(iris)},uP:{value:0.5},uB:{value:0},uL:{value:new THREE.Vector2()},uF:{value:lid},uSq:{value:0},uNight:U.uNight,uFade:{value:1}};
+  const m=new THREE.MeshStandardMaterial({roughness:0.06,envMapIntensity:1.6});m.userData.u=u;m.defines={...m.defines,G_CLS:cls};
+  m.onBeforeCompile=s=>{linkG(s);Object.assign(s.uniforms,u);s.vertexShader='attribute vec3 aE;varying vec3 vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=aE;');
     s.fragmentShader='varying vec3 vE;uniform vec3 uI,uF;uniform float uP,uB,uSq,uNight,uFade;uniform vec2 uL;float eg;\n'+s.fragmentShader.replace('#include <color_fragment>',`vec2 e=vE.xy-uL*.35;float r=length(e);float a=atan(e.y,e.x);vec3 ic=uI*(.55+.75*smoothstep(-.6,.5,-e.y))*(.9+.14*sin(a*24.));ic=mix(ic,uI*.25,smoothstep(.62,.78,r));
       float pw=uP>1.?.52:mix(.09,.5,uP);float pl=smoothstep(.02,-.02,length(e*vec2(1./pw,1./uP>1.?.52:mix(.62,.55,uP)))*pw-pw);vec3 k=mix(ic,vec3(.01),pl);k=mix(k,vec3(.05,.03,.03),smoothstep(.8,.84,r));
       float hl=smoothstep(.17,.13,length(vE.xy-vec2(-.24,.36)))+.6*smoothstep(.08,.05,length(vE.xy-vec2(.22,-.2)));k=mix(k,vec3(1.),clamp(hl,0.,1.));eg=(1.-pl)*.22+hl*.9;
       float lt=mix(.86,-.15,max(uB,uSq*.55)),lb=mix(-.9,-.12,max(uB,uSq*.45));float ld=max(step(lt+vE.x*0.-abs(vE.x)*.12*uSq,vE.y),step(vE.y,lb));if(ld>.5){k=uF*.7;eg=0.;}
       diffuseColor.rgb=k;if(uFade<.99){if(fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9,78.2)))*43758.5)>uFade)discard;}`).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*eg*(1.+uNight*1.2);');};
-  m.customProgramCacheKey=()=>'eye';return m;}
+  m.customProgramCacheKey=()=>'eye'+cls;return m;}
 
 /* ---------- accessories ---------- */
 export const HATS=['none','cap','beanie','fedora','crown','party','sunhat','police','cowboy','headset'];
@@ -181,20 +183,20 @@ export class Animal{
   // smoothed pose
   py=0;pp=0;pr=0;sb=0;hy=0;hp=0;sit=0;seat=0;ko=0;cl=0;cr=0;sl=0;da=0;air=0;sw=0;ty=0;pupil=0.4;cw=0;tailY:number[]=[0,0,0,0,0,0];spd=0;lastGround=true;
   constructor(public shape:Shape,public coat:Coat,res=0.026,shells=0){
-    this.b=sculpt(shape,res);const J=this.b.J;this.round=!['tabby','persian','black','coon','siamese','sphynx','fox'].includes(shape.id);
+    this.b=sculpt(shape,res);const J=this.b.J,cls=shells?'.5':'.25',gm=shells?gearMat:moveMat;this.round=!['tabby','persian','black','coon','siamese','sphynx','fox'].includes(shape.id);
     for(let i=0;i<28;i++){const b=new THREE.Bone();this.bones.push(b);const p=PAR[i];if(p<0)b.position.copy(J[i]);else{b.position.copy(J[i]).sub(J[p]);this.bones[p].add(b);}}
-    this.mat=coatMat(this.b,coat);this.cu=(this.mat as any).userData.u;
-    this.mesh=new THREE.SkinnedMesh(this.b.geo,this.mat);this.mesh.add(this.bones[0]);this.bones[0].updateMatrixWorld(true);const sk=new THREE.Skeleton(this.bones);this.mesh.bind(sk,new THREE.Matrix4());this.mesh.castShadow=true;this.mesh.receiveShadow=true;this.mesh.boundingSphere=new THREE.Sphere(v(0,0.4,0),1.6);
+    this.mat=coatMat(this.b,coat,false,cls);this.cu=(this.mat as any).userData.u;
+    this.mesh=new THREE.SkinnedMesh(this.b.geo,this.mat);this.mesh.add(this.bones[0]);this.bones[0].updateMatrixWorld(true);const sk=new THREE.Skeleton(this.bones);this.mesh.bind(sk,new THREE.Matrix4());caster(this.mesh);this.mesh.receiveShadow=true;this.mesh.boundingSphere=new THREE.Sphere(v(0,0.4,0),1.6);
     if(shells&&(coat.fur??1)>0){const g=new THREE.InstancedBufferGeometry();for(const k in this.b.geo.attributes)g.setAttribute(k,this.b.geo.attributes[k]);g.setIndex(this.b.geo.index);const a=new Float32Array(shells);for(let i=0;i<shells;i++)a[i]=(i+1)/shells;g.setAttribute('aShell',new THREE.InstancedBufferAttribute(a,1));g.instanceCount=shells;
-      const sm=coatMat(this.b,coat,true);Object.assign((sm as any).userData.u,{uFlash:this.cu.uFlash,uFade:this.cu.uFade});this.shell=new THREE.SkinnedMesh(g,sm);this.shell.bind(sk,new THREE.Matrix4());this.shell.frustumCulled=false;this.shell.receiveShadow=true;this.root.add(this.shell);}
-    const lid=new THREE.Color(coat.pat===2||coat.pat===5?coat.c:coat.a);const em=eyeMat(coat.eye,lid);this.eu=em.userData.u;this.eu.uFade=this.cu.uFade;this.eyes=new THREE.Mesh(this.b.eyeGeo,em);this.bones[4].add(this.eyes);
-    const ge=headGear(coat.hat||'none',coat.glasses||'none',this.b.hr,shape.head,0.022*shape.head);if(ge){this.gear=new THREE.Mesh(ge,propMat);this.gear.castShadow=true;this.bones[4].add(this.gear);}
-    if(coat.collar){const k=new Kit(),r=0.094*lerp(1,shape.R,0.85)+0.022*(coat.fur||0);k.add(new THREE.TorusGeometry(r,0.016,6,24),coat.collar,0,0,0,Math.PI/2-0.65).ball(0xffc62e,0,-0.035-r*0.4,r*0.85,0.02,1,8);this.collar=new THREE.Mesh(k.build(),propMat);this.collar.position.set(0,0.035,0.03);this.bones[3].add(this.collar);}
+      const sm=coatMat(this.b,coat,true,cls);Object.assign((sm as any).userData.u,{uFlash:this.cu.uFlash,uFade:this.cu.uFade});this.shell=new THREE.SkinnedMesh(g,sm);this.shell.bind(sk,new THREE.Matrix4());this.shell.frustumCulled=false;this.shell.receiveShadow=true;this.root.add(this.shell);noReflect.push(this.shell);}
+    const lid=new THREE.Color(coat.pat===2||coat.pat===5?coat.c:coat.a);const em=eyeMat(coat.eye,lid,cls);this.eu=em.userData.u;this.eu.uFade=this.cu.uFade;this.eyes=new THREE.Mesh(this.b.eyeGeo,em);this.bones[4].add(this.eyes);
+    const ge=headGear(coat.hat||'none',coat.glasses||'none',this.b.hr,shape.head,0.022*shape.head);if(ge){this.gear=new THREE.Mesh(ge,gm);caster(this.gear);this.bones[4].add(this.gear);}
+    if(coat.collar){const k=new Kit(),r=0.094*lerp(1,shape.R,0.85)+0.022*(coat.fur||0);k.add(new THREE.TorusGeometry(r,0.016,6,24),coat.collar,0,0,0,Math.PI/2-0.65).ball(0xffc62e,0,-0.035-r*0.4,r*0.85,0.02,1,8);this.collar=new THREE.Mesh(k.build(),gm);this.collar.position.set(0,0.035,0.03);this.bones[3].add(this.collar);}
     if(shells){const p:number[]=[],mz=0.088*shape.head+0.02;for(const s of [1,-1])for(let i=0;i<4;i++){const y=-0.035+i*0.009-0.01;p.push(s*0.03*shape.head,y*shape.head,mz,s*(0.17+0.02*(i%2))*shape.head,(y*1.2+(i-1.5)*0.026)*shape.head,mz-0.02);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));this.bones[4].add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0.6})));}
     this.mount.position.set(0,0.125*shape.R,0.02);this.bones[1].add(this.mount);
     this.root.add(this.mesh);this.root.scale.setScalar(shape.s);
   }
-  dispose(){this.root.removeFromParent();this.mat.dispose();(this.eyes.material as any).dispose();this.gear?.geometry.dispose();this.collar?.geometry.dispose();if(this.shell){(this.shell.material as any).dispose();this.shell.geometry.dispose();}this.mesh.skeleton.dispose();}
+  dispose(){this.root.removeFromParent();this.mat.dispose();(this.eyes.material as any).dispose();this.gear?.geometry.dispose();this.collar?.geometry.dispose();if(this.shell){const i=noReflect.indexOf(this.shell);if(i>=0)noReflect.splice(i,1);(this.shell.material as any).dispose();this.shell.geometry.dispose();}this.mesh.skeleton.dispose();}
   set flash(x:number){this.cu.uFlash.value=x;} set fade(x:number){this.cu.uFade.value=x;}
   squash(a:number){this.sqv+=a;}
   private leg(par:THREE.Matrix4,pj:THREE.Vector3,S:number,E:number,W:number,P:number,tx:number,ty:number,tz:number,pole:number,flex:number){

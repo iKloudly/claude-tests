@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { caster } from '../world/light';
 import { WEAPONS, WORDER } from '../data/weapons';
 import { W, shake } from './ctx';
 import { S, OPT, stat, skill, lvl } from '../core/state';
@@ -11,7 +12,7 @@ import { fx } from './fx';
 import { snd } from './audio';
 import { vehicles } from '../entities/vehicle';
 import { Kit, propsNear, TYPES } from '../world/props';
-import { propMat } from '../world/materials';
+import { gearMat, propMat } from '../world/materials';
 import { blast, knock, dyn, push } from './physics';
 import type { Player } from '../entities/player';
 import type { Npc } from '../entities/npc';
@@ -35,7 +36,7 @@ const dir=new THREE.Vector3(),tmp=new THREE.Vector3();
 export const Combat={
   dot:null as {x:number,y:number,z:number}, aimPt:new THREE.Vector3(), aimNpc:null as any, spread:0, lastShot:0,
   init(){scene.add(dotM,beam);},
-  mountWeapon(){if(mount){mount.removeFromParent();mount=null;}const g=MG[S.d.wpn];if(g&&W.p?.a){mount=new THREE.Mesh(g,propMat);mount.castShadow=true;W.p.a.mount.add(mount);}},
+  mountWeapon(){if(mount){mount.removeFromParent();mount=null;}const g=MG[S.d.wpn];if(g&&W.p?.a){mount=new THREE.Mesh(g,gearMat);caster(mount);W.p.a.mount.add(mount);}},
   select(w:string){if(S.d.wpn===w||!S.d.weapons.includes(w))return;S.d.wpn=w;this.mountWeapon();snd.ui(0.8);bus.emit('weapon');},
   cycle(d:number){const o=WORDER.filter(w=>S.d.weapons.includes(w)),i=o.indexOf(S.d.wpn);this.select(o[(i+Math.sign(d)+o.length)%o.length]);},
   hostileTo(p:any,n:any){return n.hostile||n.team==='kennel'||n.team==='trash'||n.team==='boss'||n.mark;},

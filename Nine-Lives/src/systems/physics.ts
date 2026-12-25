@@ -1,5 +1,6 @@
 /** Rapier world for everything that tumbles: knocked-over props, debris and ragdoll tosses. */
 import * as THREE from 'three';
+import { caster } from '../world/light';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { boxes, query } from '../world/collide';
 import { base, HALF } from '../world/terrain';
@@ -39,7 +40,7 @@ export function spawn(t:string,x:number,y:number,z:number,o:{ry?:number,s?:numbe
   const b=W.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(x,y,z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),o.ry||0)).setLinvel(o.vx||0,o.vy||0,o.vz||0).setAngvel(v3((Math.random()-0.5)*7,(Math.random()-0.5)*5,(Math.random()-0.5)*7)).setAngularDamping(0.6).setLinearDamping(0.12));
   const c=T.r?RAPIER.ColliderDesc.cylinder(h[1]*s,h[0]*s):RAPIER.ColliderDesc.cuboid(h[0]*s,h[1]*s,h[2]*s);
   W.createCollider(c.setMass(o.m||T.m).setFriction(0.6).setRestitution(t==='yarn'||t==='tire'?0.55:0.2),b);
-  let m=o.mesh,own=false;if(!m){const g=propGeo(t);const ms=new THREE.Mesh(g,TYPES[t].leaf?leafMat:o.c&&o.c!==0xffffff?tint(o.c):propMat);ms.castShadow=true;ms.receiveShadow=true;ms.scale.setScalar(s);m=ms;own=true;propGroup.add(m);}
+  let m=o.mesh,own=false;if(!m){const g=propGeo(t);const ms=new THREE.Mesh(g,TYPES[t].leaf?leafMat:o.c&&o.c!==0xffffff?tint(o.c):propMat);caster(ms);ms.receiveShadow=true;ms.scale.setScalar(s);m=ms;own=true;propGroup.add(m);}
   const d:Dyn={b,m,life:o.life??26,t,v:0,hitDone:false,own};dyn.push(d);return d;
 }
 const tints=new Map<number,THREE.Material>();

@@ -3,16 +3,21 @@ import { Solid, Chunk, chunks, lights, chunkAt, NC } from './city';
 import { X, Z, XE, ZE, S, surface, offset, base, terrain, ROAD, WALK, QUAY, nodeExists, vE, hE, NG, districtAt, D, WATER, HALF } from './terrain';
 import { cityMat, groundMat, markMat, glassMat, glowMat, waterMat, U } from './materials';
 import { hash2 } from '../core/util';
+import { casters, solidDepth, linkG, shadowInfo } from './light';
 
 const tmp=new THREE.Color();
-class GB{ p:number[]=[];n:number[]=[];c:number[]=[];f:number[]=[];e:number[]=[];
+class GB{ p:number[]=[];n:number[]=[];c:number[]=[];f:number[]=[];e:number[]=[];ix:number[]=[];
   quad(a:number[],b:number[],c:number[],d:number[],n:number[],col:number[],k:number,seed:number,em:number,u0=0,v0=0,u1=0,v1=0,shade=1){
     // a(b0) b(b1) c(t1) d(t0), counter-clockwise from outside
-    const P=[a,b,c,a,c,d],uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v0],[u1,v1],[u0,v1]],s=[shade,shade,1,shade,1,1];
-    for(let i=0;i<6;i++){const q=P[i];this.p.push(q[0],q[1],q[2]);this.n.push(n[0],n[1],n[2]);this.c.push(col[0]*s[i],col[1]*s[i],col[2]*s[i]);this.f.push(uv[i][0],uv[i][1],k,seed);this.e.push(em);}
+    const P=[a,b,c,d],uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]],s=[shade,shade,1,1],o=this.e.length;
+    for(let i=0;i<4;i++){const q=P[i];this.p.push(q[0],q[1],q[2]);this.n.push(n[0],n[1],n[2],0);this.c.push(col[0]*s[i],col[1]*s[i],col[2]*s[i],1);this.f.push(uv[i][0],uv[i][1],k,seed);this.e.push(em);}
+    this.ix.push(o,o+1,o+2,o,o+2,o+3);
   }
-  tri(a:number[],b:number[],c:number[],n:number[],col:number[],em=0){for(const q of [a,b,c]){this.p.push(q[0],q[1],q[2]);this.n.push(n[0],n[1],n[2]);this.c.push(col[0],col[1],col[2]);this.f.push(0,0,0,0);this.e.push(em);}}
-  build(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(this.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));g.setAttribute('aFac',new THREE.Float32BufferAttribute(this.f,4));g.setAttribute('aEm',new THREE.Float32BufferAttribute(this.e,1));g.computeBoundingSphere();return g;}
+  tri(a:number[],b:number[],c:number[],n:number[],col:number[],em=0){for(const q of [a,b,c]){this.ix.push(this.e.length);this.p.push(q[0],q[1],q[2]);this.n.push(n[0],n[1],n[2],0);this.c.push(col[0],col[1],col[2],1);this.f.push(0,0,0,0);this.e.push(em);}}
+  /** Shared corners and packed normals and colours: half the memory and upload time of plain floats. */
+  build(){const g=new THREE.BufferGeometry(),nv=this.e.length,A=(a:any,n:number,z=false)=>new THREE.BufferAttribute(a,n,z);
+    g.setAttribute('position',A(new Float32Array(this.p),3));g.setAttribute('normal',A(Int8Array.from(this.n,v=>Math.round(v*127)),4,true));g.setAttribute('color',A(Uint16Array.from(this.c,v=>Math.round(Math.min(1,Math.max(0,v))*65535)),4,true));g.setAttribute('aFac',A(new Float32Array(this.f),4));g.setAttribute('aEm',A(new Float32Array(this.e),1));
+    g.setIndex(A(nv>65535?new Uint32Array(this.ix):new Uint16Array(this.ix),1));g.computeBoundingSphere();return g;}
 }
 const WIN:Record<number,[number,number]>={1:[2.7,3.3],2:[1.9,3.4],3:[3,3.3],5:[3.4,4]};
 function emit(b:GB,s:Solid,lod=false){
@@ -90,23 +95,25 @@ function slot(text:string,c:string,vert:boolean){const k=text+c+vert;if(slots.ha
   const w=vert?64:512,h=vert?512:64;const H=vert?512:64;
   // horizontal signs fill the top 1408 rows in 4 columns, vertical ones the bottom band
   let x:number,y:number;if(vert){x=(vi%32)*64;y=1536;vi++;if(vi>32)return slots.values().next().value;}else{x=(hi%4)*512;y=Math.floor(hi/4)*64;hi++;}
-  actx.save();actx.beginPath();actx.rect(x,y,w,H);actx.clip();actx.fillStyle='#0a0812';actx.fillRect(x,y,w,H);actx.textAlign='center';actx.textBaseline='middle';actx.shadowColor=c;
+  actx.save();actx.beginPath();actx.rect(x,y,w,H);actx.clip();actx.fillStyle='#0b0a10';actx.fillRect(x,y,w,H);actx.textAlign='center';actx.textBaseline='middle';actx.shadowColor=c;
   const draw=(t:string,px:number,py:number,sz:number,mw:number)=>{actx.font=`800 ${sz}px "Trebuchet MS",sans-serif`;actx.shadowBlur=12;actx.fillStyle=c;actx.fillText(t,px,py,mw);actx.shadowBlur=3;actx.fillStyle='#ffffff';actx.globalAlpha=.62;actx.fillText(t,px,py,mw);actx.globalAlpha=1;};
   if(vert){const n=text.length,st=Math.min(48,496/n);for(let i=0;i<n;i++)draw(text[i],x+32,y+256+(i-(n-1)/2)*st,Math.min(44,st*1.05),50);}else draw(text,x+256,y+33,42,486);
   actx.shadowBlur=0;actx.strokeStyle=c;actx.lineWidth=3;actx.strokeRect(x+3,y+3,w-6,H-6);actx.restore();
   const r:[number,number,number,number]=[x/2048,1-(y+h)/2048,(x+w)/2048,1-y/2048];slots.set(k,r);aTex.needsUpdate=true;return r;}
 let hi=0,vi=0;
 const signMat=new THREE.MeshBasicMaterial({map:aTex});
-signMat.onBeforeCompile=s=>{s.uniforms.uNight=U.uNight;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=mix(.95,3.1,uNight);');};
+signMat.onBeforeCompile=s=>{linkG(s);s.uniforms.uNight=U.uNight;s.fragmentShader='uniform float uNight;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=mix(.95,3.1,uNight);');};
 
 /* ---------- streaming ---------- */
 interface CM{ detail?:THREE.Group; lod:THREE.Mesh; ground:THREE.Mesh }
 const cms:CM[]=[];
 export const world=new THREE.Group();
 export const noReflect:THREE.Object3D[]=[];
+/** Reflected in open water, left out of street puddles. */
+export const onlyWater:THREE.Object3D[]=[];
 function buildDetail(ch:Chunk){
   const g=new THREE.Group(),b=new GB();for(const s of ch.solids)emit(b,s);
-  if(b.p.length){const m=new THREE.Mesh(b.build(),cityMat);m.castShadow=m.receiveShadow=true;g.add(m);}
+  if(b.p.length){const m=new THREE.Mesh(b.build(),cityMat);m.receiveShadow=true;g.add(m);const sh=new THREE.Mesh(m.geometry,solidDepth);sh.matrixAutoUpdate=false;casters.add(sh);g.userData.sh=sh;}
   if(ch.glass.length){const q=new GB();for(const s of ch.glass)emit(q,s);const m=new THREE.Mesh(q.build(),glassMat);g.add(m);}
   if(ch.signs.length){const P:number[]=[],Q:number[]=[],back=new GB();for(const s of ch.signs){const [u0,v0,u1,v1]=slot(s.text,s.c,!!s.vert);const cx=Math.cos(s.ry),sz=-Math.sin(s.ry),hw=s.w/2,hh=s.h/2;const v=(a:number,bb:number)=>P.push(s.x+cx*a*hw,s.y+bb*hh,s.z+sz*a*hw);v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1);Q.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);}
     const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(Q,2));ge.computeBoundingSphere();g.add(new THREE.Mesh(ge,signMat));}
@@ -132,13 +139,14 @@ export function buildWorld(){
   chunks.forEach((ch,k)=>{const ground=buildGround(ch);world.add(ground);noReflect.push(ground);const b=new GB();for(const s of ch.solids)if(s.big)emit(b,s,true);const lod=new THREE.Mesh(b.build(),cityMat);lod.visible=b.p.length>0;if(lod.visible)world.add(lod);lod.castShadow=false;cms.push({lod,ground});});
   for(const m of buildMarks()){world.add(m);noReflect.push(m);} buildGlow();buildWater();
 }
+function dropDetail(m:CM){world.remove(m.detail);if(m.detail.userData.sh)casters.remove(m.detail.userData.sh);m.detail.traverse((o:any)=>o.geometry?.dispose());}
 /** Builds nearby chunk detail within a time budget and frees distant chunks. */
 export let streaming={near:0,built:0};
 export function stream(x:number,z:number,dist:number,budget=5){
   const t=performance.now();let pend=0;const order:[number,number][]=[];
   for(let k=0;k<chunks.length;k++){const ch=chunks[k],dx=Math.max(XE[ch.i]-x,0,x-XE[ch.i+1]),dz=Math.max(ZE[ch.j]-z,0,z-ZE[ch.j+1]),d=Math.hypot(dx,dz),m=cms[k];
     if(d<dist){if(!m.detail)order.push([d,k]);else{m.detail.visible=true;m.lod.visible=false;}}
-    else if(m.detail&&d>dist*1.35+30){world.remove(m.detail);m.detail.traverse((o:any)=>o.geometry?.dispose());m.detail=undefined;m.lod.visible=m.lod.geometry.attributes.position?.count>0;streaming.built--;}}
+    else if(m.detail&&d>dist*1.35+30){dropDetail(m);m.detail=undefined;m.lod.visible=m.lod.geometry.attributes.position?.count>0;streaming.built--;}}
   order.sort((a,b)=>a[0]-b[0]);
   for(const [,k] of order){if(performance.now()-t>budget){pend++;continue;}const m=cms[k];m.detail=buildDetail(chunks[k]);world.add(m.detail);m.lod.visible=false;streaming.built++;}
   return pend;
@@ -146,4 +154,4 @@ export function stream(x:number,z:number,dist:number,budget=5){
 /** Hide a solid that was baked into a chunk (vault doors and the like) by rebuilding that chunk. */
 export function removeSolid(s:Solid){const ch=chunkAt((s.x0+s.x1)/2,(s.z0+s.z1)/2),i=ch.solids.indexOf(s);if(i<0)return;ch.solids.splice(i,1);rebuild(ch);}
 export function restoreSolid(s:Solid){const ch=chunkAt((s.x0+s.x1)/2,(s.z0+s.z1)/2);if(!ch.solids.includes(s)){ch.solids.push(s);rebuild(ch);}}
-function rebuild(ch:Chunk){const m=cms[chunks.indexOf(ch)];if(m.detail){world.remove(m.detail);m.detail.traverse((o:any)=>o.geometry?.dispose());m.detail=buildDetail(ch);world.add(m.detail);}}
+function rebuild(ch:Chunk){const m=cms[chunks.indexOf(ch)];if(m.detail){dropDetail(m);m.detail=buildDetail(ch);world.add(m.detail);shadowInfo.age=99;}}

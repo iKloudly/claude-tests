@@ -1,0 +1,7 @@
+// GPU time of every render pass, from timer queries. Usage: node tools/t_pass.mjs [preset] [w] [h]
+import {game} from './h.mjs';const [preset='high',w='1600',h='900']=process.argv.slice(2);const t=await game({w:+w,h:+h});const {ev,wait,log}=t;
+await ev(pr=>{Object.assign(g.OPT,g.PRESET[pr.split(':')[0]],{preset:pr.split(':')[0],adapt:false,res:1,...(q=>q?{scale:q}:{})(+pr.split(':')[1])});g.apply();g.at(g.X[9]+9,g.Z[6]+30,Math.PI);g.env.hour=15;g.setWeather('clear',true);},preset);await wait(2500);
+const r=await ev(async()=>{const gl=g.r.getContext(),E=gl.getExtension('EXT_disjoint_timer_query_webgl2');g.OPT.fps=.0001;await new Promise(s=>setTimeout(s,300));const qs=[],o=g.r.render.bind(g.r);let k=0;
+ g.r.render=(sc,ca)=>{const q=gl.createQuery();const m=sc.children[0]?.material;const n=(k++)+' '+(sc===g.scene?(sc.overrideMaterial?'dynamic shadow':'scene'):sc.children.length>1?'static shadow':'post '+g.r.getRenderTarget()?.width);gl.beginQuery(E.TIME_ELAPSED_EXT,q);o(sc,ca);gl.endQuery(E.TIME_ELAPSED_EXT);qs.push([n,q]);};
+ for(let i=0;i<24;i++){k=0;g.render(.016);await new Promise(s=>setTimeout(s,45));}await new Promise(s=>setTimeout(s,600));const R={};for(const [n,q] of qs)if(gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))(R[n]??=[]).push(gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6);
+ return Object.entries(R).map(([n,a])=>{a.sort((x,y)=>x-y);return n.padEnd(22)+a[a.length>>1].toFixed(2)+' ms';}).join('\n');});log(r);await t.end();

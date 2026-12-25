@@ -186,8 +186,12 @@ Everything above this line is the original plan, unchanged. Everything below was
 - **City**: one seeded generator lays out streets, buildings, interiors, props and roofs. It is cut into 13 x 13 chunks that swap between full and simple detail as you move.
 - **Movement**: a custom character controller with its own box collision, so climbing, vaulting, pouncing and landing are tuned by hand. Rapier only handles loose props and knocked-out bodies.
 - **Animals**: each one is sculpted from distance fields, turned into a mesh, skinned to a skeleton, and walked with inverse kinematics. Player cats get layered fur.
-- **Look**: physically based materials with procedural patterns, a mirrored view for wet streets and water, sky-driven lighting, bloom and colour grading.
+- **Feel**: the frame step is smoothed, the drawn pose is eased separately from the physics, and the camera follows with a constant lag, so uneven frames do not show up as judder.
+- **Look**: 12 surface textures (brick, asphalt, plaster and so on) are baked on the graphics card at start-up. Windows show furnished rooms behind the glass. Shadows use one wide map for the city, refreshed now and then, and one sharp map around the player. On top come baked sky visibility, height fog, leaf-card trees, real grass blades, ambient occlusion, bloom, light shafts and film-style tone mapping.
+- **Frame pipeline**: the scene is drawn at a resolution that adapts several times a second, then rebuilt to full size over several frames, which also removes jagged edges.
+- **No stutter**: every shader is built and drawn once behind the loading screen and kept alive afterwards. City blocks load one at a time, with shared corners and packed colours. Distant trees use light versions.
 - **Sound**: every effect, voice, engine and radio station is synthesised in Web Audio.
+- **Progression**: levels, perks, gear, stashes, lookouts and bounties live in `src/systems/rpg.ts`, with their numbers in `src/data/rpg.ts`.
 - **Content**: missions, vehicles, weapons, cats and dialogue live in `src/data`.
 
 ## Phase status
@@ -200,28 +204,41 @@ Everything above this line is the original plan, unchanged. Everything below was
 | 4 Combat, police, gangs | Done |
 | 5 Story | Done, 12 missions, both endings, quiet and loud heist |
 | 6 Side content and economy | Done, 10 side jobs, 4 races, taxi, deliveries, 3 roof trials, fishing, rhythm, street events, 50 sardines, 5 businesses |
-| 7 Interface, saves, accessibility | Done |
+| 7 Interface, saves, accessibility | Done, redesigned with one icon set |
+| Added: progression | Done, 25 levels, 16 perks, 4 gear slots in 5 rarities, 40 stashes, 8 lookouts with fast travel, 8 bounty bosses, gliding and a second jump |
 | 8 Release | Partly done: see the open list |
 
 ## Measured
 
 Intel UHD integrated graphics, Chromium, 1280 x 720, street level with traffic and crowds.
 
-| Preset | Dry day | Wet night |
-|---|---|---|
-| Low | 47 fps | 45 fps |
-| Medium | 41 fps | 37 fps |
-| High | 33 fps | 25 fps |
+| Preset | Dry day, before | Dry day, now | Wet night, before | Wet night, now |
+|---|---|---|---|---|
+| Low | 47 fps | 60 fps | 45 fps | 50 fps |
+| Medium | 41 fps | 51 fps | 37 fps | 41 fps |
+| High | 33 fps | 46 fps | 25 fps | 35 fps |
 
-Start-up takes 4 to 6 seconds. The download is about 1 MB compressed. The 60 fps goal is for mid-range graphics cards and has not been measured on one.
+"Before" is the first release and "now" is the rebuilt renderer. Now includes adaptive resolution, which on this chip mostly sits at its lowest setting. Repeat runs differ by about 5 fps.
+
+Frame pacing while moving, Medium preset (`tools/t_hitch.mjs`):
+
+| | Average, before | Average, now | Worst frame, before | Worst frame, now |
+|---|---|---|---|---|
+| Sprinting | 31 fps | 45 fps | 149 ms | 39 ms |
+| Driving | 30 fps | 44 fps | 128 ms | 100 ms |
+| Walking in rain | 35 fps | 41 fps | 89 ms | 84 ms |
+
+Start-up takes about 10 seconds in a browser that has never opened the game. The download is about 1.1 MB compressed. The 60 fps goal is for mid-range graphics cards and has not been measured on one.
 
 ## How it was tested
 
 - A bot played all 22 missions through the real mission engine. It teleports between objectives, so it proves the logic, not the travel or the difficulty.
-- Climbing was simulated with held keys on 36 buildings and on the finale tower for three cats.
+- Climbing was simulated with held keys on 36 buildings and on the finale tower. 33 of the 36 succeed; the other three run out of stamina on awkward facades, the same three as in the first release.
+- `tools/t_rpg.mjs` checks stashes, gear, levels, perks, lookouts, fast travel, gliding, bounties and upgrading an old save.
 - Scripted browser runs covered driving, a four-paw chase, checkpoint retry, races, taxi, deliveries, trials, shops, map, phone, rebinding, saving, a corrupted save, knock-out, losing all nine lives, fishing and napping.
 - A soak run of about four simulated minutes checked traffic flow and memory.
-- The production build and the Electron shell were both started and checked.
+- The production build was started and checked. The Electron shell was checked in the first release and not again since the renderer changed.
+- Firefox 132 was started without a graphics card: it boots, plays and logs no errors.
 
 ## Bugs found and fixed by testing
 
@@ -231,11 +248,17 @@ Start-up takes 4 to 6 seconds. The download is about 1 MB compressed. The 60 fps
 - One bad pixel could turn the whole screen black through bloom.
 - Mission cars could spawn inside buildings.
 - Fishing could neither be won nor left, because the pier's own prompt swallowed the key presses.
+- Car wheels were never sent to the graphics card, so they did not follow the cars.
+- Shaders were thrown away with the last pedestrian of a kind and rebuilt with the next one, which froze the game for up to a second.
+- Changing the graphics preset rebuilt every shader.
+- A thin bright line flickered along the horizon on shop windows, from a division by zero.
 
 ## Open
 
 - No person has played it start to finish. Difficulty, mission timing and medal times need a human pass.
 - Gamepad support is written but has not been tried with a real controller.
 - Sound levels were measured, but nobody has listened to the mix.
-- Only tested in Chromium. Firefox and Safari are untested.
+- Tested in Chromium. Firefox has only had the short check above, and Safari is untested.
+- On integrated graphics, Medium and High stay below 60 fps, and loading a new part of town can still cost a single slow frame.
+- The bot sometimes gets spotted in mission 5 (stealth), so it passes on some runs and not on others.
 - `npm run package` is set up but has not been run. Steamworks calls are marked in `desktop/main.cjs` and need an app id.

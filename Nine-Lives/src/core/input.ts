@@ -3,7 +3,7 @@ import { bus, clamp } from './util';
 export const ACTIONS:Record<string,[string,string,string]>={ // label, default key, gamepad button
  fwd:['Move forward','KeyW',''],back:['Move back','KeyS',''],left:['Move left','KeyA',''],right:['Move right','KeyD',''],sprint:['Sprint / nitro','ShiftLeft','10'],jump:['Jump / climb / handbrake','Space','0'],crouch:['Crouch / sneak','ControlLeft','11'],dodge:['Dodge','KeyC','1'],
  use:['Interact','KeyE','2'],veh:['Enter / exit vehicle','KeyF','3'],abil:['Special ability','KeyQ','4'],fire:['Attack / fire','Mouse0','7'],aim:['Aim','Mouse2','6'],wheel:['Weapon wheel','Tab','5'],
- map:['Map','KeyM','8'],phone:['Phone','KeyP','12'],meow:['Meow (hold: purr)','KeyV','13'],hiss:['Hiss / intimidate','KeyX',''],horn:['Horn / siren','KeyH','10'],radio:['Next radio station','KeyR','14'],camera:['Camera distance','KeyB',''],pause:['Pause','Escape','9']};
+ map:['Map','KeyM','8'],phone:['Phone','KeyP','12'],hero:['Character','KeyI',''],meow:['Meow (hold: purr)','KeyV','13'],hiss:['Hiss / intimidate','KeyX',''],horn:['Horn / siren','KeyH','10'],radio:['Next radio station','KeyR','14'],camera:['Camera distance','KeyB',''],pause:['Pause','Escape','9']};
 export const inp={ mx:0,my:0,wheel:0,pad:false,ax:0,ay:0,locked:false, gate:true };
 const held=new Set<string>(),hit=new Set<string>();let padPrev:boolean[]=[],padNow:boolean[]=[];
 export const keyOf=(a:string)=>OPT.keys[a]||ACTIONS[a][1];
