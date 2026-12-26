@@ -1,0 +1,17 @@
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+Releases/
+.vs/
+*.sln
+*.slnx
+__pycache__/
+
+# Rebuilt from tools/, see README.md
+Content/Animals/
+Content/City/
+Content/Audio/
+Content/Collections/
+Content/Developers/
