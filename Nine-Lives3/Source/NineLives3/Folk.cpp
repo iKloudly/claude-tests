@@ -47,9 +47,13 @@ void AFolk::Setup(const FString& InSpecies, ESide InSide, const FString& InTitle
 
 void AFolk::SetTint(FLinearColor Tint)
 {
-	if (Skins.Num() && Skins[0])
+	const TArray<FName> Slots = GetMesh()->GetMaterialSlotNames();
+	for (int32 i = 0; i < Skins.Num(); ++i)
 	{
-		Skins[0]->SetVectorParameterValue("Tint", Tint);
+		if (Skins[i] && (Slots[i] == "Fur" || Slots[i] == "Shell"))
+		{
+			Skins[i]->SetVectorParameterValue("Tint", Tint);
+		}
 	}
 }
 

@@ -19,11 +19,11 @@ for name, asset in SETS.items():
     paths = {k: os.path.join(out, f"T_{name}_{k}.jpg") for k in KINDS}
     if all(os.path.exists(p) for p in paths.values()):
         continue
-    ask = urllib.request.Request(f"https://ambientcg.com/get?file={asset}_1K-JPG.zip", headers={"User-Agent": "Mozilla/5.0"})
+    ask = urllib.request.Request(f"https://ambientcg.com/get?file={asset}_2K-JPG.zip", headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(ask, timeout=60) as reply:
         pack = zipfile.ZipFile(io.BytesIO(reply.read()))
     for k, p in paths.items():
-        data = pack.read(f"{asset}_1K-JPG_{k}.jpg")
+        data = pack.read(f"{asset}_2K-JPG_{k}.jpg")
         if data[:3] != b"\xff\xd8\xff":
             sys.exit(f"{asset} {k} is not a JPEG")
         with open(p, "wb") as f:

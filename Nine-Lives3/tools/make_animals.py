@@ -20,7 +20,9 @@ from mathutils import Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = ARGS[0]
 ONLY = ARGS[ARGS.index("--only") + 1].split(",") if "--only" in ARGS else None
-VOXEL = 0.0105
+# Voxel size, layers of fur and detail of the round parts, for close up, across the street and far away
+LEVELS = ((0.013, 12, 1.0), (0.018, 6, .5), (0.024, 0, .3))
+TILE = 0.13  # Metres covered by one repeat of the strand picture
 
 # name: (parent, head, tail). Mirrored bones are added below.
 BONES = {
@@ -46,35 +48,39 @@ for s, y in (("l", 1), ("r", -1)):
     BONES[f"hpaw_{s}"] = (f"shin_{s}", (-0.40, 0.11 * y, 0.14), (-0.31, 0.11 * y, 0.03))
 
 BASE = dict(body=1.0, belly=1.0, leg=1.0, paw=1.0, head=1.0, cheek=1.0, muzzle=0.0, muzzle_w=1.0,
-            ear="point", ear_s=1.0, tail=1.0, tail_tip=1.0, ruff=0.0, eye=1.0, brow=0.0,
+            ear="point", ear_s=1.0, tail=1.0, tail_tip=1.0, ruff=0.0, eye=1.0, brow=0.0, fur=1.0,
             pat="solid", a=(.94, .53, .20), b=(1, .93, .84), c=(.70, .32, .09),
             eye_c=(.50, .80, .22), nose=(.85, .42, .42), collar=(.10, .70, .66), whisker=True)
 
 def kind(**k):
-    return {**BASE, **k}
+    """Everybody gets a slightly big head and big eyes, which is most of what makes them appealing."""
+    k = {**BASE, **k}
+    k["head"] *= 1.20
+    k["eye"] *= 1.18
+    return k
 
 ANIMALS = {
     "Biscuit": kind(pat="tabby"),
-    "Duchess": kind(body=1.22, belly=1.25, leg=1.3, paw=1.15, head=1.10, cheek=1.35, ear_s=.72, tail=2.1, tail_tip=1.5, ruff=1.0,
+    "Duchess": kind(body=1.22, belly=1.25, leg=1.3, paw=1.15, head=1.10, cheek=1.35, ear_s=.72, tail=2.1, tail_tip=1.5, ruff=1.0, fur=1.7,
                     a=(.86, .80, .77), b=(.95, .91, .88), c=(.66, .57, .64), eye_c=(.95, .58, .12), collar=(1, .28, .55), pat="smoke"),
     "Shadow": kind(body=.93, a=(.035, .035, .05), b=(.07, .07, .10), c=(.02, .02, .03), eye_c=(1, .80, .12), nose=(.08, .07, .09), collar=(.55, .30, 1)),
-    "Tank": kind(body=1.30, belly=1.18, leg=1.35, paw=1.35, head=1.12, cheek=1.2, ear_s=1.12, tail=2.0, tail_tip=1.4, ruff=.9, brow=.5,
+    "Tank": kind(body=1.30, belly=1.18, leg=1.35, paw=1.35, head=1.12, cheek=1.2, ear_s=1.12, tail=2.0, tail_tip=1.4, ruff=.9, brow=.5, fur=1.55,
                  a=(.42, .31, .22), b=(.85, .76, .64), c=(.14, .09, .06), pat="tabby", eye_c=(.80, .68, .20), collar=(.85, .16, .14)),
     "Miso": kind(body=.84, belly=.82, leg=.84, head=.93, cheek=.85, ear_s=1.25, tail=.8, a=(.88, .79, .65), b=(.95, .88, .78), c=(.14, .085, .06),
                  pat="points", eye_c=(.18, .55, 1), nose=(.16, .10, .09), collar=(1, .72, .20)),
-    "Pharaoh": kind(body=.80, belly=.92, leg=.72, head=.92, cheek=.82, ear_s=1.55, tail=.5, tail_tip=.5, a=(.89, .66, .56), b=(.95, .78, .70),
+    "Pharaoh": kind(body=.80, belly=.92, leg=.72, head=.92, cheek=.82, ear_s=1.55, tail=.5, tail_tip=.5, fur=.10, a=(.89, .66, .56), b=(.95, .78, .70),
                     c=(.74, .47, .40), pat="smoke", eye_c=(.25, .88, .80), nose=(.82, .45, .45), collar=(1, .74, .12), whisker=False),
     "TownCat": kind(pat="patch", a=(.93, .90, .86), b=(1, .98, .95), c=(.24, .22, .25), collar=(.2, .5, .9)),
     "Rocco": kind(body=1.05, a=(.25, .23, .27), b=(.90, .85, .80), c=(.11, .10, .12), pat="tuxedo", eye_c=(1, .74, .12), collar=(.30, .10, .45), brow=.4),
-    "Dog": kind(body=1.12, belly=.95, leg=1.12, paw=1.12, head=.98, muzzle=.10, ear="flop", ear_s=1.1, tail=.85, tail_tip=.8, eye=.80,
+    "Dog": kind(body=1.12, belly=.95, leg=1.12, paw=1.12, head=.98, muzzle=.10, ear="flop", ear_s=1.1, tail=.85, tail_tip=.8, eye=.80, fur=.85,
                 a=(.66, .42, .22), b=(.95, .87, .74), c=(.27, .15, .08), pat="saddle", eye_c=(.33, .17, .06), nose=(.05, .045, .05), collar=(.75, .12, .12), whisker=False),
     "Bulldog": kind(body=1.42, belly=1.2, leg=1.5, paw=1.35, head=1.22, cheek=1.45, muzzle=.035, muzzle_w=1.7, ear="flop", ear_s=.72, tail=.7, tail_tip=.6,
-                    eye=.76, brow=1.0, a=(.60, .47, .37), b=(.94, .88, .80), c=(.30, .20, .15), pat="tuxedo", eye_c=(.65, .20, .08), nose=(.05, .045, .05), collar=(.08, .08, .10), whisker=False),
+                    eye=.76, brow=1.0, fur=.4, a=(.60, .47, .37), b=(.94, .88, .80), c=(.30, .20, .15), pat="tuxedo", eye_c=(.65, .20, .08), nose=(.05, .045, .05), collar=(.08, .08, .10), whisker=False),
     "PoliceDog": kind(body=1.12, leg=1.1, paw=1.1, muzzle=.11, ear_s=1.25, tail=1.2, eye=.80, a=(.60, .40, .22), b=(.80, .62, .40), c=(.07, .055, .05),
                       pat="saddle", eye_c=(.35, .18, .06), nose=(.04, .04, .045), collar=(.06, .14, .42), whisker=False),
-    "Raccoon": kind(body=1.18, belly=1.22, cheek=1.25, muzzle=.045, ear="round", ear_s=.72, tail=2.0, tail_tip=1.3, eye=.86, a=(.42, .41, .40), b=(.88, .86, .82),
+    "Raccoon": kind(body=1.18, belly=1.22, cheek=1.25, muzzle=.045, ear="round", ear_s=.72, tail=2.0, tail_tip=1.3, eye=.86, fur=1.35, a=(.42, .41, .40), b=(.88, .86, .82),
                     c=(.065, .06, .07), pat="mask", eye_c=(.30, .16, .06), nose=(.04, .04, .045), collar=(.90, .42, .10)),
-    "Mouse": kind(body=.98, belly=1.15, leg=.72, paw=.85, head=.98, muzzle=.05, muzzle_w=.7, ear="round", ear_s=1.7, tail=.36, tail_tip=.3, eye=.95,
+    "Mouse": kind(body=.98, belly=1.15, leg=.72, paw=.85, head=.98, muzzle=.05, muzzle_w=.7, ear="round", ear_s=1.7, tail=.36, tail_tip=.3, eye=.95, fur=.6,
                   a=(.62, .58, .55), b=(.93, .90, .87), c=(.45, .41, .39), pat="smoke", eye_c=(.05, .045, .05), nose=(.92, .55, .58), collar=(.15, .85, .80)),
 }
 
@@ -116,13 +122,16 @@ def body_sdf(P, k):
     b, l, h = k["body"], k["leg"], k["head"]
     d = capsule(P, (-0.30, 0, 0.545), (-0.05, 0, 0.535), 0.135 * b, 0.128 * b * k["belly"])
     d = smin(d, capsule(P, (-0.05, 0, 0.535), (0.20, 0, 0.565), 0.128 * b * k["belly"], 0.142 * b), 0.06)
-    d = smin(d, capsule(P, (0.20, 0, 0.60), (0.42, 0, 0.76), 0.112 * b, 0.088 * h), 0.07)
+    d = smin(d, capsule(P, (0.20, 0, 0.60), (0.42, 0, 0.76), 0.104 * b, 0.074 * h), 0.07)
     if k["ruff"]:
         d = smin(d, ball(P, (0.31, 0, 0.62), (0.13, 0.175 * b, 0.175 * b)), 0.06)
     for y in (1, -1):
         d = smin(d, capsule(P, (0.20, .085 * y, 0.52), (0.14, .10 * y, 0.29), .078 * l, .050 * l), .05)
         d = smin(d, capsule(P, (0.14, .10 * y, 0.29), (0.18, .10 * y, 0.07), .050 * l, .040 * l), .03)
         d = smin(d, capsule(P, (0.19, .10 * y, 0.045), (0.245, .10 * y, 0.043), .047 * k["paw"], .044 * k["paw"]), .03)
+        for toe in (-1, 0, 1):
+            for x in (.268, -.282):
+                d = smin(d, ball(P, (x - abs(toe) * .010, .10 * y + toe * .026 * k["paw"], .034), .024 * k["paw"]), .010)
         d = smin(d, capsule(P, (-0.30, .085 * y, 0.50), (-0.22, .115 * y, 0.30), .105 * l, .062 * l), .05)
         d = smin(d, capsule(P, (-0.22, .115 * y, 0.29), (-0.395, .11 * y, 0.14), .058 * l, .038 * l), .03)
         d = smin(d, capsule(P, (-0.395, .11 * y, 0.14), (-0.36, .11 * y, 0.05), .038 * l, .040 * l), .03)
@@ -168,19 +177,19 @@ def ear_sdf(P, k, c, y):
     return capsule(P, top + np.array((0, .03 * y, .01)), low, .034, .056 * s, ((0, 1, .35 * y), 2.2))
 
 
-def surface(k):
+def surface(k, voxel):
     lo, hi = np.array((-1.0, -.34, -.03)), np.array((.86, .34, 1.26))
-    n = np.ceil((hi - lo) / VOXEL).astype(int)
-    ax = [lo[i] + np.arange(n[i]) * VOXEL for i in range(3)]
+    n = np.ceil((hi - lo) / voxel).astype(int)
+    ax = [lo[i] + np.arange(n[i]) * voxel for i in range(3)]
     d = np.empty(n, np.float32)
     for i in range(0, n[0], 24):
         g = np.stack(np.meshgrid(ax[0][i:i + 24], ax[1], ax[2], indexing="ij"), -1)
         d[i:i + 24] = body_sdf(g, k)
-    band = VOXEL * 3
+    band = voxel * 3
     grid = openvdb.FloatGrid(band)
     grid.copyFromArray(np.clip(d, -band, band))
     v, quads = grid.convertToQuads(0.0)
-    return v * VOXEL + lo, quads
+    return v * voxel + lo, quads
 
 
 def noise(P, f, seed=0):
@@ -253,6 +262,82 @@ def coat(P, k):
             r = np.linalg.norm((P - e) / (.05, .045, .07), axis=1)
             col = mix(col, np.array([[.90, .55, .52]]) * (.35 if k["a"][0] < .1 else 1), step(1.0, .5, r) * step(c[0] - .034 * h, c[0] - .020 * h, x))
     return np.clip(col * (1 + n[:, None] * .035), 0, 1)
+
+
+def eye_spots(k):
+    """Centre and radius of each eye."""
+    h, c, _ = head_points(k)
+    ey, ez, r = .068 * h, c[2] + .022 * h, .040 * h * k["eye"]
+    return [(np.array((surface_x(k, ey * y, ez) - r * .64, ey * y, ez)), r, y) for y in (1, -1)]
+
+
+def pelt(P, N, k):
+    """How long the fur is at each point, in metres, and which way it is combed."""
+    x, y, z = P.T
+    ay = np.abs(y)
+    h, c, snout = head_points(k)
+    head = step(.36, .44, x) * step(.62, .70, z)
+    tail = step(-.42, -.50, x) * step(.50, .58, z)
+    legs = step(.42, .26, z) * (1 - tail)
+    n = noise(P, 22, 7)
+    long = np.full(len(P), .027)
+    long += .010 * step(.10, .30, x) * step(.66, .54, z) * (1 - legs)  # Chest
+    long += .006 * step(.50, .43, z) * (1 - legs)  # Belly
+    long = long * (1 - legs) + .012 * legs
+    long = long * (1 - tail) + .028 * tail * step(-.40, -.60, x) + .016 * tail * (1 - step(-.40, -.60, x))
+    front = step(c[0] - .02, c[0] + .09 * h, x)
+    cheek = step(.075 * h, .125 * h, ay) * step(c[2] + .05, c[2] - .05, z)
+    long = long * (1 - head) + head * (.0125 * (1 - front) + .0055 * front + .020 * cheek * (1 - front * .4))
+    ears = head * step(c[2] + .125 * h, c[2] + .16 * h, z) if k["ear"] != "flop" else 0 * x
+    long = long * (1 - ears) + .005 * ears
+    long *= 1 - legs * step(.09, .04, z) * .45
+    long *= (1 + n * .22) * k["fur"]
+    # Nothing grows over the eyes, the nose, inside the ears or under the collar
+    for e, r, _ in eye_spots(k):
+        long *= step(r * 1.02, r * 1.75, np.linalg.norm(P - e, axis=1))
+    nose = np.array((surface_x(k, 0, c[2] - .012 * h), 0, c[2] - .012 * h))
+    long *= step(.020, .055, np.linalg.norm(P - nose, axis=1))
+    if k["ear"] != "flop":
+        for s in (1, -1):
+            e = c + np.array((-.02 * h, .095 * s * h, .155 * h * k["ear_s"] ** .5))
+            r = np.linalg.norm((P - e) / (.05, .045, .07), axis=1)
+            long *= 1 - step(1.0, .6, r) * step(c[0] - .034 * h, c[0] - .020 * h, x)
+    ring = np.abs((P - (.335, 0, .675)) @ (np.array((.70, 0, .71)) / np.hypot(.70, .71)))
+    long *= .25 + .75 * step(.010, .045, ring * step(.20, .28, x) + (1 - step(.20, .28, x)))
+    # Combed back from the nose, along the body, down the legs and out to the tip of the tail
+    flow = np.repeat([[-1.0, 0, -.45]], len(P), 0)
+    flow = mix(flow, np.repeat([[-.15, 0, -1.0]], len(P), 0), legs)
+    out = P - (c + (snout, 0, -.02))
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    flow = mix(flow, out, head)
+    up = np.repeat([[-.72, 0, .69]], len(P), 0)
+    flow = mix(flow, up, tail)
+    flow = flow + np.c_[noise(P, 16, 1), noise(P, 16, 2), noise(P, 16, 3)] * .30
+    flow -= (flow * N).sum(1)[:, None] * N
+    return np.maximum(long, 0), flow
+
+
+def strands(path):
+    """The picture that cuts the layers into hairs. Red is how tall the hair here is, green tells hairs apart."""
+    size, count = 512, 62
+    r = np.random.RandomState(5)
+    px = (np.stack(np.meshgrid(np.arange(size), np.arange(size), indexing="ij"), -1) + .5) / size * count
+    cell = np.floor(px).astype(int)
+    jitter, tall, tone = r.uniform(.12, .88, (count, count, 2)), r.uniform(.45, 1, (count, count)), r.uniform(0, 1, (count, count))
+    best, who = np.zeros((size, size)), np.zeros((size, size))
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            q = cell + (i, j)
+            w = q % count
+            d = np.linalg.norm(px - q - jitter[w[..., 0], w[..., 1]], axis=-1)
+            v = tall[w[..., 0], w[..., 1]] * np.clip(1.12 - d / .62, 0, 1)
+            who = np.where(v > best, tone[w[..., 0], w[..., 1]], who)
+            best = np.maximum(best, v)
+    img = bpy.data.images.new("T_Strands", size, size, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(np.stack([best, who, best * 0, best * 0 + 1], -1).astype(np.float32).ravel())
+    img.filepath_raw, img.file_format = path, "PNG"
+    img.save()
 
 
 def seg_dist(P, a, b):
@@ -365,27 +450,39 @@ def surface_x(k, y, z, start=.95):
     return xs[hit]
 
 
-def details(k):
+def details(k, fine):
     parts = []
     h, c, snout = head_points(k)
-    for y in (1, -1):
-        ey, ez, r = .066 * h, c[2] + .022 * h, .040 * h * k["eye"]
-        ex = surface_x(k, ey * y, ez) - r * .52
+    for (ex, ey, ez), r, y in eye_spots(k):
         cat_pupil = k["whisker"] and k["pat"] != "mask"
         iris = np.array(k["eye_c"])
 
         def paint(th, p, iris=iris, slit=cat_pupil):
-            wide = abs(p[1]) / .30 if slit else abs(p[1]) / .46
-            pup = wide ** 2 + (p[2] / (.62 if slit else .46)) ** 2 < 1 and p[0] > 0
-            if (p[1] - .25) ** 2 + (p[2] - .38) ** 2 < .024 and p[0] > 0:
-                return (1, 1, 1)
-            if pup:
-                return (.01, .01, .012)
-            return iris if th < 1.15 else ((.95, .94, .90) if not slit else iris * .5)
-        uv_ball((ex, ey * y, ez), (r * .85, r, r * 1.08), paint, parts, "Eye", "head", 28, 22, (1, .28 * y, .05))
+            wide = abs(p[1] - .28 * y) / (.36 if slit else .50)
+            pup = wide ** 2 + (p[2] / (.66 if slit else .50)) ** 2
+            def soft(a, b, x):
+                t = min(max((x - a) / (b - a), 0), 1)
+                return t * t * (3 - 2 * t)
+            # Light pools at the bottom of the iris, which darkens at its edge and ends in a lash line
+            c = np.clip(iris * (1.0 - .42 * p[2]) * (1 - .6 * soft(.92, 1.10, th)), 0, 1)
+            c = c + (np.array((.03, .022, .02)) - c) * soft(1.14, 1.24, th)
+            if p[0] > 0:
+                c = c + (np.array((.008, .008, .01)) - c) * soft(1.25, .85, pup)
+                c = c + (1 - c) * soft(.20, .13, math.hypot(p[1] - .28 * y - .20, p[2] - .36))
+                c = c + (.8 - c) * soft(.12, .06, math.hypot(p[1] - .28 * y + .22, p[2] + .34))
+            return c
+        uv_ball((ex, ey, ez), (r * .85, r, r * 1.08), paint, parts, "Eye", "head", int(72 * fine), int(56 * fine), (1, .28 * y, .05))
     nx = surface_x(k, 0, c[2] - .012 * h)
     big = 1.5 if k["muzzle"] > .03 and not k["whisker"] else 1
     uv_ball((nx, 0, c[2] - .012 * h), (.016 * big, .022 * big, .014 * big), lambda t, p: k["nose"], parts, "Gloss", "head", 12, 8)
+    # A small smile
+    mz = c[2] - .012 * h
+    for y in (1, -1):
+        line = []
+        for q, dz in ((0, .026), (.010, .040), (.024, .047), (.040, .042), (.052, .032)):
+            yy, zz = q * y * h * k["muzzle_w"] ** .5, mz - dz * h
+            line.append((surface_x(k, yy, zz) + .0012, yy, zz))
+        tube(line, .0026, (.10, .055, .05), parts, "Fur", "head", 5)
     if k["whisker"]:
         tone = (.92, .92, .92) if k["a"][0] < .5 or k["pat"] == "tabby" else (.35, .33, .32)
         for y in (1, -1):
@@ -426,12 +523,66 @@ def build_rig():
     return ob
 
 
-def build(name, k, rig):
-    v, quads = surface(k)
+def grow(me, body, W, k, shells):
+    """Adds the layers of fur. Alpha holds the height of each layer."""
+    n = len(me.vertices)
+    co, no, col = np.empty(n * 3), np.empty(n * 3), np.empty(n * 4)
+    me.vertices.foreach_get("co", co)
+    me.vertices.foreach_get("normal", no)
+    me.color_attributes["Col"].data.foreach_get("color", col)
+    co, no, col = co.reshape(-1, 3), no.reshape(-1, 3), col.reshape(-1, 4)
+    P, N = co[:body] / 100, no[:body]
+    long, flow = pelt(P, N, k)
+    # The skin's alpha says how bare it is. The material darkens it under the fur.
+    col[:body, 3] = 1 - step(.001, .010, long) if shells else 1
+    faces = [tuple(p.vertices) for p in me.polygons]
+    mats = [p.material_index for p in me.polygons]
+    hairy = [f for f in faces if max(f) < body and max(long[i] for i in f) > .0012]
+    verts, cols, groups, where = [co], [col], [W], [np.concatenate([P, co[body:] / 100])]
+    out, slot = list(faces), list(mats)
+    used = np.unique(np.array([i for f in hairy for i in f], int)) if hairy else np.empty(0, int)
+    index = np.zeros(body, int)
+    index[used] = np.arange(len(used))
+    base = n
+    for s in range(1, shells + 1) if len(used) else ():
+        t = s / shells
+        lift = long[used, None] * (N[used] * t * (1 - .25 * t) + flow[used] * t ** 1.8 * .95)
+        verts.append((P[used] + lift) * 100)
+        cols.append(np.c_[col[used, :3], np.full(len(used), t * .98)])
+        groups.append(W[used])
+        where.append(P[used])
+        out += [tuple(int(index[i]) + base for i in f) for f in hairy]
+        slot += [3] * len(hairy)
+        base += len(used)
+    V, C, G, R = np.concatenate(verts), np.concatenate(cols), np.concatenate(groups), np.concatenate(where)
+    new = bpy.data.meshes.new(me.name + "_furry")
+    new.from_pydata(V.tolist(), [], out)
+    for m in me.materials:
+        new.materials.append(m)
+    new.polygons.foreach_set("material_index", slot)
+    new.polygons.foreach_set("use_smooth", [True] * len(out))
+    new.color_attributes.new("Col", "FLOAT_COLOR", "POINT").data.foreach_set("color", C.ravel())
+    # Hairs are laid out by where they grow on the skin, so every layer lines up with the one below
+    li, starts = np.empty(len(new.loops), int), np.empty(len(out), int)
+    new.loops.foreach_get("vertex_index", li)
+    new.polygons.foreach_get("loop_start", starts)
+    q = R[li]
+    first = np.repeat(np.arange(len(out)), [len(f) for f in out])
+    A, B, D = q[starts], q[starts + 1], q[starts + 2]
+    axis = np.abs(np.cross(B - A, D - A)).argmax(1)[first]
+    uv = np.where((axis == 0)[:, None], q[:, [1, 2]], np.where((axis == 1)[:, None], q[:, [0, 2]], q[:, [0, 1]])) / TILE
+    new.uv_layers.new(name="UVMap").data.foreach_set("uv", uv.ravel())
+    new.update()
+    return new, G, used
+
+
+def build(name, k, rig, level=0):
+    voxel, shells, fine = LEVELS[level]
+    v, quads = surface(k, voxel)
     names, W = weights(v, k)
     verts, faces, cols, mats, groups = [v], [tuple(q[::-1]) for q in quads], [coat(v, k)], ["Fur"] * len(quads), [W]
     off = len(v)
-    for pv, pf, pc, pm, pb in details(k):
+    for pv, pf, pc, pm, pb in details(k, fine):
         verts.append(pv)
         faces += [tuple(i + off for i in f) for f in pf]
         cols.append(pc)
@@ -443,7 +594,7 @@ def build(name, k, rig):
     V, Cc, W = np.concatenate(verts), np.concatenate(cols), np.concatenate(groups)
     me = bpy.data.meshes.new(name)
     me.from_pydata((V * 100).tolist(), [], faces)
-    slots = ["Fur", "Eye", "Gloss"]
+    slots = ["Fur", "Eye", "Gloss", "Shell"]
     for s in slots:
         me.materials.append(material(s))
     me.polygons.foreach_set("material_index", [slots.index(m) for m in mats])
@@ -465,6 +616,7 @@ def build(name, k, rig):
     if volume <= 0:
         raise RuntimeError(f"{name} is inside out")
     me.update()
+    me, W, skin = grow(me, len(v), W, k, shells)
     ob = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(ob)
     for i, n in enumerate(names):
@@ -512,6 +664,7 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.scale_length = .01
     os.makedirs(OUT, exist_ok=True)
+    strands(os.path.join(OUT, "T_Strands.png"))
     rig = build_rig()
     obs = []
     for name, k in ANIMALS.items():
@@ -519,6 +672,11 @@ def main():
             continue
         ob = build(name, k, rig)
         obs.append(ob)
+        if "--export" in ARGS:
+            for level in (1, 2):
+                far = build(f"{name}_LOD{level}", k, rig, level)
+                animal_moves.export(rig, [far], OUT, False)
+                bpy.data.objects.remove(far)
         print("ANIMAL", name, len(ob.data.vertices), "verts")
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "animals.blend"))
     if "--export" in ARGS:

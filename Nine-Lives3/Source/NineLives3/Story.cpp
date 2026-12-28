@@ -1,9 +1,12 @@
 // The Crown Sardine: six missions, their scenes and the people in them.
 #include "Story.h"
+#include "Animal.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/CameraActor.h"
+#include "Components/PointLightComponent.h"
+#include "Camera/CameraComponent.h"
 #include "Cats.h"
 #include "City.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -320,7 +323,7 @@ void ANLStory::Write()
 			{ "", TEXT("This is the Litterbox. The last quarter of the city nobody has managed to buy."), FVector(-11000, -2600, 1700), FVector(3000, 1200, 700) },
 			{ "", TEXT("And this, at ten to five on a Tuesday, is somebody falling off a fish truck."), Pier + FVector(520, -760, 190), Pier + FVector(0, 0, 60) },
 			{ "You", TEXT("Meow.  (Ow.)") } },
-			[this, Pier] { Game->City->SetHour(16.8f); Game->Cat->Place(Pier + FVector(0, 0, 60), -90); Actor("Olive", "TownCat", Friend, Game->City->Place("Home").Pos + FVector(180, 60, 60), 90, FLinearColor(.80f, .72f, .95f)); }));
+			[this, Pier] { Game->City->SetHour(16.8f); Game->Cat->Place(Pier + FVector(0, 0, 60), -90); Actor("Olive", "TownCat", Friend, Game->City->Place("Home").Pos + FVector(-180, 60, 60), 90, FLinearColor(.80f, .72f, .95f)); }));
 		M.Steps.Add(Go(TEXT("Follow the smell of stew to Olive's Rooms. Hold Shift to sprint"), Near(TEXT("Olive")), 330));
 		M.Steps.Add(Talk({
 			{ "Olive", TEXT("You're late.") },
@@ -331,14 +334,15 @@ void ANLStory::Write()
 		M.Steps.Add(Take(TEXT("Climb to Olive's roof and fetch her knitting. Jump at a wall and hold forward"), "Yarn", [this] { return RoofOf("Home", 420, 150); }, TEXT("Take the knitting"), 1.5f));
 		M.Steps.Add(Talk({
 			{ "", TEXT("A loudspeaker crackles somewhere below."), FVector(-10400, -2600, 1500), Market + FVector(0, 0, 100) },
-			{ "Barks", TEXT("CITIZENS OF THE LITTERBOX! It is I, Alderman Barks! Monday's demolition is a GIFT! You're WELCOME!"), Market + FVector(-1500, 1300, 420), Market },
+			{ "Barks", TEXT("CITIZENS OF THE LITTERBOX! It is I, Alderman Barks! Monday's demolition is a GIFT! You're WELCOME!") },
 			{ "You", TEXT("Meow.  (Oh, I don't like him at all.)") },
-			{ "Olive", TEXT("He's put his campaign junk all over my market! If some of it were to break, dear, I would hear nothing. I'm very old.") } }));
+			{ "Olive", TEXT("He's put his campaign junk all over my market! If some of it were to break, dear, I would hear nothing. I'm very old.") } },
+			[this, Market] { Actor("Barks", "Bulldog", Friend, Market + FVector(0, 550, 60), 145)->SetActorScale3D(FVector(1.3f)); }));
 		{
 			FStep S;
 			S.Goal = TEXT("Wreck Barks's campaign goods in the market");
 			S.Where = Fixed(Market);
-			S.Begin = [this] { Count = Game->Cat->Broken; };
+			S.Begin = [this] { Leave("Barks"); Count = Game->Cat->Broken; };
 			S.Need = 6;
 			S.Got = [this] { return Game->Cat->Broken - Count; };
 			S.Done = [this] { return Game->Cat->Broken - Count >= 6; };
@@ -522,7 +526,8 @@ void ANLStory::Write()
 		M.Steps.Add(Talk({
 			{ "Bit", TEXT("Two ways in. Quiet: you walk in with the card, slip past the guards and crack the inner lock yourself. Nobody knows until breakfast.") },
 			{ "Rocco", TEXT("Or loud. You knock everyone down and I give you a ball of yarn with some feelings packed into it.") },
-			{ "Olive", TEXT("Whichever keeps you alive, dear. I've already changed the sheets.") } }));
+			{ "Olive", TEXT("Whichever keeps you alive, dear. I've already changed the sheets.") } },
+			[this] { Game->Cat->LeaveCar(); Game->Cat->Place(Inside("Home", 520, 120) + FVector(230, 0, 10), 180); })); // Clear of the table
 		{
 			FStep S;
 			S.Goal = TEXT("Choose the plan");
@@ -981,11 +986,23 @@ void ANLStory::Scene(const TArray<FLine>& L)
 	Lines = L;
 	Line = 0;
 	LineTime = 0;
+	SceneSide = 0;
 	LastOther.Reset();
 	APlayerCat* Cat = Game->Cat;
 	Cat->LeaveCar();
 	Cat->bFrozen = true;
 	Cat->Input = FCatInput();
+	// Whoever has just been knocked out leaves the stage
+	const TArray<TObjectPtr<AFolk>> Everyone = Game->Town->Folk;
+	for (AFolk* F : Everyone)
+	{
+		const FString* Name = nullptr;
+		for (const auto& [Key, Other] : People) { if (Other == F) { Name = &Key; } }
+		if (IsValid(F) && F->IsDown() && !Name && FVector::Dist2D(F->GetActorLocation(), Cat->GetActorLocation()) < 700)
+		{
+			F->Destroy();
+		}
+	}
 	for (const FLine& Q : L)
 	{
 		// Turn the two of them to face each other
@@ -999,22 +1016,36 @@ void ANLStory::Scene(const TArray<FLine>& L)
 			LastOther = Q.Who;
 			// Give them room, on whichever side is clear
 			const FVector P = F->GetActorLocation();
-			if (FVector::Dist2D(P, Cat->GetActorLocation()) < 215 * F->GetActorScale3D().Z)
+			auto Crowded = [this, F](FVector At)
+			{
+				for (const auto& [Name, Other] : People)
+				{
+					if (IsValid(Other) && Other != F && FVector::Dist(Other->GetActorLocation(), At) < 190) { return true; }
+				}
+				return false;
+			};
+			FCollisionQueryParams Alone(SCENE_QUERY_STAT(SceneAlone), false, F);
+			Alone.AddIgnoredActor(Cat);
+			auto Tight = [this, &Alone](FVector At) { return GetWorld()->OverlapBlockingTestByChannel(At + FVector(0, 0, 40), FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(75), Alone); };
+			if (FVector::Dist2D(P, Cat->GetActorLocation()) < 215 * F->GetActorScale3D().Z || Crowded(Cat->GetActorLocation()) || Tight(Cat->GetActorLocation()))
 			{
 				FVector Way = (Cat->GetActorLocation() - P).GetSafeNormal2D();
 				Way = Way.IsNearlyZero() ? F->GetActorForwardVector() : Way;
 				FCollisionQueryParams Room(SCENE_QUERY_STAT(SceneRoom), false, F);
 				Room.AddIgnoredActor(Cat);
-				for (const float A : { 0.f, 40.f, -40.f, 80.f, -80.f, 130.f, -130.f, 180.f })
+				bool bMoved = false;
+				for (int32 Try = 0; Try < 16 && !bMoved; ++Try)
 				{
+					const float Turns[] = { 0, 40, -40, 80, -80, 130, -130, 180 };
+					const float A = Turns[Try % 8];
 					const FVector To = P + FRotator(0, A, 0).RotateVector(Way) * 230 * F->GetActorScale3D().Z;
 					FHitResult Hit;
 					const FVector Up(0, 0, 6);
-					if (!GetWorld()->OverlapBlockingTestByChannel(To + Up, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(28), Room)
-						&& !GetWorld()->LineTraceSingleByChannel(Hit, P + Up, To + Up, ECC_WorldStatic, Room))
+					if ((Try > 7 || !Tight(To)) && !GetWorld()->OverlapBlockingTestByChannel(To + Up, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(28), Room)
+						&& !GetWorld()->LineTraceSingleByChannel(Hit, P + Up, To + Up, ECC_WorldStatic, Room) && !Crowded(To))
 					{
 						Cat->SetActorLocation(To, false, nullptr, ETeleportType::TeleportPhysics);
-						break;
+						bMoved = true;
 					}
 				}
 			}
@@ -1051,6 +1082,7 @@ void ANLStory::SkipScene()
 		return;
 	}
 	Lines.Reset();
+	Game->EyeLight->SetIntensity(0);
 	Game->Cat->bFrozen = false;
 	Game->Cat->CameraYaw = Game->Cat->GetActorRotation().Yaw;
 	Game->Cat->CameraPitch = -14;
@@ -1059,6 +1091,107 @@ void ANLStory::SkipScene()
 		PC->SetViewTarget(Game->Cat);
 	}
 	Game->FadeIn(.35f);
+}
+
+/**
+ * Finds a camera that shows all of A, or of A and B, with nothing in the way.
+ * Returns a penalty. 100 or more means something is hidden.
+ */
+float ANLStory::Compose(AAnimal* A, AAnimal* B, bool bBoth, FVector& From, FVector& To)
+{
+	TArray<FVector> Points;
+	auto Outline = [&Points](const AAnimal* X)
+	{
+		const FBoxSphereBounds Box = X->GetMesh()->Bounds;
+		const float Long = FMath::Clamp(FMath::Max(Box.BoxExtent.X, Box.BoxExtent.Y), 45.f, 130.f), Feet = X->GetActorLocation().Z - 44 * X->GetActorScale3D().Z;
+		const float Top = FMath::Clamp(Box.Origin.Z + Box.BoxExtent.Z, Feet + 70, Feet + 210);
+		const FVector P = X->GetActorLocation(), F = X->GetActorForwardVector();
+		for (const float I : { -1.f, 1.f })
+		{
+			const FVector Q = P + F * Long * I;
+			Points.Add(FVector(Q.X, Q.Y, Feet));
+			Points.Add(FVector(Q.X, Q.Y, FMath::Lerp(Feet, Top, .55f)));
+			Points.Add(FVector(Q.X, Q.Y, Top));
+		}
+		Points.Add(FVector(P.X, P.Y, Top));
+	};
+	Outline(A);
+	if (bBoth)
+	{
+		Outline(B);
+	}
+	FBox Whole(Points);
+	const FVector Middle = Whole.GetCenter();
+	const FVector D = B ? (B->GetActorLocation() - A->GetActorLocation()).GetSafeNormal2D() : A->GetActorForwardVector();
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(SceneCamera), false, A);
+	if (bBoth)
+	{
+		Q.AddIgnoredActor(B);
+	}
+	FCollisionObjectQueryParams Solid(ECC_WorldStatic);
+	for (const ECollisionChannel C : { ECC_WorldDynamic, ECC_Pawn, ECC_PhysicsBody, ECC_Vehicle })
+	{
+		Solid.AddObjectTypesToQuery(C);
+	}
+	const float Wide = FMath::Tan(FMath::DegreesToRadians(Game->Eye->GetCameraComponent()->FieldOfView / 2)), High = Wide * 9 / 16;
+	float Best = 1e9f;
+	const float BothTurns[] = { 90, 72, 108, 55, 125 }, OneTurns[] = { 42, 55, 30, 68, 82 };
+	for (const float Side : { 1.f, -1.f })
+	{
+		for (const float Turn : bBoth ? BothTurns : OneTurns)
+		{
+			for (const float Tilt : { 9.f, 18.f, 32.f })
+			{
+				const FVector Back = FRotator(Tilt, D.Rotation().Yaw + Turn * Side, 0).Vector();
+				for (float Far = 170; Far < 760; Far += 30)
+				{
+					// The words cover the bottom of the picture, so aim a little low
+					const FVector Eye = Middle + Back * Far, Aim = Middle - FVector(0, 0, Far * High * .08f);
+					const FRotator Look = (Aim - Eye).Rotation();
+					bool bFits = true;
+					for (const FVector& P : Points)
+					{
+						const FVector V = Look.UnrotateVector(P - Eye);
+						const float X = V.Y / (V.X * Wide), Y = V.Z / (V.X * High);
+						bFits &= V.X > 40 && FMath::Abs(X) < .86f && Y < .70f && Y > -.60f;
+					}
+					if (!bFits)
+					{
+						continue;
+					}
+					float Score = Far * .02f + FMath::Abs(Turn - (bBoth ? 90 : 42)) * .15f + (Tilt - 9) * .35f + (Side == SceneSide ? 0 : 14);
+					if (GetWorld()->OverlapAnyTestByObjectType(Eye, FQuat::Identity, Solid, FCollisionShape::MakeSphere(22), Q))
+					{
+						Score += 1000;
+					}
+					for (const auto& [Name, Other] : People)
+					{
+						// Nobody else's ears in the picture
+						Score += IsValid(Other) && Other != A && Other != B && FVector::Dist(Other->GetActorLocation(), Eye) < 260 ? 60 : 0;
+					}
+					for (const FVector& P : Points)
+					{
+						FHitResult Hit;
+						const FVector Near = P + (Middle - P) * .25f + FVector(0, 0, 6);
+						Score += GetWorld()->LineTraceSingleByObjectType(Hit, Eye, Near, Solid, Q) ? 100 : 0;
+					}
+					if (Score < Best)
+					{
+						Best = Score;
+						From = Eye;
+						To = Aim;
+						BestSide = Side;
+					}
+					break; // The nearest distance that fits
+				}
+			}
+		}
+	}
+	if (Line == 0 || SceneSide == 0)
+	{
+		SceneSide = BestSide; // Stay on one side of the conversation
+	}
+	return Best;
 }
 
 void ANLStory::TickScene(float DeltaSeconds)
@@ -1078,20 +1211,26 @@ void ANLStory::TickScene(float DeltaSeconds)
 		FVector From = L.From, To = L.At;
 		if (From.IsZero())
 		{
-			const AAnimal* A = Speaker ? Speaker : static_cast<AAnimal*>(Cat);
-			const AAnimal* B = A == Cat ? static_cast<AAnimal*>(Cast(LastOther)) : static_cast<AAnimal*>(Cat);
-			const FVector PA = A->GetActorLocation() + FVector(0, 0, 26);
-			FVector D = B && FVector::Dist(PA, B->GetActorLocation()) < 1200 ? (B->GetActorLocation() - PA).GetSafeNormal2D() : A->GetActorForwardVector();
-			const float Lean = A == Cat ? -40 : 38, Size = A->GetActorScale3D().Z; // Close enough to stay in front of whoever is listening
-			From = PA + FRotator(0, Lean + (Line % 3) * 6, 0).RotateVector(D) * (Line % 2 ? 140 : 165) * Size + FVector(0, 0, 16 + (Line % 2) * 18);
-			To = PA + D * 18;
-			FHitResult Hit;
-			FCollisionQueryParams Q(SCENE_QUERY_STAT(SceneCamera), false, A);
-			Q.AddIgnoredActor(B);
-			if (GetWorld()->SweepSingleByChannel(Hit, PA, From, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(12), Q))
+			AAnimal* A = Speaker ? Speaker : static_cast<AAnimal*>(Cat);
+			AAnimal* B = A == Cat ? static_cast<AAnimal*>(Cast(LastOther)) : static_cast<AAnimal*>(Cat);
+			B = B && FVector::Dist(A->GetActorLocation(), B->GetActorLocation()) < 900 ? B : nullptr;
+			// Open on everybody, then cut between them
+			const bool bBoth = B && (Line % 3 == 0 || L.Who.IsEmpty());
+			ShotScore = Compose(A, B, bBoth, From, To);
+			if (bBoth && ShotScore >= 100)
 			{
-				From = Hit.Location;
+				FVector From2, To2;
+				if (const float Alone = Compose(A, B, false, From2, To2); Alone < ShotScore)
+				{
+					ShotScore = Alone;
+					From = From2;
+					To = To2;
+				}
 			}
+		}
+		else
+		{
+			ShotScore = 0;
 		}
 		Game->Eye->SetActorLocationAndRotation(From, (To - From).Rotation());
 		if (const APlayerController* PC = GetWorld()->GetFirstPlayerController())
@@ -1103,6 +1242,7 @@ void ANLStory::TickScene(float DeltaSeconds)
 			Game->FadeIn(.45f);
 		}
 	}
+	Game->EyeLight->SetIntensity(7 * Game->City->Night());
 	LineTime += DeltaSeconds;
 	if (AFolk* F = Cast(LastOther); F && !F->IsDown())
 	{
@@ -1110,7 +1250,7 @@ void ANLStory::TickScene(float DeltaSeconds)
 		F->SetActorRotation(FRotator(0, (Cat->GetActorLocation() - F->GetActorLocation()).Rotation().Yaw, 0));
 	}
 	// A slow push in, so nothing sits quite still
-	Game->Eye->AddActorWorldOffset(Game->Eye->GetActorForwardVector() * DeltaSeconds * (L.From.IsZero() ? 5 : 90));
+	Game->Eye->AddActorWorldOffset(Game->Eye->GetActorForwardVector() * DeltaSeconds * (L.From.IsZero() ? 3 : 90));
 	if (LineTime > FMath::Clamp(1.6f + L.Text.Len() * .058f, 2.2f, 11.f))
 	{
 		NextLine();

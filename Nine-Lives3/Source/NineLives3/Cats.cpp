@@ -41,6 +41,7 @@ TArray<FKeyBind>& KeyBinds()
 		Add(TEXT("Gadget"), TEXT("Next gadget"), EKeys::Q);
 		Add(TEXT("Meow"), TEXT("Meow, horn"), EKeys::V);
 		Add(TEXT("Map"), TEXT("Map"), EKeys::M);
+		Add(TEXT("Hints"), TEXT("Show or hide controls"), EKeys::H);
 	}
 	return Binds;
 }

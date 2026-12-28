@@ -53,6 +53,8 @@ public:
 	UPROPERTY() bool bShake = true;
 	UPROPERTY() int32 Quality = 2;
 	UPROPERTY() bool bFullscreen = true;
+	UPROPERTY() bool bHints = false; // The list of controls stays on screen
+	UPROPERTY() int32 Tongue = 0; // See ETongue
 	UPROPERTY() TMap<FName, FName> Keys;
 };
 
@@ -97,6 +99,8 @@ class ANLGame : public AGameModeBase
 public:
 	ANLGame();
 	static ANLGame* Get(const UObject* World);
+	bool ShowsHints() const;
+	void ToggleHints();
 	bool IsScripted() const { return bScripted; }
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void StartPlay() override;
@@ -126,6 +130,7 @@ public:
 	UPROPERTY() TObjectPtr<UNLSave> Save;
 	UPROPERTY() TObjectPtr<UNLPrefs> Prefs;
 	UPROPERTY() TObjectPtr<ACameraActor> Eye;
+	UPROPERTY() TObjectPtr<class UPointLightComponent> EyeLight; // Faces need light in night scenes
 
 	EScreen Screen = EScreen::Title, Before = EScreen::Title;
 	TArray<FMenuItem> Items;
@@ -186,7 +191,7 @@ private:
 	bool Drive(FVector To, float Reach, float Dt);
 	void Escape(float Dt);
 	void Smash(FVector Around, bool bShoot, float Dt);
-	FVector BotGoal = FVector::ZeroVector, BotWas = FVector::ZeroVector, Hide = FVector::ZeroVector;
+	FVector BotGoal = FVector::ZeroVector, BotFrom = FVector::ZeroVector, BotWas = FVector::ZeroVector, Hide = FVector::ZeroVector;
 	float BotWasTime = 0, Detour = 0, DetourTurn = 1, ClickTime = 0, BotStepTime = 0, BotPlant = 0;
 	int32 Snags = 0, Falls = 0, BotStep = -1;
 	bool bWasOut = false;
@@ -203,7 +208,7 @@ private:
 	bool bStoryBot = false, bPlayTest = false, bRan = false, bRest = false;
 	TArray<FVector> BotRoute;
 	int32 BotGate = -1;
-	float LogTime = 0, Yaw = 0, Stuck = 0, Backing = 0;
+	float LogTime = 0, Yaw = 0, Stuck = 0, Backing = 0, Swerve = -9, SwerveTurn = -1;
 
 	UPROPERTY() TMap<FString, TObjectPtr<UAudioComponent>> Tracks;
 	UPROPERTY() TArray<TObjectPtr<AActor>> Fishes;
@@ -214,7 +219,10 @@ private:
 	bool bRunCar = false, bLostCar = false;
 	float RunReach = 300;
 
+	int32 LinesSeen = 0, LinesHidden = 0;
+	bool bLineShot = false;
 	bool bTest = false, bTour = false, bStoryTest = false, bTownTest = false, bShot = false, bSawClimb = false, bDid = false;
+	bool bTourWarm = false;
 	int32 Stage = 0, Failures = 0, Frames = 0, LastStep = -1, LastMission = -1, StepsSeen = 0;
 	float StageTime = 0, Peak = 0;
 	double FrameSum = 0, Real = 0;

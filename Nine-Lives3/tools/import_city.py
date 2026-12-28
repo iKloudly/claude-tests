@@ -12,7 +12,7 @@ ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 ART = os.path.join(ROOT, "Intermediate")
 DST = "/Game/City"
 FORCE = "-force" in unreal.SystemLibrary.get_command_line().lower()
-SLOTS = "Plaster Brick Concrete Trim Asphalt Paving Wood Sand Grass Roof Glass Metal Neon Lamp Leaf Paint Pane Rubber".split()
+SLOTS = "Plaster Brick Concrete Trim Asphalt Paving Wood Sand Grass Roof Glass Metal Neon Lamp Leaf Paint Pane Rubber Cloth".split()
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 lib = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -172,6 +172,21 @@ def plain(slot, rough, metal=0.0, tint=False, coat=False):
     return g.done()
 
 
+def cloth():
+    """Soft fabric: a fine weave with light catching its edges."""
+    g = Graph("M_Cloth")
+    vc = g.node("VertexColor")
+    g.m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLOTH)
+    grain = g.node("Desaturation", (("", (g.tex("Plaster", 3.0), "RGB")), ("Fraction", g.num(1.0))))
+    c = g.mul(vc, g.lerp(1.0, g.mul(grain, 1.45), .35))
+    g.out(P.MP_BASE_COLOR, c)
+    g.out(P.MP_SUBSURFACE_COLOR, g.mul(c, .45))
+    g.out(P.MP_CUSTOM_DATA0, g.num(.6))
+    g.out(P.MP_ROUGHNESS, g.num(.8))
+    g.out(P.MP_NORMAL, g.lerp(g.rgb(0, 0, 1), (g.tex("Plaster", 3.0, "NormalDX"), "RGB"), .35))
+    return g.done()
+
+
 def glass():
     g = Graph("M_Glass")
     vc, night = g.node("VertexColor"), g.world("Night")
@@ -258,19 +273,37 @@ def beacon():
     return g.done()
 
 
+def puff():
+    """Smoke and dust with soft edges, lit by the sky."""
+    g = Graph("M_Puff")
+    g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    g.m.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    g.m.set_editor_property("used_with_nanite", False)
+    colour = g.node("VectorParameter", parameter_name="Color", default_value=unreal.LinearColor(.7, .7, .7, 1))
+    fade = g.node("ScalarParameter", parameter_name="Fade", default_value=1.0)
+    rim = g.node("Fresnel", exponent=1.4, base_reflect_fraction=0.0)
+    core = g.sat(g.add(1.0, g.mul(rim, -1.25)))
+    g.out(P.MP_BASE_COLOR, colour)
+    g.out(P.MP_ROUGHNESS, g.num(1.0))
+    g.out(P.MP_OPACITY, g.node("DepthFade", (("Opacity", g.mul(g.mul(core, fade), .62)),), fade_distance_default=25.0))
+    return g.done()
+
+
 def materials():
     script = os.path.join(ROOT, "tools", "import_city.py")
-    if fresh(script, f"{DST}/Materials/M_Marker"):
+    if fresh(script, f"{DST}/Materials/M_Puff"):
         return {k: lib.load_asset(f"{DST}/Materials/M_{k}") for k in SLOTS}
     m = dict(
-        Plaster=surface("Plaster", "Plaster", .55, 1.45, .7, normal=.8), Brick=surface("Brick", "Brick", 1.0, 2.6, 1.0),
+        Plaster=surface("Plaster", "Plaster", .55, 1.45, .35, normal=.45), Brick=surface("Brick", "Brick", 1.0, 2.6, 1.0),
         Concrete=surface("Concrete", "Concrete", .7, 1.75, .7), Trim=surface("Trim", "Plaster", .8, 1.45, .3, rough=.62, normal=.35),
         Asphalt=surface("Asphalt", "Asphalt", .8, 3.0, .8, ground=True), Paving=surface("Paving", "Paving", .7, 2.0, .9, ground=True),
         Wood=surface("Wood", "Wood", .8, 2.4, .9), Sand=surface("Sand", "Sand", .5, 1.7, .7), Grass=surface("Grass", "Grass", .8, 2.6, .9),
         Roof=surface("Roof", "Asphalt", .5, 3.0, .7, ground=True), Glass=glass(), Metal=plain("Metal", .36, .85), Neon=glowing("Neon", .9, 5.0),
-        Lamp=glowing("Lamp", .6, 14.0), Leaf=leaf(), Paint=plain("Paint", .30, tint=True, coat=True), Pane=pane(), Rubber=plain("Rubber", .85))
+        Lamp=glowing("Lamp", .6, 14.0), Leaf=leaf(), Paint=plain("Paint", .30, tint=True, coat=True), Pane=pane(), Rubber=plain("Rubber", .85),
+        Cloth=cloth())
     sea()
     beacon()
+    puff()
     return m
 
 

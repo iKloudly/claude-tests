@@ -1,5 +1,6 @@
 #include "NLGame.h"
 
+#include "Components/PointLightComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Cats.h"
@@ -20,6 +21,7 @@
 #include "PlayerCat.h"
 #include "NLSound.h"
 #include "Story.h"
+#include "Tongue.h"
 #include "Town.h"
 #include "UnrealClient.h"
 
@@ -63,12 +65,23 @@ void ANLGame::InitGame(const FString& MapName, const FString& Options, FString& 
 
 void ANLGame::StartPlay()
 {
+	GAreScreenMessagesEnabled = false; // Engine notes for developers do not belong on a player's screen
 	City = GetWorld()->SpawnActor<ACity>();
 	City->Build();
 	Town = GetWorld()->SpawnActor<ATown>();
 	Eye = GetWorld()->SpawnActor<ACameraActor>();
 	Eye->GetCameraComponent()->SetFieldOfView(62);
 	Eye->GetCameraComponent()->bConstrainAspectRatio = false;
+	EyeLight = NewObject<UPointLightComponent>(Eye);
+	EyeLight->SetupAttachment(Eye->GetCameraComponent());
+	EyeLight->SetIntensityUnits(ELightUnits::Candelas);
+	EyeLight->SetIntensity(0);
+	EyeLight->SetLightColor(FLinearColor(1, .88f, .72f));
+	EyeLight->SetAttenuationRadius(1100);
+	EyeLight->SetCastShadows(false);
+	EyeLight->SetSpecularScale(.2f);
+	EyeLight->SetRelativeLocation(FVector(-40, 110, 90));
+	EyeLight->RegisterComponent();
 	Prefs = bScripted || bPlayTest ? nullptr : Cast<UNLPrefs>(UGameplayStatics::LoadGameFromSlot(PrefsName, 0));
 	const bool bFirstRun = !Prefs;
 	if (!Prefs)
@@ -237,6 +250,19 @@ void ANLGame::SaveGame()
 	}
 }
 
+/** New players see the controls for the first minute. After that it is up to them. */
+bool ANLGame::ShowsHints() const
+{
+	return Prefs->bHints || (HelpTime > 0 && Save->Mission < 1);
+}
+
+void ANLGame::ToggleHints()
+{
+	Prefs->bHints = !ShowsHints();
+	HelpTime = 0;
+	StorePrefs();
+}
+
 void ANLGame::StorePrefs()
 {
 	if (bScripted || bPlayTest)
@@ -256,6 +282,7 @@ void ANLGame::StorePrefs()
 
 void ANLGame::ApplyPrefs(bool bVideo)
 {
+	Tongue::Choose(FParse::Param(FCommandLine::Get(), TEXT("Korean")) ? ETongue::Korean : ETongue(FMath::Clamp(Prefs->Tongue, 0, int32(ETongue::Count) - 1)));
 	Cat->LookSpeed = Prefs->Look;
 	Cat->bInvertY = Prefs->bInvertY;
 	Cat->bShakeOn = Prefs->bShake;
@@ -390,6 +417,7 @@ void ANLGame::AddSpots()
 		}
 		if (Mine && !Cat->Car && !Mine->IsWreck())
 		{
+			Story->ClearStreet(FVector(600, -190, 80), 900);
 			Mine->Velocity = FVector::ZeroVector;
 			Mine->SetActorLocationAndRotation(FVector(600, -190, 80), FRotator(0, 0, 0));
 			Cat->EnterCar(Mine, false);
@@ -763,6 +791,11 @@ void ANLGame::BuildMenu()
 	{
 		auto Slide = [this](float& V, float Step, float Lo, float Hi) { return [this, &V, Step, Lo, Hi](int32 D) { V = FMath::Clamp(V + D * Step, Lo, Hi); ApplyPrefs(false); }; };
 		static const TCHAR* Levels[] = { TEXT("Low"), TEXT("Medium"), TEXT("High"), TEXT("Epic") };
+		Add(TEXT("Language"), nullptr, true, Prefs->Tongue == int32(ETongue::Korean) ? TEXT("한국어") : TEXT("English"), [this](int32 D)
+		{
+			Prefs->Tongue = (Prefs->Tongue + D + int32(ETongue::Count)) % int32(ETongue::Count);
+			ApplyPrefs(false);
+		});
 		Add(TEXT("Look speed"), nullptr, true, Percent(Prefs->Look), Slide(Prefs->Look, .1f, .2f, 3));
 		Add(TEXT("Sound effects"), nullptr, true, Percent(Prefs->Effects), Slide(Prefs->Effects, .1f, 0, 1));
 		Add(TEXT("Music"), nullptr, true, Percent(Prefs->Music), Slide(Prefs->Music, .1f, 0, 1));
@@ -770,6 +803,7 @@ void ANLGame::BuildMenu()
 		Add(TEXT("Full screen"), nullptr, true, Prefs->bFullscreen ? TEXT("On") : TEXT("Off"), [this](int32) { Prefs->bFullscreen = !Prefs->bFullscreen; ApplyPrefs(true); });
 		Add(TEXT("Flip vertical look"), nullptr, true, Prefs->bInvertY ? TEXT("On") : TEXT("Off"), [this](int32) { Prefs->bInvertY = !Prefs->bInvertY; ApplyPrefs(false); });
 		Add(TEXT("Camera shake"), nullptr, true, Prefs->bShake ? TEXT("On") : TEXT("Off"), [this](int32) { Prefs->bShake = !Prefs->bShake; ApplyPrefs(false); });
+		Add(TEXT("Show controls"), nullptr, true, Prefs->bHints ? TEXT("On") : TEXT("Off"), [this](int32) { Prefs->bHints = !Prefs->bHints; HelpTime = 0; ApplyPrefs(false); });
 		Add(TEXT("Controls"), [this] { Open(EScreen::Keys); });
 		Add(TEXT("Back"), [this] { StorePrefs(); Open(Before); });
 		break;
@@ -867,6 +901,10 @@ void ANLGame::TickMenu()
 			if (Hit({ EKeys::Escape, EKeys::Gamepad_Special_Right }))
 			{
 				Open(EScreen::Pause);
+			}
+			else if (Hit({ KeyFor("Hints"), EKeys::Gamepad_DPad_Down }))
+			{
+				ToggleHints();
 			}
 			else if (Hit({ KeyFor("Map"), EKeys::Gamepad_Special_Left }))
 			{
@@ -1151,6 +1189,7 @@ void ANLGame::TickStoryTest()
 			bShot = false;
 			StageTime = 0;
 			const UNLSave* Disk = Peek(-1);
+			Check(LinesHidden == 0, FString::Printf(TEXT("whole characters in view in %d scene shots, %d hidden"), LinesSeen, LinesHidden));
 			Check(Save->Mission == 6, TEXT("all six missions finished"));
 			Check(Save->Ending == (Save->bLoud ? 2 : 1), FString::Printf(TEXT("reached ending %d"), Save->Ending));
 			Check(Disk && Disk->Mission == 6 && Disk->Money == Save->Money && Disk->bOwnsCar && Disk->Has[0], TEXT("the save on disk matches"));
@@ -1198,6 +1237,26 @@ void ANLGame::TickStoryTest()
 		bShot = false;
 		++StepsSeen;
 	}
+	if (Story->InScene())
+	{
+		// Look at every line of every scene
+		if (Story->LineTime > .5f && !bLineShot)
+		{
+			bLineShot = true;
+			Shot(FString::Printf(TEXT("c%d_%02d_%02d"), Story->Mission + 1, Story->At, Story->Line));
+			++LinesSeen;
+			LinesHidden += Story->ShotScore >= 100;
+			if (Story->ShotScore >= 100) { UE_LOG(LogTemp, Display, TEXT("NL3 hidden shot: mission %d step %d line %d, %.0f"), Story->Mission + 1, Story->At, Story->Line, Story->ShotScore); }
+		}
+		else if (Story->LineTime > .75f)
+		{
+			bLineShot = false;
+			Story->NextLine();
+		}
+		StageTime = FMath::Min(StageTime, .5f);
+		return;
+	}
+	bLineShot = false;
 	if (!bShot && StageTime > 1.0f)
 	{
 		bShot = true;
@@ -1429,13 +1488,36 @@ void ANLGame::TickTour()
 		{ TEXT("t12_home_in"), Home + FVector(260, -420, 190), Home + FVector(-120, -1000, 90), 14, 0 },
 		{ TEXT("t13_milk_in"), Milk + FVector(300, 420, 210), Milk + FVector(-100, 1200, 130), 20, 0 },
 		{ TEXT("t14_lobby"), Lobby + FVector(420, 420, 260), Lobby + FVector(-250, -1000, 150), 12, 0 },
-		{ TEXT("t15_vault"), Vault + FVector(300, 200, 200), Vault + FVector(-300, -200, 60), 12, 0 } };
+		{ TEXT("t15_vault"), Vault + FVector(300, 200, 200), Vault + FVector(-300, -200, 60), 12, 0 },
+		{ TEXT("t16_cast"), Home + FVector(-20, 610, 95), Home + FVector(0, 200, 62), 10, 0 },
+		{ TEXT("t17_cast_night"), Home + FVector(-20, 610, 95), Home + FVector(0, 200, 62), 21.5f, 0 },
+		{ TEXT("t18_face"), Home + FVector(-40, 420, 100), Home + FVector(-110, 230, 78), 10, 0 } };
 	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
 	if (PC->GetViewTarget() != Eye)
 	{
 		Eye->GetCameraComponent()->SetFieldOfView(74);
 		const_cast<APlayerController*>(PC)->SetViewTarget(Eye);
 		City->MinutesPerDay = 1e6;
+		// A line-up outside Olive's, to judge the animals by. They look at the player, who stands behind the camera
+		Cat->SetActorLocation(Home + FVector(-20, 720, 60));
+		const TCHAR* Cast[] = { TEXT("Biscuit"), TEXT("Dog"), TEXT("Bulldog") };
+		for (int32 i = 0; i < 3; ++i)
+		{
+			if (AFolk* F = Town->AddFolk(Cast[i], ESide::Friend, Home + FVector(-110 + i * 115, 230, 60), 62 + i * 22))
+			{
+				F->bKeep = true;
+			}
+		}
+	}
+	FString Wanted;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Only="), Wanted, false))
+	{
+		TArray<FString> Names;
+		Wanted.ParseIntoArray(Names, TEXT(","));
+		while (Stage < int32(UE_ARRAY_COUNT(Views)) && !Names.ContainsByPredicate([&](const FString& N) { return FString(Views[Stage].Name).Contains(N); }))
+		{
+			++Stage;
+		}
 	}
 	if (Stage >= UE_ARRAY_COUNT(Views))
 	{
@@ -1451,7 +1533,7 @@ void ANLGame::TickTour()
 	Eye->SetActorLocationAndRotation(V.From, (V.At - V.From).Rotation());
 	City->Hour = V.Hour;
 	City->SetRain(V.Rain, true);
-	const float Settle = Stage == 0 ? 14 : 3.2f;
+	const float Settle = !bTourWarm ? 14 : 3.2f;
 	if (StageTime > Settle - 1)
 	{
 		FrameSum += GetWorld()->GetDeltaSeconds();
@@ -1465,6 +1547,7 @@ void ANLGame::TickTour()
 	}
 	if (StageTime > Settle + .4f)
 	{
+		bTourWarm = true;
 		++Stage;
 		StageTime = FrameSum = 0;
 		Frames = 0;

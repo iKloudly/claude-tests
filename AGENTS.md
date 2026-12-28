@@ -105,6 +105,7 @@ There are no Blueprints and no map asset. C++ builds the world on Unreal's empty
 | `Story` | The six missions as data, scenes, the vault lock, both endings |
 | `NLGame` | Menus, saving, shop, side activities, music, and most self-tests |
 | `NLHud`, `NLSound` | All on-screen drawing, sound helpers |
+| `Tongue` | Translates text as it is drawn, from `Content/Data/ko.json` |
 | `PlayTest` | The `-NLPlay` self-test, which plays with real input events |
 | `StoryBot` | `-NLPlay -Story`: finds its own way through all six missions with real input events |
 
@@ -120,6 +121,10 @@ Self-tests are listed in `Nine-Lives3/README.md`. Run them on the packaged `.exe
 - The importer drops `UCX_` collision without a warning. `make_city.py` writes collision boxes to `hulls.json` instead, and `import_city.py` applies them. After moving things in the layout only, run `make_city.py` with `--data` and skip the import.
 - Line traces find nothing in `StartPlay`, because the buildings' collision is not ready. Work out roof positions later.
 - Canvas text needs a `UFont` object as well as the Slate font, or it silently draws nothing.
+- Everything on screen is written in English in the code and translated only when `NLHud` draws it. **When you add or change a line, add its Korean to `ko.json` too.** Lines with a number or name in them go under `patterns`. The Korean is a funny rewrite in the voice of current Korean online communities, not a literal translation. Run a self-test with `-Korean` and look for `no Korean for` in the log.
+- Fur is layers of skin cut into hairs (`grow` in `make_animals.py`). Vertex alpha is the layer's height. Each animal has two simpler versions for distance, and only the skin casts a shadow.
+- Importing a distance version of an animal adds a second, empty set of material slots. Set the materials after it, or the animal turns grey.
+- Importing all animals takes roughly half an hour, and the city about 10 minutes. Set `NL3_ONLY=Biscuit,Dog` to import only some animals.
 - Do not name a header after an engine one, such as `Hud.h` or `Sound.h`.
 - Models must be exported from Blender in centimetres with faces pointing outwards. `make_animals.py` stops if a model is inside out.
 - Output from an editor Python script goes to `Saved/Logs/NineLives3.log`, on lines starting with `LogPython`.

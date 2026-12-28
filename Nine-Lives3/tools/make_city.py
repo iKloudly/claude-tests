@@ -19,7 +19,7 @@ from mathutils import Euler, Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT, DATA = ARGS[0], ARGS[1]
 ONLY = ARGS[ARGS.index("--only") + 1].split(",") if "--only" in ARGS else None
-SLOTS = ["Plaster", "Brick", "Concrete", "Trim", "Glass", "Metal", "Neon", "Lamp", "Asphalt", "Paving", "Wood", "Leaf", "Paint", "Pane", "Sand", "Grass", "Roof", "Rubber"]
+SLOTS = ["Plaster", "Brick", "Concrete", "Trim", "Glass", "Metal", "Neon", "Lamp", "Asphalt", "Paving", "Wood", "Leaf", "Paint", "Pane", "Sand", "Grass", "Roof", "Rubber", "Cloth"]
 
 CREAM, WHITE, DARK, STEEL = (.93, .87, .75), (.95, .94, .91), (.13, .14, .18), (.55, .58, .62)
 CORAL, TEAL, PINK, GOLD = (.94, .42, .34), (.13, .62, .60), (.95, .42, .62), (.96, .70, .22)
@@ -35,9 +35,13 @@ class Model:
 
     def __init__(self, name):
         self.name, self.v, self.f, self.c, self.s, self.smooth, self.hulls = name, [], [], [], [], [], []
+        self.normals = {}  # Vertices whose shading is set by hand
 
-    def add(self, verts, faces, colour, slot, smooth=False, glow=1.0):
+    def add(self, verts, faces, colour, slot, smooth=False, glow=1.0, normal=None):
         o = len(self.v)
+        if normal is not None:
+            for i in range(len(verts)):
+                self.normals[o + i] = tuple(normal)
         self.v += [tuple(p) for p in verts]
         for i, f in enumerate(faces):
             self.f.append(tuple(j + o for j in f))
@@ -96,6 +100,7 @@ class Model:
 
     def cyl(self, a, b, r0, r1=None, colour=STEEL, slot="Metal", seg=14, solid=False, glow=1.0):
         a, b = Vector(a), Vector(b)
+        seg = max(seg, 28) if seg >= 14 else seg  # Few sides only where the shape wants them
         r1 = r0 if r1 is None else r1
         d = (b - a).normalized()
         u = d.cross(Vector((0, 0, 1)) if abs(d.z) < .9 else Vector((1, 0, 0))).normalized()
@@ -113,6 +118,7 @@ class Model:
 
     def ball(self, c, r, colour, slot="Trim", seg=16, glow=1.0):
         r = r if hasattr(r, "__len__") else (r, r, r)
+        seg = max(seg, 28 if max(r) > .1 else 16)
         v, f, n = [], [], seg // 2
         for i in range(n + 1):
             t = math.pi * i / n
@@ -124,6 +130,19 @@ class Model:
                 f.append((i * seg + j, (i + 1) * seg + j, (i + 1) * seg + (j + 1) % seg, i * seg + (j + 1) % seg))
         self.add(v, f, colour, slot, smooth=True, glow=glow)
 
+    def lathe(self, c, prof, colour, slot="Paint", seg=32, glow=1.0):
+        """Turns a profile of (radius, height) points into one smooth shape."""
+        pts = []
+        for i in range(len(prof) - 1):  # A curve through the points
+            p = [Vector(prof[min(max(k, 0), len(prof) - 1)]) for k in (i - 1, i, i + 1, i + 2)]
+            for q in range(5):
+                t = q / 5
+                pts.append(.5 * (2 * p[1] + (p[2] - p[0]) * t + (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3]) * t * t + (3 * p[1] - p[0] - 3 * p[2] + p[3]) * t ** 3))
+        pts.append(Vector(prof[-1]))
+        v = [(c[0] + max(r, .001) * math.cos(j * math.tau / seg), c[1] + max(r, .001) * math.sin(j * math.tau / seg), c[2] + z) for r, z in pts for j in range(seg)]
+        f = [(i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j) for i in range(len(pts) - 1) for j in range(seg)]
+        self.add(v, f, colour, slot, smooth=True, glow=glow)
+
     def quad(self, pts, colour, slot, glow=1.0):
         self.add(pts, [(0, 1, 2, 3)], colour, slot, glow=glow)
 
@@ -131,7 +150,6 @@ class Model:
         """Raised lettering facing +X."""
         cu = bpy.data.curves.new("t", "FONT")
         cu.body, cu.size, cu.extrude, cu.align_x, cu.align_y, cu.resolution_u = s, size, depth, "CENTER", "CENTER", 3
-        cu.offset = size * .018
         ob = bpy.data.objects.new("t", cu)
         bpy.context.collection.objects.link(ob)
         me = bpy.data.meshes.new_from_object(ob)
@@ -175,6 +193,8 @@ class Model:
                 uvs += [u[0] / 250, u[1] / 250]
         col.data.foreach_set("color", cs)
         uv.data.foreach_set("uv", uvs)
+        if self.normals:
+            me.normals_split_custom_set([self.normals.get(l.vertex_index, tuple(l.normal)) for l in me.loops])
         ob = bpy.data.objects.new(self.name, me)
         bpy.context.collection.objects.link(ob)
         # Unreal's importer drops UCX boxes, so import_city.py sets these from hulls.json. Unreal's Y is minus Blender's.
@@ -201,7 +221,10 @@ GF, FL = 3.8, 3.1  # ground floor and upper floor heights
 WALL = {}
 
 
-def window(m, x, y, z, w, h, trim, rng, side="x", sill=True, arch=False, shutter=None):
+CURTAINS = [(.96, .93, .86), (.93, .62, .58), (.55, .74, .78), (.95, .80, .52), (.74, .66, .84), (.66, .80, .62)]
+
+
+def window(m, x, y, z, w, h, trim, rng, side="x", sill=True, arch=False, shutter=None, box=0.0):
     """A framed window standing proud of a wall. side is the axis it faces: x, X (back), y, Y."""
     lit = rng.random()
     glow = 0 if lit < .42 else .35 + .65 * rng.random()
@@ -215,6 +238,21 @@ def window(m, x, y, z, w, h, trim, rng, side="x", sill=True, arch=False, shutter
         else:
             m.box((x + dy, y + s * dx, z + dz), (sy, sx, sz), c, slot, ch, glow=glow)
     put(.015, 0, 0, .05, w, h, glass, "Glass", glow, .004)
+    dress = random.Random(f"{x:.2f} {y:.2f} {z:.2f} {side}")  # Apart from rng, so the rest of the building stays as it was
+    if dress.random() < .72:  # Curtains gathered to the sides, or a blind
+        cloth = dress.choice(CURTAINS)
+        if dress.random() < .75:
+            for k in (-1, 1):
+                for q in range(4):
+                    put(.046, k * (w / 2 - .06 - q * .062), 0, .022, .056, h - .04, tuple(c * (.86 + .14 * (q % 2)) for c in cloth), "Trim", ch=.010)
+            put(.055, 0, h / 2 - .10, .03, w - .06, .16, tuple(c * .94 for c in cloth), "Trim")
+        else:
+            drop = h * dress.uniform(.25, .5)
+            for q in range(int(drop / .09)):
+                put(.046, 0, h / 2 - .06 - q * .09, .024, w - .10, .080, tuple(c * (.90 + .10 * (q % 2)) for c in cloth), "Trim", ch=.012)
+    if box and flat and dress.random() < box:
+        put(.27, 0, -h / 2 - .16, .30, w + .10, .24, dress.choice([(.62, .40, .25), trim, (.72, .38, .28)]), "Wood", ch=.03)
+        bouquet(m, x + s * .28, y, z - h / 2 + .02, w, dress)
     t = .09
     put(.05, -w / 2, 0, .13, t, h + t, trim, "Trim")
     put(.05, w / 2, 0, .13, t, h + t, trim, "Trim")
@@ -280,7 +318,30 @@ def shopfront(m, w, name, sign, awn, trim, rng, y0=0, sw=None, hole=False):
     sw = sw or w
     base = GF - .75
     if not hole:
-        m.box((.05, y0 - sw * .18, 1.55), (.10, sw * .50, 2.2), (.95, .80, .55), "Glass", .01, glow=.8)
+        # An open display: a warm back panel, two shelves of goods and slim bars across the front
+        dress, cy, wide = random.Random("window" + (name or "")), y0 - sw * .18, sw * .50
+        m.box((.03, cy, 1.55), (.06, wide, 2.2), (.98, .86, .66), "Lamp", .01, glow=.10)
+        goods = [CORAL, TEAL, GOLD, PINK, MINT, SKY, CREAM, PLUM]
+        for z in (.56, 1.42):
+            m.box((.17, cy, z), (.28, wide - .08, .06), WOOD, "Wood", .01)
+            q = -wide / 2 + .30
+            while q < wide / 2 - .25:
+                c, kind_, s = dress.choice(goods), dress.randrange(4), dress.uniform(.8, 1.2)
+                if kind_ == 0:
+                    m.box((.18, cy + q, z + .03 + .17 * s), (.18, .30 * s, .34 * s), c, "Paint", .04)
+                elif kind_ == 1:
+                    m.cyl((.18, cy + q, z + .03), (.18, cy + q, z + .30 * s), .10, .06, c, "Paint", 14)
+                    m.ball((.18, cy + q, z + .36 * s), .07, WHITE, "Paint", 12)
+                elif kind_ == 2:
+                    m.ball((.18, cy + q, z + .03 + .14 * s), .14 * s, c, "Cloth", 16)
+                else:
+                    for t in range(3):
+                        m.cyl((.18, cy + q, z + .03 + t * .09), (.18, cy + q, z + .11 + t * .09), .13 - t * .025, colour=dress.choice(goods), slot="Paint", seg=14)
+                q += dress.uniform(.38, .60)
+        for k in range(int(wide / 1.3) + 1):
+            m.box((.32, cy - wide / 2 + k * wide / int(wide / 1.3), 1.55), (.05, .05, 2.2), trim, "Trim", .01)
+        m.box((.32, cy, 2.12), (.05, wide, .05), trim, "Trim", .01)
+        m.box((.20, cy, 2.66), (.34, wide + .1, .10), trim, "Trim", .02)
         m.box((.05, y0 + sw * .28, 1.25), (.12, 1.35, 2.5), sign, "Wood")
         m.box((.10, y0 + sw * .28, 1.55), (.06, .95, 1.5), (.95, .82, .58), "Glass", .01, glow=.7)
         m.cyl((.18, y0 + sw * .28 + .48, 1.0), (.18, y0 + sw * .28 + .48, 1.5), .025, colour=GOLD)
@@ -298,7 +359,8 @@ def shopfront(m, w, name, sign, awn, trim, rng, y0=0, sw=None, hole=False):
         pts = [(.05, ya, top), (L, ya, low), (L, yb, low), (.05, yb, top)]
         m.quad(pts, c, "Plaster")
         m.quad([(p[0], p[1], p[2] - .04) for p in pts][::-1], c, "Plaster")
-        m.quad([(L, ya, low), (L, ya, low - .24), (L, yb, low - .24), (L, yb, low)], c, "Plaster")
+        arc = [(L, yb + (ya - yb) * k / 8, low - .16 - .13 * math.sin(math.pi * k / 8)) for k in range(9)]
+        m.add([(L, ya, low), *arc[::-1], (L, yb, low)], [tuple(range(11))], c, "Plaster")
     m.hull((.68, y0, base + .02), (1.25, aw, .42))
     m.box((.12, y0, GF - .22), (.20, sw - .3, .62), DARK if sum(sign) > 1.2 else CREAM, "Trim", solid=False)
     if name:
@@ -306,7 +368,7 @@ def shopfront(m, w, name, sign, awn, trim, rng, y0=0, sw=None, hole=False):
 
 
 def building(name, w, d, floors, wall, trim, slot="Plaster", shop=None, sign=GOLD, awn=CORAL, deco=None, balcony=False,
-             shutter=None, neon=None, tank=False, room=None, seed=0):
+             shutter=None, neon=None, tank=False, room=None, seed=0, siding=False, ivy=False, boxes=.38):
     m, rng = Model(name), random.Random(seed or name)
     top = GF + FL * (floors - 1)
     if room:
@@ -318,6 +380,15 @@ def building(name, w, d, floors, wall, trim, slot="Plaster", shop=None, sign=GOL
         for k in (-1, 1):
             m.box((-t / 2, k * (door / 2 + side / 2), GF / 2), (t, side, GF), wall, slot, solid=True)
             m.box((.04, k * (door / 2 + side / 2), 1.65), (.08, side * .62, 1.9), (.98, .84, .58), "Glass", .01, glow=.9)
+            for q in (-.5, -.17, .17, .5):
+                m.box((.10, k * (door / 2 + side / 2) + q * side * .62, 1.65), (.08, .06, 1.96), trim, "Trim", .01)
+            for q in (.70, 2.0, 2.60):
+                m.box((.10, k * (door / 2 + side / 2), q), (.10, side * .62 + .06, .06), trim, "Trim", .01)
+            for q in range(5):  # Cafe curtains across the lower half
+                for e in range(2):
+                    m.box((.085, k * (door / 2 + side / 2) + (q - 2 + (e - .5) / 2) * side * .118, 1.32), (.03, side * .056, 1.2), tuple(c * (1 - .1 * e) for c in (.97, .92, .84)), "Cloth", .012)
+            bouquet(m, .30, k * (door / 2 + side / 2), .62, side * .6, random.Random(f"{name}{k}"))
+            m.box((.28, k * (door / 2 + side / 2), .46), (.32, side * .62, .26), WOOD, "Wood", .03)
             m.box((.06, k * (door / 2 + .08), 1.5), (.24, .16, 3.0), trim, "Trim")
         m.box((-t / 2, 0, GF - .38), (t, door, .76), wall, slot, solid=True)
         m.box((-d / 2, 0, (GF + top) / 2), (d, w, top - GF), wall, slot, ch=.02, solid=True)
@@ -331,6 +402,28 @@ def building(name, w, d, floors, wall, trim, slot="Plaster", shop=None, sign=GOL
     m.box((-d / 2, 0, .22), (d + .14, w + .14, .44), tuple(c * .55 for c in wall), "Concrete") if not room else None
     m.box((-d / 2, 0, GF + .02), (d + .20, w + .20, .16), trim, "Trim") if not room else m.box((.06, 0, GF + .02), (.2, w + .1, .16), trim, "Trim")
     m.box((-d / 2, 0, top - .03), (d - .4, w - .4, .10), (.45, .43, .42), "Roof")
+    dress = random.Random("dress" + name)
+    if siding:  # Overlapping boards on the upper floors
+        for i in range(int((top - GF - .5) / .24)):
+            z = GF + .24 + i * .24
+            tone = tuple(min(1, c * dress.uniform(.96, 1.03)) for c in wall)
+            m.box((-d / 2, 0, z), (d + .07, w + .07, .235), tone, "Trim", .03)
+    elif slot != "Concrete":  # Dressed stones up the corners
+        for i in range(int(GF / .46) if room else 0, int((top - .9) / .46)):  # A hollow ground floor would show them inside
+            a, b = (.62, .40) if i % 2 else (.40, .62)
+            for sy in (-1, 1):
+                for px in (0, -d):
+                    m.box((px + (-a / 2 + .045 if px == 0 else a / 2 - .045), sy * (w / 2 - b / 2 + .045), .72 + i * .46), (a, b, .42), tuple(c * dress.uniform(.94, 1.0) for c in trim), "Trim", .03)
+    for f in range(1, floors - 1):
+        m.box((-d / 2, 0, GF + FL * f), (d + .16, w + .16, .13), trim, "Trim")
+    if ivy:  # Climbs a front corner and spreads under the roof
+        side, blobs = dress.choice((-1, 1)), []
+        for i in range(int(top / .42)):
+            z = .3 + i * .42
+            for _ in range(2 if i % 3 else 3):
+                blobs.append((Vector((.05, side * (w / 2 - dress.uniform(0, .5 + 1.1 * (z / top) ** 2)), z)), dress.uniform(.22, .40)))
+                blobs.append((Vector((-dress.uniform(.1, .8 + 1.4 * z / top), side * (w / 2 + .05), z)), dress.uniform(.22, .38)))
+        foliage(m, blobs, Vector((-d / 2, 0, top / 2)), ((.14, .32, .13), (.38, .56, .22)), int(len(blobs) * 95), .13, dress)
     crown(m, w, d, top, trim, wall, slot, deco)
     cols = max(2, int((w - 1.0) / 2.5))
     for f in range(1, floors):
@@ -348,9 +441,9 @@ def building(name, w, d, floors, wall, trim, slot="Plaster", shop=None, sign=GOL
                     m.box((.55, y + q, z - .42), (1.05, .05, .05), DARK, "Metal")
                 if rng.random() < .7:
                     m.box((.80, y + .5, z - 1.10), (.32, .6, .30), (.70, .36, .24), "Plaster")
-                    m.ball((.80, y + .5, z - .82), (.22, .34, .22), rng.choice([(.25, .50, .20), (.85, .30, .45), (.30, .55, .28)]), "Leaf", 10)
+                    bouquet(m, .80, y + .5, z - .88, .6, rng)
             else:
-                window(m, 0, y, z, 1.15, 1.55, trim, rng, arch=deco == "dentil", shutter=shutter)
+                window(m, 0, y, z, 1.15, 1.55, trim, rng, arch=deco == "dentil", shutter=shutter, box=boxes)
                 if rng.random() < .16:
                     m.box((.26, y, z - .55), (.46, .72, .46), (.80, .80, .78), "Metal", solid=True)
             if rng.random() < .85:
@@ -409,6 +502,16 @@ def picture(m, x, y, z, w, h, rng):
         m.cyl((x + .045, y + k * w * .12, z + h * .12), (x + .045, y + k * w * .15, z + h * .28), w * .06, .005, DARK, "Trim", 6)
 
 
+def soft(m, c, h, r, colour, slot="Cloth"):
+    """An upholstered block: rounded, and slightly puffed in the middle."""
+    def f(P):
+        q = (P - np.array(c)) / np.array(h)
+        puff = .035 * np.clip(1 - (q ** 2).sum(-1) / 2, 0, 1)
+        return rbox(P, c, h, r) - puff
+    lo, hi = [c[i] - h[i] - .08 for i in range(3)], [c[i] + h[i] + .08 for i in range(3)]
+    m.sdf(f, lo, hi, .022, colour, slot)
+
+
 def ceiling_lamp(m, x, y, z=GF - .1, c=(1, .84, .58)):
     m.cyl((x, y, z), (x, y, z - .55), .015, colour=DARK)
     m.cyl((x, y, z - .55), (x, y, z - .80), .08, .32, CORAL, "Paint", 16)
@@ -416,12 +519,54 @@ def ceiling_lamp(m, x, y, z=GF - .1, c=(1, .84, .58)):
 
 
 def fill_home(m, w, d, rng):
-    m.box((-d + 1.0, -w / 2 + 1.5, .45), (1.4, 2.2, .5), PLUM, "Plaster", .12, solid=True)
-    m.box((-d + .55, -w / 2 + 1.5, .80), (.45, 2.2, .8), PLUM, "Plaster", .12, solid=True)
-    for k in (-.55, .55):
-        m.box((-d + .85, -w / 2 + 1.5 + k, .82), (.2, .6, .5), GOLD, "Plaster", .1)
-    m.cyl((-d / 2, 0, .075), (-d / 2, 0, .09), 1.9, colour=CORAL, slot="Plaster", seg=32)
-    m.cyl((-d / 2, 0, .085), (-d / 2, 0, .10), 1.5, colour=CREAM, slot="Plaster", seg=32)
+    # A plump sofa
+    sx, sy = -d + 1.0, -w / 2 + 1.5
+    m.hull((sx, sy, .45), (1.4, 2.2, .5))
+    m.hull((-d + .55, sy, .80), (.45, 2.2, .8))
+    plum = (.52, .34, .60)
+    m.box((sx, sy, .20), (1.3, 2.1, .22), WOOD, "Wood", .04)
+    soft(m, (sx - .02, sy, .42), (.70, 1.08, .17), .12, plum)
+    for k in (-1, 1):
+        soft(m, (sx + .06, sy + k * .47, .64), (.60, .45, .12), .11, tuple(c * 1.10 for c in plum))
+        soft(m, (sx - .42, sy + k * .47, .98), (.17, .45, .32), .15, tuple(c * 1.06 for c in plum))
+        soft(m, (sx, sy + k * 1.02, .62), (.68, .13, .26), .12, plum)
+    for k, c in ((-.62, GOLD), (.60, CORAL), (.22, CREAM)):
+        soft(m, (sx - .12, sy + k, .92), (.09, .22, .21), .08, c)
+    # Striped wallpaper above the panelling, with a rail between
+    for i in range(int((w - .8) / .3)):
+        if i % 2:
+            m.box((-d + .305, -w / 2 + .55 + i * .3, 2.35), (.012, .30, 2.5), (.90, .70, .74), "Trim", .001)
+    for k in (-1, 1):
+        for i in range(1, int((d - .6) / .3), 2):
+            m.box((-d + .45 + i * .3, k * (w / 2 - .305), 2.35), (.30, .012, 2.5), (.90, .70, .74), "Trim", .001)
+        m.box((-d / 2, k * (w / 2 - .33), 1.08), (d - .6, .07, .08), CREAM, "Trim")
+        m.box((-d / 2, k * (w / 2 - .33), GF - .16), (d - .6, .12, .16), CREAM, "Trim", .04)
+        for i in range(3):  # Shelves of odds and ends
+            m.box((-d * .42 + i * 1.5, -w / 2 + .45, 1.75 + .35 * (i % 2)), (1.0, .26, .05), WOOD, "Wood", .01) if k < 0 else None
+            for q in range(5 if k < 0 else 0):
+                h = rng.uniform(.14, .30)
+                m.cyl((-d * .42 + i * 1.5 - .36 + q * .18, -w / 2 + .45, 1.78 + .35 * (i % 2)), (-d * .42 + i * 1.5 - .36 + q * .18, -w / 2 + .45, 1.78 + .35 * (i % 2) + h), .06, .045, rng.choice([CORAL, TEAL, GOLD, MINT, SKY, CREAM]), "Paint", 14)
+    m.cyl((-d + .75, .55, .07), (-d + .75, .55, 1.75), .025, colour=GOLD)  # Standard lamp by the sofa
+    m.cyl((-d + .75, .55, .07), (-d + .75, .55, .11), .20, colour=GOLD, seg=20)
+    m.cyl((-d + .75, .55, 1.62), (-d + .75, .55, 2.00), .28, .17, (1, .82, .56), "Lamp", 24, glow=.35)
+    m.box((-d + .33, 0, 1.08), (.07, w - .6, .08), CREAM, "Trim")
+    m.box((-d + .33, 0, GF - .16), (.12, w - .6, .16), CREAM, "Trim", .04)
+    # House plants
+    for px, py, tall in ((-d + .8, w / 2 - .75, 1.0), (-.85, -w / 2 + .75, .7)):
+        m.cyl((px, py, .07), (px, py, .48), .20, .27, (.80, .46, .32), "Plaster", 20)
+        m.cyl((px, py, .46), (px, py, .49), .24, .24, (.25, .17, .12), "Wood", 18)
+        for q in range(9):
+            a, u = q * math.tau / 9 + rng.random(), tall * rng.uniform(.6, 1)
+            tip = Vector((px + math.cos(a) * .42 * u, py + math.sin(a) * .42 * u, .5 + u * .75))
+            m.cyl((px, py, .48), tip, .010, colour=(.30, .48, .20), slot="Leaf", seg=5)
+            o, sd = Vector((math.cos(a), math.sin(a), -.25)).normalized(), Vector((-math.sin(a), math.cos(a), 0))
+            L = .34 * u + .10
+            rim = [tip - o * L * .2 + (o * t + sd * v) * L for t, v in ((0, 0), (.15, .30), (.45, .40), (.8, .22), (1.1, 0), (.8, -.22), (.45, -.40), (.15, -.30))]
+            m.add(rim, [(0, 1, 2, 3, 4), (4, 5, 6, 7, 0)], (.24, .52 + .1 * rng.random(), .24), "Leaf", smooth=True, normal=(o + Vector((0, 0, 1.4))).normalized())
+    m.cyl((-d / 2, 0, .075), (-d / 2, 0, .09), 1.9, colour=CORAL, slot="Cloth", seg=64)
+    m.cyl((-d / 2, 0, .085), (-d / 2, 0, .10), 1.5, colour=CREAM, slot="Cloth", seg=64)
+    m.cyl((-d / 2, 0, .095), (-d / 2, 0, .105), .95, colour=TEAL, slot="Cloth", seg=64)
+    m.cyl((-d / 2, 0, .10), (-d / 2, 0, .11), .75, colour=CREAM, slot="Cloth", seg=64)
     table(m, -d / 2, 0)
     m.box((-d + .5, w / 2 - 1.8, .6), (.6, 2.4, 1.1), WOOD, "Wood", solid=True)
     m.box((-d + .62, w / 2 - 1.8, 1.55), (.12, 1.1, .7), DARK, "Metal")
@@ -454,6 +599,13 @@ def fill_diner(m, w, d, rng):
     for k in (-1, 1):
         for x in (-1.6, -3.6):
             table(m, x, k * (w / 2 - 1.3), c=WHITE)
+            m.cyl((x, k * (w / 2 - 1.3), .83), (x, k * (w / 2 - 1.3), 1.02), .045, .075, (.98, .72, .80), "Paint", 14)  # Milkshake
+            m.ball((x, k * (w / 2 - 1.3), 1.04), (.075, .075, .05), WHITE, "Paint", 12)
+            m.ball((x, k * (w / 2 - 1.3), 1.10), .022, CORAL, "Paint", 8)
+        # A padded bench along each side wall
+        soft(m, (-2.7, k * (w / 2 - .62), .42), (1.75, .26, .13), .11, CORAL)
+        soft(m, (-2.7, k * (w / 2 - .42), .88), (1.75, .11, .34), .10, CORAL)
+        m.box((-2.7, k * (w / 2 - .60), .19), (3.4, .42, .24), WHITE, "Paint", .03)
     m.text("MILK BAR", (-d + .36, 0, 2.75), .75, (.40, 1, .92), "Neon")
     for y in (-w / 4, w / 4):
         ceiling_lamp(m, -d / 2, y)
@@ -469,6 +621,20 @@ def fill_garage(m, w, d, rng):
         for i in range(4):
             m.cyl((-d + 2.5 + i * .02, k * (w / 2 - .8), .07 + i * .24), (-d + 2.5, k * (w / 2 - .8), .30 + i * .24), .38, colour=DARK, slot="Rubber", seg=20)
         m.hull((-d + 2.5, k * (w / 2 - .8), .55), (.7, .7, 1.0))
+        for i in range(3):  # Oil drums and a tool chest
+            m.lathe((-1.2, k * (w / 2 - .8 - i * .02), .07), [(.0, 0), (.27, 0), (.28, .02), (.27, .28), (.29, .30), (.27, .32), (.27, .58), (.29, .60), (.27, .62), (.28, .86), (.26, .88), (.0, .88)], TEAL if k > 0 else CORAL) if not i else None
+        m.hull((-1.2, k * (w / 2 - .8), .5), (.5, .5, .88))
+        m.box((-d / 2, k * (w / 2 - .33), 1.32), (d - .6, .05, .12), GOLD, "Trim", .01)
+        for i, c in enumerate((CORAL, CREAM, TEAL)):  # Framed adverts
+            x = -d * .34 - i * 1.7
+            m.box((x, k * (w / 2 - .33), 2.15), (1.1, .05, 1.2), DARK, "Trim", .02)
+            m.box((x, k * (w / 2 - .355), 2.15), (.98, .05, 1.08), c, "Trim", .01)
+            m.cyl((x, k * (w / 2 - .37), 2.22), (x, k * (w / 2 - .40), 2.22), .32, colour=DARK, slot="Trim")
+            m.cyl((x, k * (w / 2 - .39), 2.22), (x, k * (w / 2 - .41), 2.22), .19, colour=STEEL, slot="Trim")
+    for i in range(5):
+        m.box((-d + .7, -w * .24 + i * w * .12, .52), (.84, w * .11, .62), (.78, .26, .18), "Paint", .03)
+        for q in range(2):
+            m.box((-d + 1.14, -w * .24 + i * w * .12, .42 + q * .24), (.05, w * .06, .035), STEEL, "Metal", .01)
     m.box((-3.0, 0, .078), (3.8, 2.6, .012), GOLD, "Trim", .002)
     m.box((-3.0, 0, .084), (3.6, 2.4, .012), (.34, .35, .38), "Concrete", .002)
     for y in (-w / 4, w / 4):
@@ -484,7 +650,28 @@ def fill_arcade(m, w, d, rng):
             m.box((x, y - k * .39, 1.35), (.62, .06, .5), rng.choice([(.3, 1, .9), (1, .4, .8), (.5, .7, 1), (1, .85, .3)]), "Neon", .01)
             m.box((x, y - k * .48, .98), (.7, .22, .10), DARK, "Trim")
             m.box((x, y - k * .40, 1.82), (.7, .06, .22), GOLD, "Neon", .01)
+    for i in range(150):  # A carpet from the golden age of carpets
+        x, y, a, s = rng.uniform(-d + .6, -.6), rng.uniform(-w / 2 + .6, w / 2 - .6), rng.uniform(0, 180), rng.uniform(.10, .24)
+        c = rng.choice([(.20, .75, .80), (.90, .35, .60), (.92, .72, .25), (.50, .35, .85)])
+        if i % 3:
+            m.box((x, y, .073), (s * 1.6, s * .28, .006), c, "Cloth", .001, yaw=a)
+        else:
+            m.cyl((x, y, .070), (x, y, .076), s * .5, colour=c, slot="Cloth", seg=24 if i % 2 else 3)
+    for k in (-1, 1):  # Neon along the tops of the walls
+        for z, c in ((GF - .42, (1, .35, .80)), (GF - .56, (.30, .95, .95))):
+            m.cyl((-d + .5, k * (w / 2 - .36), z), (-.5, k * (w / 2 - .36), z), .025, colour=c, slot="Neon", seg=10)
+    for z, c in ((GF - .42, (1, .35, .80)), (GF - .56, (.30, .95, .95))):
+        m.cyl((-d + .36, -w / 2 + .4, z), (-d + .36, w / 2 - .4, z), .025, colour=c, slot="Neon", seg=10)
     m.box((-d + .9, 0, .58), (.7, 2.6, 1.0), NAVY, "Paint", .05, solid=True)
+    m.box((-d + .9, 0, 1.11), (.8, 2.7, .07), (1, .35, .80), "Neon", .02, glow=.35)
+    m.box((-d + .40, 0, 1.75), (.22, 2.4, .05), WOOD, "Wood", .01)
+    for i in range(9):  # Prizes
+        c = rng.choice([CORAL, TEAL, GOLD, PINK, MINT, SKY, CREAM])
+        y = -1.0 + i * .25
+        m.ball((-d + .42, y, 1.87), (.08, .09, .10), c, "Cloth", 16)
+        m.ball((-d + .44, y, 2.00), .07, c, "Cloth", 16)
+        for e in (-1, 1):
+            m.cyl((-d + .44, y + e * .035, 2.04), (-d + .44, y + e * .05, 2.12), .025, .003, c, "Cloth", 8)
     m.text("NINE BIT", (-d + .36, 0, 2.7), .7, (1, .35, .80), "Neon")
     for x in (-d * .3, -d * .65):
         ceiling_lamp(m, x, 0, c=(.80, .55, 1))
@@ -519,43 +706,144 @@ def bank():
         for j in range(15):
             if (i + j) % 2:
                 m.box((-d + 1.2 + i * 1.54, -w / 2 + 1.2 + j * 1.54, base + .072), (1.54, 1.54, .012), (.30, .40, .40), "Trim", .003)
-    m.box((-7.5, 0, base + .08), (9, 3.0, .03), (.60, .12, .16), "Plaster", .005)
+    m.box((-7.5, 0, base + .080), (9.0, 3.0, .03), GOLD, "Cloth", .005)
+    m.box((-7.5, 0, base + .084), (8.8, 2.8, .03), (.60, .12, .16), "Cloth", .005)
     top = base + H
     m.box((-d / 2 + .3, 0, top + .7), (d + 1.4, w + 1.0, 1.4), stone, "Concrete", .08, solid=True)
     m.text("FIRST FIDELITY FUR", (1.06, 0, top + .72), 1.0, GOLD, "Neon", .05)
-    # Vault wall and door frame
-    vx = -d + 6.5
+    # Panelling, pilasters and a coffered ceiling
+    wood, green, brass = (.36, .20, .13), (.16, .34, .30), (.93, .70, .28)
+    vx, ceil = -d + 6.5, base + H - .16
     for k in (-1, 1):
-        m.box((vx, k * (w / 4 + .75), base + H / 2), (t, w / 2 - 1.5, H), (.52, .54, .58), "Metal", solid=True)
-    m.box((vx, 0, base + 4.9), (t, 3.0, H - 2.8), (.52, .54, .58), "Metal", solid=True)
-    for a in range(16):
-        q = a * math.tau / 16
-        if math.sin(q) > -.35:
-            m.box((vx + .30, 1.75 * math.cos(q), base + 1.75 + 1.75 * math.sin(q)), (.16, .38, .38), GOLD, "Metal", .03, rot=(math.degrees(q), 0, 0))
-    for k in (-1, 1):  # deposit boxes
+        y = k * (w / 2 - t)
+        m.box((-9.5, y - k * .03, base + .75), (15.6, .10, 1.42), wood, "Wood", .02)
+        m.box((-9.5, y - k * .06, base + 1.50), (15.6, .18, .10), wood, "Wood", .03)
+        m.box((-9.5, y - k * .05, base + .17), (15.6, .16, .20), wood, "Wood", .03)
+        m.box((-9.5, y - k * .02, base + 3.60), (15.6, .06, 4.0), green, "Trim", .005)
+        m.box((-9.5, y - k * .12, ceil - .22), (15.6, .34, .40), trim, "Trim", .10)
+        for i in range(5):
+            x = -2.2 - i * 3.65
+            m.box((x, y - k * .10, base + 3.55), (.62, .22, 4.1), trim, "Trim", .04)
+            m.box((x, y - k * .12, base + 5.55), (.86, .32, .30), brass, "Metal", .05)
+            if i < 4:
+                m.box((x - 1.82, y - k * .08, base + .78), (2.5, .10, .92), tuple(c * 1.25 for c in wood), "Wood", .04)
+                m.box((x - 1.82, y - k * .07, base + 3.5), (1.7, .10, 2.1), brass, "Metal", .04)  # Past chairmen
+                m.box((x - 1.82, y - k * .10, base + 3.5), (1.48, .10, 1.88), [CORAL, TEAL, SKY, PLUM][i], "Trim", .01)
+                fur = [(.50, .30, .18), (.82, .78, .70), (.24, .22, .24), (.80, .50, .24)][(i + (k > 0) * 2) % 4]
+                q = y - k * .16
+                m.ball((x - 1.82, q, base + 2.80), (.52, .03, .42), DARK, "Trim", 28)
+                m.ball((x - 1.82, q - k * .01, base + 3.45), (.36, .04, .38), fur, "Trim", 28)
+                for e in (-1, 1):
+                    m.ball((x - 1.82 + e * .36, q - k * .012, base + 3.48), (.11, .035, .26), tuple(c * .7 for c in fur), "Trim", 20)
+                    m.ball((x - 1.82 + e * .13, q - k * .045, base + 3.53), (.045, .015, .055), DARK, "Trim", 16)
+                m.ball((x - 1.82, q - k * .035, base + 3.33), (.15, .025, .11), CREAM, "Trim", 20)
+                m.ball((x - 1.82, q - k * .055, base + 3.38), (.05, .02, .035), DARK, "Trim", 16)
+    for i in range(5):
+        m.box((-2.2 - i * 3.65, 0, ceil - .16), (.34, w - 1.2, .30), trim, "Trim", .06)
+    for i in range(5):
+        m.box((-9.5, -7.6 + i * 3.8, ceil - .13), (15.6, .30, .24), trim, "Trim", .06)
+    # Vault wall: riveted steel plates, a gold frame and a sign
+    plate = (.52, .54, .58)
+    for k in (-1, 1):
+        m.box((vx, k * (w / 4 + .75), base + H / 2), (t, w / 2 - 1.5, H), plate, "Metal", solid=True)
+        for i in range(3):
+            for j in range(3):
+                y, z = k * (3.35 + i * 3.0), base + 1.18 + j * 2.12
+                m.box((vx + .27, y, z), (.09, 2.84, 1.98), tuple(c * (1.06 if (i + j) % 2 else .92) for c in plate), "Metal", .03)
+                for e in (-1, 1):
+                    for g in (-1, 0, 1):
+                        m.ball((vx + .32, y + e * 1.30, z + g * .84), .045, (.72, .73, .76), "Metal", 12)
+    m.box((vx, 0, base + 4.9), (t, 3.0, H - 2.8), plate, "Metal", solid=True)
+    m.box((vx + .29, 0, base + 5.05), (.12, 3.6, .95), (.10, .16, .16), "Paint", .05)
+    m.text("VAULT", (vx + .36, 0, base + 5.05), .72, GOLD, "Neon", .03)
+    for q in range(16):
+        a = q * math.tau / 16
+        if math.sin(a) > -.35:
+            m.box((vx + .33, 1.75 * math.cos(a), base + 1.75 + 1.75 * math.sin(a)), (.16, .38, .38), brass, "Metal", .05, rot=(math.degrees(a), 0, 0))
+    for k in (-1, 1):  # Deposit boxes, floor to ceiling
+        y = k * (w / 2 - .58)
+        m.box((-d + 3.3, y + k * .06, base + 2.62), (5.3, .10, 4.7), (.20, .19, .18), "Metal", .02)
         for i in range(8):
-            for j in range(5):
-                m.box((-d + 1.2 + i * .62, k * (w / 2 - .62), base + .7 + j * .56), (.58, .16, .52), (.66, .62, .50) if (i * j) % 7 else GOLD, "Metal", .02)
-    for x, y in ((-d + 3.2, 0), (-d + 2.0, 4.0), (-d + 2.0, -4.0)):
-        m.box((x, y, base + .45), (1.2, 1.8, .8), DARK, "Metal", solid=True)
-    # Lobby counters, desks, ropes and lamps
+            for j in range(8):
+                x, z = -d + 1.05 + i * .645, base + .60 + j * .575
+                m.box((x, y, z), (.60, .14, .53), (.70, .55, .32) if (i * 3 + j * 5) % 11 else brass, "Metal", .03)
+                m.box((x, y - k * .07, z), (.46, .03, .39), (.78, .63, .39), "Metal", .01)
+                m.cyl((x + .13, y - k * .07, z), (x + .13, y - k * .13, z), .045, colour=brass)
+                m.box((x - .10, y - k * .09, z + .06), (.18, .02, .09), CREAM, "Trim", .004)
+    for i in range(9):  # Panels behind the prize
+        m.box((-d + t + .04, -9.2 + i * 2.3, base + 2.9), (.10, 2.1, 5.3), (.44, .46, .50), "Metal", .04)
+        for z in (.55, 2.9, 5.25):
+            for e in (-1, 1):
+                m.ball((-d + t + .10, -9.2 + i * 2.3 + e * .92, base + z), .045, (.72, .73, .76), "Metal", 12)
+    for n, (x, y) in enumerate(((-d + 3.2, 0), (-d + 2.0, 4.0), (-d + 2.0, -4.0))):
+        m.hull((x, y, base + .45), (1.2, 1.8, .8))
+        m.box((x, y, base + .42), (1.06, 1.66, .70), green, "Paint", .05)
+        m.box((x, y, base + .11), (1.18, 1.78, .12), brass, "Metal", .03)
+        m.box((x, y, base + .81), (1.20, 1.80, .08), (.93, .90, .84), "Paint", .03)
+        for e in (-1, 1):
+            m.box((x + e * .54, y, base + .45), (.03, 1.2, .40), brass, "Metal", .01)
+        if n:  # Stacked gold, and a sack of coins beside it
+            for j in range(4):
+                for i in range(4 - j):
+                    for g in range(3):
+                        m.box((x - .32 + g * .32, y - .30 + i * .17 + j * .085, base + .90 + j * .10), (.29, .15, .095), brass, "Metal", .02)
+            m.lathe((x, y + .55, base + .85), [(.0, 0), (.20, .0), (.26, .10), (.22, .26), (.09, .36), (.13, .44), (.0, .42)], (.80, .70, .50), "Cloth")
+    for k in (-1, 1):  # Coins that nobody has counted
+        for i in range(70):
+            a, r = rng.random() * math.tau, rng.random() ** .7 * .95
+            x, y, z = -d + 1.7 + r * math.cos(a), k * (w / 2 - 1.7) + r * math.sin(a), base + .08 + (1 - r / .95) * .42
+            m.cyl((x, y, z), (x + rng.uniform(-.02, .02), y + rng.uniform(-.02, .02), z + .03), .085, colour=brass, seg=16)
+        m.lathe((-d + 1.7, k * (w / 2 - 1.7), base + .06), [(1.0, 0), (.62, .16), (.30, .34), (.0, .43)], brass, "Metal")
+        m.hull((-d + 1.7, k * (w / 2 - 1.7), base + .22), (1.3, 1.3, .36))
+    # Lobby counters with brass grilles, desks, ropes and lamps
     for k in (-1, 1):
-        m.box((-11.5, k * 6.8, base + .62), (.9, 7.5, 1.1), (.40, .22, .14), "Wood", .05, solid=True)
-        m.box((-11.5, k * 6.8, base + 1.20), (1.1, 7.7, .08), (.92, .90, .86), "Trim")
+        m.box((-11.5, k * 6.8, base + .62), (.9, 7.5, 1.1), wood, "Wood", .05, solid=True)
+        m.box((-11.5, k * 6.8, base + 1.20), (1.1, 7.7, .08), (.92, .90, .86), "Paint", .03)
+        m.box((-11.03, k * 6.8, base + .17), (.08, 7.5, .16), brass, "Metal", .02)
         for i in range(4):
-            m.box((-11.4, k * (4.2 + i * 1.8), base + 1.75), (.05, 1.5, .95), GOLD, "Metal", .01) if i % 2 else None
+            y = k * (4.2 + i * 1.75)
+            m.box((-11.04, y, base + .70), (.06, 1.45, .72), tuple(c * 1.3 for c in wood), "Wood", .04)
+            for e in (-1, 1):
+                m.cyl((-11.4, y + e * .74, base + 1.24), (-11.4, y + e * .74, base + 2.45), .035, colour=brass)
+                m.ball((-11.4, y + e * .74, base + 2.50), .06, brass, "Metal", 16)
+            m.box((-11.4, y, base + 2.34), (.05, 1.48, .07), brass, "Metal", .02)
+            m.box((-11.4, y, base + 1.62), (.04, 1.48, .04), brass, "Metal", .01)
+            for q in range(9):
+                m.cyl((-11.4, y - .60 + q * .15, base + 1.62), (-11.4, y - .60 + q * .15, base + 2.32), .012, colour=brass, seg=8)
+            if i % 2:  # Green reading lamps
+                m.cyl((-11.65, y, base + 1.24), (-11.65, y, base + 1.27), .10, colour=brass)
+                m.cyl((-11.65, y, base + 1.24), (-11.65, y, base + 1.56), .015, colour=brass)
+                m.cyl((-11.65, y - .16, base + 1.58), (-11.65, y + .16, base + 1.58), .075, colour=(.10, .62, .40), slot="Neon", glow=.4)
         for x in (-4.5, -8.0):
-            m.cyl((x, k * 2.0, base + .07), (x, k * 2.0, base + .95), .04, colour=GOLD)
-            m.ball((x, k * 2.0, base + 1.0), .07, GOLD, "Metal", 10)
-        m.cyl((-4.5, k * 2.0, base + .85), (-8.0, k * 2.0, base + .85), .035, colour=(.60, .10, .16), slot="Plaster")
-        m.box((-5.5, k * 8.0, base + .5), (1.5, 2.0, .85), (.40, .22, .14), "Wood", .04, solid=True)
-        m.box((-3.2, k * (w / 2 - 1.2), base + .55), (.8, .8, .9), GOLD, "Paint", solid=True)
-        for i in range(9):
-            a = i * math.tau / 9
-            m.cyl((-3.2, k * (w / 2 - 1.2), base + 1.0), (-3.2 + .6 * math.cos(a), k * (w / 2 - 1.2) + .6 * math.sin(a), base + 2.0), .05, .005, (.20, .48, .22), "Leaf", 6)
+            m.cyl((x, k * 2.0, base + .07), (x, k * 2.0, base + .10), .15, colour=brass)
+            m.cyl((x, k * 2.0, base + .07), (x, k * 2.0, base + .95), .035, colour=brass)
+            m.ball((x, k * 2.0, base + 1.0), .07, brass, "Metal", 20)
+        rope = [Vector((-4.5 - 3.5 * q / 12, k * 2.0, base + .90 - .22 * math.sin(math.pi * q / 12))) for q in range(13)]
+        for p, q in zip(rope, rope[1:]):
+            m.cyl(p, q, .035, colour=(.60, .10, .16), slot="Cloth", seg=12)
+        m.box((-5.5, k * 8.0, base + .46), (1.4, 1.9, .77), wood, "Wood", .04, solid=True)
+        m.box((-5.5, k * 8.0, base + .90), (1.6, 2.1, .09), tuple(c * 1.3 for c in wood), "Wood", .03)
+        m.box((-5.4, k * 8.0, base + .953), (.8, 1.1, .015), green, "Cloth", .003)
+        m.box((-5.4, k * 7.8, base + .97), (.30, .42, .02), CREAM, "Trim", .003, yaw=12)
+        m.lathe((-5.7, k * 8.7, base + .945), [(.0, 0), (.10, .0), (.11, .02), (.02, .04), (.015, .30), (.0, .31)], brass, "Metal")
+        m.lathe((-5.7, k * 8.7, base + 1.20), [(.19, .0), (.15, .10), (.06, .17), (.0, .18)], (.10, .62, .40), "Neon", glow=.4)
+        px, py = -3.2, k * (w / 2 - 1.35)
+        m.hull((px, py, base + .5), (.8, .8, .9))
+        m.lathe((px, py, base + .07), [(.0, 0), (.24, .0), (.30, .06), (.40, .55), (.44, .80), (.38, .80), (.34, .74), (.0, .74)], brass, "Metal")
+        for i in range(15):  # Potted palms
+            a, L = i * 2.4, .75 + .35 * (i % 3) / 2
+            o, sd = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            mid = [Vector((px, py, base + .78)) + o * L * u + Vector((0, 0, 1.45 * L * math.sin(u * 2.3))) for u in (0, .25, .5, .75, 1)]
+            wide = (.03, .10, .13, .09, .005)
+            v = [p + sd * e * g for p, g in zip(mid, wide) for e in (-1, 1)]
+            m.add(v, [(2 * q, 2 * q + 1, 2 * q + 3, 2 * q + 2) for q in range(4)], (.18, .46 + .02 * (i % 4), .22), "Leaf", smooth=True, normal=(o + Vector((0, 0, 1.5))).normalized())
         for x in (-5, -10, -15, -21):
-            m.cyl((x, k * 5, base + H - .2), (x, k * 5, base + H - 1.4), .02, colour=GOLD)
-            m.ball((x, k * 5, base + H - 1.6), .32, (1, .86, .62), "Lamp", 14)
+            y, z = k * 5, base + H - 1.6
+            m.cyl((x, y, base + H - .2), (x, y, z + .42), .02, colour=brass)
+            m.lathe((x, y, z + .28), [(.0, .18), (.07, .16), (.10, .08), (.20, .02), (.19, .0)], brass, "Metal")
+            m.ball((x, y, z), .32, (1, .86, .62), "Lamp", 32)
+            m.cyl((x, y, z - .02), (x, y, z + .02), .335, colour=brass, seg=32)
+            m.ball((x, y, z - .36), .05, brass, "Metal", 16)
     # Tower
     z = top + 1.4
     m.box((-d / 2 + .3, 0, z + .02), (d + .6, w + .2, .10), (.45, .43, .42), "Roof")
@@ -583,8 +871,11 @@ def bank():
 
 def vault_door():
     m = Model("VaultDoor")
-    m.cyl((0, 0, 1.75), (.35, 0, 1.75), 1.62, colour=(.70, .72, .76), seg=44)
-    m.cyl((.35, 0, 1.75), (.42, 0, 1.75), 1.35, colour=(.55, .57, .62), seg=44)
+    m.cyl((0, 0, 1.75), (.35, 0, 1.75), 1.62, colour=(.70, .72, .76), seg=72)
+    m.cyl((.30, 0, 1.75), (.40, 0, 1.75), 1.62, 1.56, colour=(.70, .72, .76), seg=72)
+    m.cyl((.38, 0, 1.75), (.43, 0, 1.75), 1.36, colour=GOLD, seg=72)
+    m.cyl((.38, 0, 1.75), (.46, 0, 1.75), 1.28, 1.24, colour=(.50, .52, .57), seg=72)
+    m.cyl((.40, 0, 1.75), (.50, 0, 1.75), .62, .56, colour=(.62, .64, .69), seg=56)
     m.cyl((.42, 0, 1.75), (.60, 0, 1.75), .18, colour=GOLD, seg=20)
     for a in range(5):
         q = a * math.tau / 5
@@ -598,11 +889,11 @@ def vault_door():
 
 
 BUILDINGS = {
-    "HouseCoral": lambda: building("HouseCoral", 10, 11, 3, CORAL, CREAM, balcony=True, deco="step"),
-    "HouseMint": lambda: building("HouseMint", 10, 11, 4, MINT, WHITE, shutter=TEAL, shop="YARN BARN", awn=TEAL, sign=GOLD),
-    "HouseSky": lambda: building("HouseSky", 8, 11, 3, SKY, WHITE, shutter=NAVY, shop="FISH & CO", awn=NAVY, sign=WHITE),
+    "HouseCoral": lambda: building("HouseCoral", 10, 11, 3, CORAL, CREAM, balcony=True, deco="step", ivy=True),
+    "HouseMint": lambda: building("HouseMint", 10, 11, 4, MINT, WHITE, shutter=TEAL, shop="YARN BARN", awn=TEAL, sign=GOLD, siding=True),
+    "HouseSky": lambda: building("HouseSky", 8, 11, 3, SKY, WHITE, shutter=NAVY, shop="FISH & CO", awn=NAVY, sign=WHITE, siding=True),
     "HouseSand": lambda: building("HouseSand", 12, 11, 3, SAND, CREAM, balcony=True, shop="CAFE PAWS", awn=CORAL, sign=CORAL),
-    "BrickLow": lambda: building("BrickLow", 10, 11, 2, BRICK, CREAM, "Brick", shop="LITTER & SONS", awn=OLIVE, sign=GOLD, deco="dentil"),
+    "BrickLow": lambda: building("BrickLow", 10, 11, 2, BRICK, CREAM, "Brick", shop="LITTER & SONS", awn=OLIVE, sign=GOLD, deco="dentil", ivy=True),
     "BrickMid": lambda: building("BrickMid", 12, 12, 4, (.55, .25, .19), CREAM, "Brick", deco="dentil", tank=True),
     "BrickTall": lambda: building("BrickTall", 14, 12, 6, (.48, .30, .26), SAND, "Brick", deco="dentil", tank=True, shop="NINE LIVES INSURANCE", awn=NAVY, sign=GOLD),
     "DecoPink": lambda: building("DecoPink", 14, 12, 4, (.95, .66, .70), WHITE, deco="step", neon=("MEOWTEL", (.20, .95, .90), True), shop="LOBBY", awn=PINK, sign=PINK),
@@ -610,7 +901,7 @@ BUILDINGS = {
     "DecoGold": lambda: building("DecoGold", 10, 12, 4, (.95, .78, .50), WHITE, deco="step", balcony=True, neon=("SUSHI", (1, .42, .22), True), shop="RAW DEAL", awn=CORAL, sign=CORAL),
     "OfficeA": lambda: building("OfficeA", 14, 14, 7, (.62, .66, .72), WHITE, "Concrete", shop="CLAW & ORDER LLP", awn=DARK, sign=WHITE),
     "OfficeB": lambda: building("OfficeB", 12, 14, 9, (.74, .68, .60), CREAM, "Concrete", deco="dentil", tank=True),
-    "Home": lambda: building("Home", 12, 11, 3, (.78, .56, .66), CREAM, deco="step", shutter=PLUM, shop="OLIVE'S ROOMS", awn=PLUM, sign=GOLD, room=dict(fill=fill_home, dado=PLUM, ceiling=CREAM)),
+    "Home": lambda: building("Home", 12, 11, 3, (.78, .56, .66), CREAM, deco="step", shutter=PLUM, shop="OLIVE'S ROOMS", awn=PLUM, sign=GOLD, ivy=True, boxes=.9, room=dict(fill=fill_home, dado=PLUM, ceiling=CREAM)),
     "MilkBar": lambda: building("MilkBar", 14, 12, 2, (.97, .82, .84), WHITE, deco="step", shop="MABEL'S MILK BAR", awn=PINK, sign=(.40, 1, .92), neon=("MILK", (1, .50, .72), True), room=dict(fill=fill_diner, floor=WHITE, floor_slot="Trim", dado=MINT)),
     "Garage": lambda: building("Garage", 16, 13, 2, (.42, .52, .56), CREAM, "Brick", shop="WRENCH AUTO BODY", awn=GOLD, sign=GOLD, room=dict(fill=fill_garage, door=6.0, floor=(.45, .45, .47), floor_slot="Concrete", dado=NAVY)),
     "Arcade": lambda: building("Arcade", 14, 12, 3, (.30, .22, .42), (.90, .80, .95), deco="step", neon=("ARCADE", (.30, .90, 1), True), shop="NINE BIT ARCADE", awn=NAVY, sign=(1, .35, .80), room=dict(fill=fill_arcade, floor=(.22, .16, .32), floor_slot="Trim", dado=NAVY, ceiling=(.18, .14, .26))),
@@ -619,6 +910,66 @@ BUILDINGS = {
 
 
 # ---------------------------------------------------------------- props
+def foliage(m, blobs, mid, cols, count, leaf, r, flowers=None):
+    """Scatters folded leaves over a cluster of balls. Their normals point away from the middle, which keeps the shading soft."""
+    total = sum(q * q for _, q in blobs)
+    lo, hi = min(c.z - q for c, q in blobs), max(c.z + q for c, q in blobs)
+    for c, q in blobs:
+        for _ in range(int(count * q * q / total)):
+            d = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized()
+            p = c + d * q * r.uniform(.72, 1.06)
+            if any((p - c2).length < q2 * .66 for c2, q2 in blobs):
+                continue
+            n = ((p - mid).normalized() * .65 + d * .55).normalized()
+            out = (d + Vector((r.uniform(-.6, .6), r.uniform(-.6, .6), r.uniform(-.9, .1)))).normalized()
+            side = out.cross(Vector((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1)))).normalized()
+            up = side.cross(out)
+            size = leaf * r.uniform(.75, 1.25)
+            t = max(0, min(1, (p.z - lo) / (hi - lo))) ** 1.2
+            shade = r.uniform(.86, 1.12) * (.72 + .28 * min(1, (p - c).length / q))
+            col = [min(1, (cols[0][i] * (1 - t) + cols[1][i] * t) * shade) for i in range(3)]
+            if flowers and r.random() < flowers[1]:
+                col, size = [min(1, x * r.uniform(.9, 1.08)) for x in r.choice(flowers[0])], size * 1.1
+            w = size * .34
+            pts = [p] + [p + out * size * a + side * w * b + up * w * .35 * abs(b) for a, b in ((.22, .75), (.55, 1), (.85, .55))] + [p + out * size]
+            pts += [p + out * size * a - side * w * b + up * w * .35 * b for a, b in ((.85, .55), (.55, 1), (.22, .75))]
+            m.add(pts, [(0, 1, 2, 3, 4), (4, 5, 6, 7, 0)], tuple(col), "Leaf", smooth=True, normal=n)
+
+
+def grass(m, x0, x1, y0, y1, z, count, r, tall=.16, flowers=0):
+    """Tufts of blades, with the odd daisy."""
+    for _ in range(count):
+        p = Vector((r.uniform(x0, x1), r.uniform(y0, y1), z))
+        for _ in range(r.randint(4, 7)):
+            a, h = r.uniform(0, math.tau), tall * r.uniform(.55, 1.2)
+            lean = Vector((math.cos(a), math.sin(a), 0)) * h * r.uniform(.15, .6)
+            s = Vector((-math.sin(a), math.cos(a), 0)) * .010
+            b = p + Vector((r.uniform(-.05, .05), r.uniform(-.05, .05), 0))
+            g = r.choice([(.36, .58, .20), (.44, .66, .26), (.30, .52, .18)])
+            m.add([b - s, b + s, b + lean * .4 + s * .7 + Vector((0, 0, h * .6)), b + lean + Vector((0, 0, h)), b + lean * .4 - s * .7 + Vector((0, 0, h * .6))],
+                  [(0, 1, 2, 4), (4, 2, 3)], g, "Leaf", smooth=True, normal=Vector((lean.x, lean.y, 1)).normalized())
+        if r.random() < flowers:
+            q = p + Vector((0, 0, tall * r.uniform(1.0, 1.4)))
+            m.cyl(p, q, .004, colour=(.35, .55, .20), slot="Leaf", seg=4)
+            c = r.choice([WHITE, GOLD, PINK, (.72, .60, .95)])
+            for k in range(6):
+                a = k * math.tau / 6
+                e, s = Vector((math.cos(a), math.sin(a), .25)) * .045, Vector((-math.sin(a), math.cos(a), 0)) * .016
+                m.add([q, q + e * .6 + s, q + e, q + e * .6 - s], [(0, 1, 2, 3)], c, "Leaf", smooth=True, normal=Vector((0, 0, 1)))
+            m.ball(q + Vector((0, 0, .006)), .013, GOLD if c != GOLD else WOOD, "Leaf", 6)
+
+
+def bouquet(m, x, y, z, L, r, along="y", colours=None):
+    """A window box or planter's worth of leaves and flowers."""
+    n = max(2, int(L / .22))
+    blobs = []
+    for i in range(n):
+        q = -L / 2 + (i + .5) * L / n
+        blobs.append((Vector((x, y + q, z)) if along == "y" else Vector((x + q, y, z)), r.uniform(.12, .17)))
+    c = colours or r.choice([(PINK, WHITE), (CORAL, GOLD), ((.70, .55, .95), WHITE), (GOLD, WHITE), (CORAL, PINK)])
+    foliage(m, blobs, Vector((x, y, z - .15)), ((.20, .42, .16), (.40, .62, .24)), int(n * 60), .10, r, (c, .34))
+
+
 def props():
     out = {}
 
@@ -696,9 +1047,7 @@ def props():
     m = new("Planter")
     m.box((0, 0, .30), (.7, 1.8, .6), (.72, .68, .62), "Concrete", .05, solid=True)
     for i in range(7):
-        m.ball((rng.uniform(-.15, .15), -.7 + i * .23, .68), (.24, .22, .22), rng.choice([(.24, .46, .18), (.32, .54, .22)]), "Leaf", 10)
-    for i in range(12):
-        m.ball((rng.uniform(-.25, .25), rng.uniform(-.8, .8), .86), .055, rng.choice([PINK, CORAL, GOLD, WHITE]), "Leaf", 8)
+        bouquet(m, rng.uniform(-.12, .12), -.7 + i * .23, .68, .5, rng)
     m = new("Stall")
     for x in (-.8, .8):
         for y in (-1.3, 1.3):
@@ -716,9 +1065,9 @@ def props():
         for q in range(14):
             m.ball((.1 + rng.uniform(-.5, .5), -.85 + i * .85 + rng.uniform(-.28, .28), 1.04), (.13, .07, .05), c, "Paint", 8)
     m = new("Vase")
-    prof = [(.07, 0), (.10, .03), (.16, .16), (.17, .26), (.10, .38), (.06, .44), (.09, .50)]
-    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
-        m.cyl((0, 0, z0), (0, 0, z1), r0, r1, SKY, "Paint", 18)
+    m.lathe((0, 0, 0), [(.0, 0), (.08, .0), (.10, .03), (.16, .16), (.17, .26), (.10, .38), (.06, .44), (.09, .50), (.07, .50), (.04, .44)], SKY)
+    for z, r in ((.19, .172), (.24, .177), (.29, .167)):
+        m.cyl((0, 0, z), (0, 0, z + .018), r, colour=CREAM, slot="Paint", seg=32)
     m.hull((0, 0, .25), (.28, .28, .5))
     m = new("Parasol")
     m.cyl((0, 0, 0), (0, 0, 2.4), .035, colour=WHITE)
@@ -817,38 +1166,46 @@ def props():
             pts.append(Vector((1.1 + math.cos(a) * L * t, math.sin(a) * L * t, 6.0 + lift * t * 1.9 - 2.3 * t * t)))
         s = Vector((-math.sin(a), math.cos(a), 0))
         g = rng.choice([(.24, .48, .20), (.30, .56, .24), (.20, .42, .18)])
-        for k in range(7):
-            w0, w1 = .34 * math.sin(math.pi * min(1, .15 + k / 7.6)), .34 * math.sin(math.pi * min(1, .15 + (k + 1) / 7.6))
+        for k in range(7):  # The rib, then narrow leaflets hanging off both sides of it
+            m.cyl(pts[k], pts[k + 1], .028 - .003 * k, .025 - .003 * k, (.46, .56, .24), "Leaf", 5)
+        for k in range(34):
+            t = .10 + .90 * k / 33
+            at = min(6, int(t * 7))
+            p = pts[at].lerp(pts[at + 1], t * 7 - at)
+            run = (pts[at + 1] - pts[at]).normalized()
+            size = (.30 + .62 * math.sin(math.pi * min(1, .12 + t * .86))) * rng.uniform(.9, 1.1)
             for sd in (-1, 1):
-                p, q = pts[k], pts[k + 1]
-                m.quad([p, q, q + s * sd * w1 - Vector((0, 0, w1 * .55)), p + s * sd * w0 - Vector((0, 0, w0 * .55))], g, "Leaf")
+                o = (s * sd * .80 + run * .62 + Vector((0, 0, -.34 - .25 * t))).normalized()
+                w = run * .030
+                shade = tuple(min(1, q * rng.uniform(.88, 1.18)) for q in g)
+                n = (Vector((0, 0, 1)) + s * sd * .45).normalized()
+                m.add([p - w, p + w, p + o * size * .5 + w * 1.2 - Vector((0, 0, .01)), p + o * size - Vector((0, 0, size * .22)), p + o * size * .5 - w * 1.2],
+                      [(0, 1, 2, 4), (4, 2, 3)], shade, "Leaf", smooth=True, normal=n)
     for k in range(4):
         m.ball((1.1 + .2 * math.cos(k * 1.6), .2 * math.sin(k * 1.6), 5.82), .13, (.42, .28, .16), "Wood", 10)
 
-    def tree(n, cols, H, R, seed):
+    def tree(n, cols, H, R, seed, count, leaf, flowers=None):
+        """A trunk with boughs, and a crown of single leaves lit as if it were one soft, round shape."""
         m = new(n)
         r = random.Random(seed)
-        m.cyl((0, 0, 0), (.05, .03, H), .17, .10, (.36, .26, .19), "Wood", 12)
+        bark = (.42, .30, .22)
+        blobs = [(Vector((r.uniform(-.62, .62), r.uniform(-.62, .62), r.uniform(-.22, .72))) * R + Vector((0, 0, H + R * .55)), r.uniform(.42, .62) * R) for _ in range(10)]
+        if H > 1:
+            for k in range(5):
+                a = k * math.tau / 5
+                m.cyl((.26 * math.cos(a), .26 * math.sin(a), -.05), (.05 * math.cos(a), .05 * math.sin(a), .55), .07, .10, bark, "Wood", 8)
+            m.cyl((0, 0, 0), (.05, .03, H * .72), .19, .13, bark, "Wood", 14)
+            for c, q in blobs[:6]:
+                m.cyl((.05, .03, H * .66), c - Vector((0, 0, q * .2)), .085, .03, bark, "Wood", 8)
         m.hull((0, 0, H / 2), (.34, .34, H))
-        blobs = [(np.array((r.uniform(-.6, .6), r.uniform(-.6, .6), r.uniform(-.25, .75))) * R + (0, 0, H + R * .55), r.uniform(.45, .68) * R) for _ in range(9)]
-        ns = [(np.array([r.gauss(0, 1) for _ in range(3)]) * 4.6 / R, r.uniform(0, 6)) for _ in range(6)]
-
-        def f(P):
-            d = np.full(P.shape[:-1], 9.0)
-            for c, q in blobs:
-                e = np.linalg.norm(P - c, axis=-1) - q
-                h = np.clip(.5 + .5 * (e - d) / .18, 0, 1)
-                d = e * (1 - h) + d * h - .18 * h * (1 - h)
-            return d + sum(np.sin(P @ v + p) for v, p in ns) * .035 * R
-        a = len(m.f)
-        m.sdf(f, (-1.6 * R, -1.6 * R, H - R * .6), (1.6 * R, 1.6 * R, H + 2.0 * R), .075, cols[0], "Leaf")
-        for i in range(a, len(m.f)):
-            z = m.v[m.f[i][0]][2]
-            t = max(0, min(1, (z - H + .2) / (R * 1.9)))
-            m.c[i] = (*[cols[0][k] * (1 - t) + cols[1][k] * t for k in range(3)], 1)
-    tree("TreeGreen", ((.16, .34, .16), (.46, .62, .24)), 2.4, 1.5, 1)
-    tree("TreePink", ((.70, .30, .44), (.98, .70, .78)), 2.2, 1.35, 7)
-    tree("Bush", ((.18, .36, .18), (.42, .58, .26)), .2, .62, 4)
+        mid = Vector((0, 0, H + R * .45))
+        foliage(m, blobs, mid, cols, count, leaf, r, flowers)
+    tree("TreeGreen", ((.16, .34, .16), (.46, .62, .24)), 2.4, 1.5, 1, 11500, .175)
+    tree("TreePink", ((.70, .30, .44), (.98, .70, .78)), 2.2, 1.35, 7, 12000, .15)
+    tree("Bush", ((.18, .36, .18), (.42, .58, .26)), .2, .62, 4, 3600, .11, ((PINK, WHITE), .07))
+    for i in range(3):
+        m = new(f"Tuft{i}")
+        grass(m, -.9, .9, -.9, .9, 0, 46, rng, flowers=.10)
     return out
 
 
@@ -877,9 +1234,11 @@ def car(name, L, W, belt, roof, cab, wheelbase, wr, colour, low=.24, open_top=Fa
     def body(P):
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
         nose = np.clip((np.abs(x) - L * .30) / (L * .2), 0, 1)
-        d = rbox(P, (0, 0, (low + belt) / 2), (L / 2, h2, (belt - low) / 2), .16)
-        d = smax(d, (z - (belt - .10 * nose ** 2)) * .95, .08)
-        d = smax(d, (np.abs(y) - (h2 - .10 * nose ** 2)) * .95, .08)
+        # Rounded on top only: the box reaches below the sills, then is cut off level with them
+        d = rbox(P, (0, 0, (low + belt) / 2 - .15), (L / 2, h2, (belt - low) / 2 + .15), .27)
+        d = smax(d, low - z, .04)
+        d = smax(d, (z - (belt - .10 * nose ** 2)) * .95, .15)
+        d = smax(d, (np.abs(y) - (h2 - .10 * nose ** 2)) * .95, .15)
         for wx, _ in wheels:
             d = smax(d, (wr * 1.24) - np.hypot(x - wx, z - wr), .035)
             fender = np.maximum(np.hypot(x - wx, z - wr) - wr * 1.42, np.abs(np.abs(y) - h2 + .10) - .11)
@@ -898,15 +1257,17 @@ def car(name, L, W, belt, roof, cab, wheelbase, wr, colour, low=.24, open_top=Fa
         fr = a + (b - a) * t
         bk = e + (c - e) * t
         side = h2 - .07 - .17 * t
-        d = np.maximum(np.maximum((x - fr) * .86, (bk - x) * .86), np.maximum(np.abs(y) - side, np.maximum(z - roof, belt - .15 - z)))
-        return smax(d, (z - roof) + .05 * (np.abs(y) / h2) ** 2, .10) - g
+        d = smax((x - fr) * .86, (bk - x) * .86, .10)
+        d = smax(d, np.abs(y) - side, .20)
+        d = np.maximum(d, belt - .15 - z)
+        return smax(d, (z - roof) + .09 * (np.abs(y) / h2) ** 2, .22) - g
     lo, hi = (-L / 2 - .1, -h2 - .1, low - .1), (L / 2 + .1, h2 + .1, belt + .15)
-    m.sdf(body, lo, hi, .026, colour, "Paint")
+    m.sdf(body, lo, hi, .017, colour, "Paint")
     if stripe:
         for y in (-.22, .22):
             m.box(((a + L / 2) / 2 - .05, y, belt - .025), (L / 2 - a - .35, .20, .03), stripe, "Paint", .01)
     if not open_top:
-        m.sdf(lambda P: cabin(P) + .012, (e - .2, -h2, belt - .2), (a + .2, h2, roof + .15), .026, colour if light != "roof" else WHITE, "Paint")
+        m.sdf(lambda P: cabin(P) + .012, (e - .2, -h2, belt - .2), (a + .2, h2, roof + .15), .017, colour if light != "roof" else WHITE, "Paint")
 
         def glass(P):
             x, y, z = P[..., 0], P[..., 1], P[..., 2]
@@ -925,7 +1286,7 @@ def car(name, L, W, belt, roof, cab, wheelbase, wr, colour, low=.24, open_top=Fa
             if box:
                 zone = np.maximum(zone, (b - .55) - x)
             return smax(cabin(P, .010), zone, .02)
-        m.sdf(glass, (e - .2, -h2, belt - .1), (a + .2, h2, roof + .1), .026, (.07, .10, .14), "Glass", glow=0)
+        m.sdf(glass, (e - .2, -h2, belt - .1), (a + .2, h2, roof + .1), .017, (.07, .10, .14), "Glass", glow=0)
     else:
         for y in (-h2 + .24, h2 - .24):
             m.cyl((a, y * 1.04, belt - .02), (b + .12, y * .94, roof - .06), .028, colour=trim)
@@ -1007,6 +1368,21 @@ Y0, Y1 = -PY * NY / 2, PY * NY / 2
 
 def centre(i, j):
     return (i - (NX - 1) / 2) * PX, (j - (NY - 1) / 2) * PY
+
+
+def greenery(P):
+    """Grass and flowers. Kept apart from the layout's own dice so that nothing else in the district moves."""
+    r = random.Random(21)
+
+    def put(mesh, x, y, z=.16, s=1.0):
+        P.append([mesh, round(x * 100, 1), round(y * 100, 1), round(z * 100, 1), round(r.uniform(0, 360), 1), s])
+    cx, cy = centre(2, 2)
+    for _ in range(620):  # The park lawn, clear of its paths
+        x, y = r.uniform(-BX / 2 + .9, BX / 2 - .9), r.uniform(-BY / 2 + .9, BY / 2 - .9)
+        if abs(x) > 2.3 and abs(y) > 2.3 and math.hypot(x, y) > 7.4:
+            put(f"Tuft{r.randrange(3)}", cx + x, cy + y, .16, round(r.uniform(.8, 1.25), 2))
+    for p in [p for p in P if p[0].startswith("Tree")]:  # A little growth round the foot of each tree
+        put(f"Tuft{r.randrange(3)}", p[1] / 100, p[2] / 100, .15, .42)
 
 
 def layout():
@@ -1205,6 +1581,7 @@ def layout():
     fish += [[centre(i, j)[0] * 100 + rng.uniform(-1500, 1500), centre(i, j)[1] * 100, 95] for i, j in ((0, 0), (2, 1), (0, 2), (4, 1), (3, 3))]
     bx, by = centre(3, 1)
     fish += [[bx * 100, (by - 6) * 100, 3600], [0, (sea + 53) * 100, 130], [centre(2, 2)[0] * 100, centre(2, 2)[1] * 100, 390]]
+    greenery(P)
     return dict(placements=P, places=places, roofs=roofs, lamps=lamps, nodes=nodes, grid=[NX, NY], sardines=[[round(v) for v in f] for f in fish],
                 road=ROAD * 100, walk=WALK * 100, bounds=[X0 * 100, Y0 * 100, X1 * 100, Y1 * 100], sea=sea * 100, vehicles=INFO)
 

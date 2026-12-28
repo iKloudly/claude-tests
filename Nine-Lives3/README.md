@@ -8,7 +8,7 @@ This is a demo. [game-plan.md](game-plan.md) lists what is built, what was teste
 
 You need 64-bit Windows 10 or 11 and a DirectX 12 graphics card. You do not need Unreal Engine.
 
-1. Download `NineLives3-Windows.zip` from the [release page](https://github.com/iKloudly/claude-tests/releases/tag/nine-lives-3-v0.1.0).
+1. Download `NineLives3-Windows.zip` from the [release page](https://github.com/iKloudly/claude-tests/releases/tag/nine-lives-3-v0.2.0).
 2. Right-click the zip, choose **Extract All**, and open the extracted folder. Do not run the game from inside the zip.
 3. Double-click `NineLives3.exe`. Keep it with the files beside it, because the game needs them.
 4. Choose **Play**, pick a slot and a cat, and follow the yellow marker.
@@ -57,6 +57,8 @@ These steps have not been tried on a second computer.
 
 ## Controls
 
+To play in Korean, choose **Settings > Language** and press the right arrow. It changes menus, subtitles, missions and controls. Shop signs stay in English.
+
 Keyboard controls can be changed in **Settings > Controls**. The gamepad layout is fixed.
 
 | Action | Keyboard and mouse | Gamepad |
@@ -75,6 +77,7 @@ Keyboard controls can be changed in **Settings > Controls**. The gamepad layout 
 | Special ability | F | Right shoulder |
 | Meow, or sound the horn | V | D-pad up |
 | Drive | W and S, A and D to steer, Space for the handbrake | Triggers, left stick, A |
+| Show or hide the list of controls | H | D-pad down |
 | Map, pause | M, Esc | View, Menu |
 | Skip a scene | Esc | Menu |
 
@@ -101,5 +104,7 @@ Add one of these to the packaged `.exe`, or to `UnrealEditor.exe` with the proje
 | `-NLPlay` | Real key, mouse and gamepad events: menus, moving, changing a key, the shop, climbing the bank, the race, the milk round, the rooftop trial. `-Only=race` runs the steps whose name contains that word |
 | `-NLPlay -Story` | Plays the story from the pier to the credits with real key events, on foot and by car. Add `-Loud` for the other route, or `-From=3` to start at the third mission. Takes up to 25 minutes |
 | `-NLTown` | Residents, traffic, driving, fighting, police, abilities, menus |
-| `-NLStory` | All six missions by the quiet route. Add `-Loud` for the other route and ending. It jumps between objectives, so it proves the logic and not the difficulty |
-| `-NLTour` | Photographs of 15 places |
+| `-NLStory` | All six missions by the quiet route, with a picture of every line of every scene and a check that nobody is cut off or hidden. Add `-Loud` for the other route and ending. It jumps between objectives, so it proves the logic and not the difficulty |
+| `-NLTour` | Photographs of 18 views, with the frame rate at each. `-Only=t16,t18` takes only those |
+
+Add `-Korean` to any of them to run it in Korean. Lines without a translation are logged as `no Korean for`.

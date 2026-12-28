@@ -62,7 +62,7 @@ public:
 	/** 0 is shut and 1 is wide open. */
 	void SwingVault(float Open);
 	float Raining() const { return Rain; }
-	/** A soft cartoon puff that grows, drifts and shrinks away. */
+	/** A soft puff of smoke that grows, drifts and fades away. */
 	void Puff(FVector At, FLinearColor Colour, float Size = 1, FVector Drift = FVector(0, 0, 90));
 	const TArray<FBox2D>& RoofBoxes() const { return Roofs; }
 	static UStaticMesh* Kit(const FString& Name);

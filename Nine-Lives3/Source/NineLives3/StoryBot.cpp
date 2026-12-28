@@ -244,6 +244,7 @@ bool ANLGame::Drive(FVector To, float Reach, float Dt)
 	if (FVector::Dist2D(To, BotGoal) > 500 || BotRoute.IsEmpty())
 	{
 		BotGoal = To;
+		BotFrom = P;
 		BotRoute.Reset();
 		auto Nearest = [this](FVector A)
 		{
@@ -255,9 +256,11 @@ bool ANLGame::Drive(FVector To, float Reach, float Dt)
 		for (const FIntPoint N : { A, FIntPoint(B.X, A.Y), B }) { BotRoute.Add(Town->Node(N)); }
 		BotRoute.Add(To);
 	}
-	while (BotRoute.Num() > 1 && (FVector::Dist2D(P, BotRoute[0]) < 620 || (BotRoute.Num() > 2 && BotRoute[0].Equals(BotRoute[1])))) { BotRoute.RemoveAt(0); }
+	while (BotRoute.Num() > 1 && (FVector::Dist2D(P, BotRoute[0]) < 620 || (BotRoute.Num() > 2 && BotRoute[0].Equals(BotRoute[1])))) { BotFrom = BotRoute[0]; BotRoute.RemoveAt(0); }
 	const FVector G = BotRoute[0];
-	DriveTo(BotRoute.Num() > 1 ? G + FVector::CrossProduct(FVector::UpVector, (G - P).GetSafeNormal2D()) * 170 : G, Dt);
+	// Aim at the road ahead rather than the far junction, so that a car on the pavement comes back to it
+	const FVector Along = (G - BotFrom).GetSafeNormal2D(), On = FMath::ClosestPointOnSegment(P, BotFrom, G);
+	DriveTo(BotRoute.Num() > 1 ? On + Along * FMath::Min(1300., FVector::Dist2D(On, G)) + FVector::CrossProduct(FVector::UpVector, Along) * 170 : G, Dt);
 	return false;
 }
 
@@ -294,7 +297,7 @@ void ANLGame::Escape(float Dt)
 		Drive(Hide, 500, Dt);
 		return;
 	}
-	if (Hide.IsZero())
+	if (Hide.Z < 1000) // Left over from the car
 	{
 		float Least = 1e12f;
 		for (const FBox2D& R : City->RoofBoxes())

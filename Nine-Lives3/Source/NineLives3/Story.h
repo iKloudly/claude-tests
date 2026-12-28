@@ -77,7 +77,9 @@ public:
 	int32 Pins = 0;
 	float Needle = 0, Notch = 0;
 	bool bSpotted = false;
+	float ShotScore = 0; // How much of the current scene shot is hidden
 
+	void ClearStreet(FVector Where, float Radius);
 	void ParkOwnCar(FVector Where, float Yaw);
 
 private:
@@ -85,12 +87,13 @@ private:
 	void BeginStep();
 	void Finish();
 	void TickScene(float DeltaSeconds);
+	float Compose(class AAnimal* A, class AAnimal* B, bool bBoth, FVector& From, FVector& To);
+	float SceneSide = 0, BestSide = 1;
 	AFolk* Actor(const FString& Name, const FString& Species, int32 Side, FVector Where, float Yaw, FLinearColor Tint = FLinearColor::White);
 	void Leave(const FString& Name);
 	AFolk* Foe(const FString& Species, int32 Side, FVector Where, float Yaw, const FString& Name = FString());
 	int32 Standing() const;
 	void ClearFoes();
-	void ClearStreet(FVector Where, float Radius);
 	void Item(const FString& Kit, FVector Where, float Scale = 1);
 	void DropItem();
 	void OpenVault(bool bOpen);

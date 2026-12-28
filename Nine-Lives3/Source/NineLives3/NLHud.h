@@ -34,11 +34,11 @@ private:
 	void DrawScene();
 	void DrawNames();
 
-	const struct FSlateFontInfo Font(float Size, bool bTitle) const;
+	const struct FSlateFontInfo Font(float Size, bool bTitle, bool bKorean) const;
 
 	ANLGame* Game = nullptr;
 	float S = 1, W = 1920, H = 1080; // Pixels per unit, and the screen in units
-	TSharedPtr<const FCompositeFont> Title;
+	TSharedPtr<const FCompositeFont> Title, TitleKo, PlainKo;
 	UPROPERTY() TObjectPtr<class UFont> Carrier;
 	float GoalWidth = 420, GoalHeight = 0;
 };

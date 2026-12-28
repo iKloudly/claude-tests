@@ -248,6 +248,7 @@ void ACity::Build()
 		D->SetAtmosphereSunLightIndex(Index);
 		D->ForwardShadingPriority = 1 - Index; // Otherwise Unreal prints a warning over the game at dusk
 		D->DynamicShadowDistanceMovableLight = 20000;
+		D->MarkRenderStateDirty();
 		return L;
 	};
 	Sun = MakeSun(0);
@@ -276,8 +277,8 @@ void ACity::Build()
 	S.BloomIntensity = .55f;
 	S.MotionBlurAmount = .18f;
 	S.ColorSaturation = FVector4(1.10, 1.10, 1.10, 1);
-	S.ColorContrast = FVector4(1.04, 1.04, 1.04, 1);
-	S.VignetteIntensity = .28f;
+	S.ColorContrast = FVector4(.98, .98, .98, 1); // Soft, like a picture book
+	S.VignetteIntensity = .18f;
 	S.AutoExposureSpeedUp = 4;
 	S.AutoExposureSpeedDown = 3;
 
@@ -382,7 +383,7 @@ void ACity::ApplySky()
 	M->SetIntensity(.20f * NightAmount * (1 - .5f * Gloom));
 	M->SetLightColor(FLinearColor(.55f, .68f, 1));
 	M->SetCastShadows(NightAmount > .9f);
-	Sky->GetLightComponent()->SetIntensity(FMath::Lerp(1.15f, 3.4f, NightAmount));
+	Sky->GetLightComponent()->SetIntensity(FMath::Lerp(1.75f, 3.6f, NightAmount));
 
 	UExponentialHeightFogComponent* F = Fog->GetComponent();
 	F->SetFogDensity(FMath::Lerp(.010f, .045f, Gloom));
@@ -450,7 +451,11 @@ void ACity::Puff(FVector At, FLinearColor Colour, float Size, FVector Drift)
 	if (!Puffs.Num())
 	{
 		UStaticMesh* Ball = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		UMaterialInterface* Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/City/Materials/M_Puff.M_Puff"));
+		if (!Base)
+		{
+			Base = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		}
 		for (int32 i = 0; i < 72; ++i)
 		{
 			UStaticMeshComponent* M = NewObject<UStaticMeshComponent>(this);
@@ -491,7 +496,8 @@ void ACity::TickPuffs(float DeltaSeconds)
 		P.At += P.Drift * DeltaSeconds;
 		P.Drift *= FMath::Exp(-2.5f * DeltaSeconds);
 		Puffs[i]->SetWorldLocation(P.At);
-		Puffs[i]->SetWorldScale3D(FVector(FMath::Max(.01f, .42f * P.Size * FMath::Sin(PI * FMath::Pow(P.Age / P.Life, .55f)))));
+		Puffs[i]->SetWorldScale3D(FVector(FMath::Max(.01f, .62f * P.Size * FMath::Pow(P.Age / P.Life, .35f))));
+		CastChecked<UMaterialInstanceDynamic>(Puffs[i]->GetMaterial(0))->SetScalarParameterValue("Fade", 1 - FMath::Square(P.Age / P.Life));
 	}
 }
 

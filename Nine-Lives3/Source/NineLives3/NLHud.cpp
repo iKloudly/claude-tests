@@ -17,6 +17,7 @@
 #include "Rendering/SlateRenderer.h"
 #include "Story.h"
 #include "Styling/CoreStyle.h"
+#include "Tongue.h"
 #include "Town.h"
 
 namespace
@@ -33,22 +34,28 @@ namespace
 int32 ANLHud::WordsDrawn = 0;
 int32 ANLHud::WordsLost = 0;
 
-const FSlateFontInfo ANLHud::Font(float Size, bool bTitle) const
+const FSlateFontInfo ANLHud::Font(float Size, bool bTitle, bool bKorean) const
 {
 	const float Px = FMath::Max(4.f, FMath::RoundToFloat(Size * S * .75f));
+	if (bKorean) // Neither of the other fonts has Korean letters
+	{
+		return FSlateFontInfo(bTitle ? TitleKo : PlainKo, Px);
+	}
 	return bTitle ? FSlateFontInfo(Title, Px) : FCoreStyle::GetDefaultFontStyle("Bold", Px);
 }
 
-FVector2D ANLHud::Measure(const FString& T, float Size, bool bTitle) const
+FVector2D ANLHud::Measure(const FString& English, float Size, bool bTitle) const
 {
-	return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, Font(Size, bTitle))) / S;
+	const FString T = Tongue::Tr(English);
+	return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, Font(Size, bTitle, Tongue::HasHangul(T)))) / S;
 }
 
-float ANLHud::Words(const FString& T, float X, float Y, float Size, FLinearColor C, EAlign A, bool bTitle, bool bShadow)
+float ANLHud::Words(const FString& English, float X, float Y, float Size, FLinearColor C, EAlign A, bool bTitle, bool bShadow)
 {
+	const FString T = Tongue::Tr(English);
 	const float Wide = Measure(T, Size, bTitle).X;
 	X -= A == EAlign::Centre ? Wide / 2 : A == EAlign::Right ? Wide : 0;
-	FCanvasTextItem Item(FVector2D(X * S, Y * S), FText::FromString(T), Font(Size, bTitle), C);
+	FCanvasTextItem Item(FVector2D(X * S, Y * S), FText::FromString(T), Font(Size, bTitle, Tongue::HasHangul(T)), C);
 	// The canvas skips text without a font object, even though the size and face come from Font() above
 	if (!Carrier)
 	{
@@ -65,10 +72,10 @@ float ANLHud::Words(const FString& T, float X, float Y, float Size, FLinearColor
 	return Wide;
 }
 
-TArray<FString> ANLHud::Wrap(const FString& T, float Size, float Width) const
+TArray<FString> ANLHud::Wrap(const FString& English, float Size, float Width) const
 {
 	TArray<FString> Parts, Out;
-	T.ParseIntoArray(Parts, TEXT(" "));
+	Tongue::Tr(English).ParseIntoArray(Parts, TEXT(" "));
 	FString Row;
 	for (const FString& P : Parts)
 	{
@@ -142,6 +149,8 @@ void ANLHud::DrawHUD()
 	if (!Title)
 	{
 		Title = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/LilitaOne-Regular.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+		TitleKo = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/Jua-Regular.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+		PlainKo = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/NanumGothic-Bold.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
 	}
 	S = Canvas->SizeY / 1080.f;
 	W = Canvas->SizeX / S;
@@ -493,18 +502,35 @@ void ANLHud::DrawPlay()
 		Words(M.Giver.IsEmpty() ? FString(TEXT("Your story starts on the pier")) : FString::Printf(TEXT("%s wants a word"), *M.Giver), 40, Y, 28, Teal * 1.7f, EAlign::Left, true);
 		Y += 40;
 	}
-	if (Game->HelpTime > 0 && Game->Save->Mission < 1)
+	if (Game->ShowsHints())
 	{
 		Y += 14;
 		GoalWidth = FMath::Max(GoalWidth, 540.f);
-		const FString Lines[] = {
-			KeyName("Forward") + KeyName("Left") + KeyName("Back") + KeyName("Right") + TEXT("  move       ") + KeyName("Sprint") + TEXT("  sprint       ") + KeyName("Sneak") + TEXT("  sneak"),
-			KeyName("Jump") + TEXT("  jump. At a wall, hold forward to climb"),
-			KeyName("Claw") + TEXT("  claw, or pounce at speed       ") + KeyName("Dodge") + TEXT("  dodge"),
-			KeyName("Use") + TEXT("  use       ") + KeyName("Map") + TEXT("  map       Esc  menu") };
-		for (const FString& L : Lines)
+		struct FHint { FString Key, What; };
+		const FString Move = KeyName("Forward") + TEXT(" ") + KeyName("Left") + TEXT(" ") + KeyName("Back") + TEXT(" ") + KeyName("Right");
+		TArray<FHint> Hints;
+		if (Cat->Car)
 		{
-			Words(L, 40, Y, 20, Dim(White, FMath::Min(.8f, Game->HelpTime)));
+			Hints = { { Move, TEXT("Drive and steer") }, { KeyName("Jump"), TEXT("Handbrake") }, { KeyName("Meow"), TEXT("Horn") }, { KeyName("Use"), TEXT("Get out") } };
+		}
+		else
+		{
+			Hints = { { Move, TEXT("Move") }, { KeyName("Sprint"), TEXT("Sprint") }, { KeyName("Sneak"), TEXT("Sneak, or let go of a wall") },
+				{ KeyName("Jump"), TEXT("Jump. At a wall, hold ") + KeyName("Forward") + TEXT(" to climb") }, { KeyName("Claw"), TEXT("Claw, or pounce at speed") },
+				{ KeyName("Dodge"), TEXT("Dodge") }, { KeyName("Use"), TEXT("Use, talk, drive") }, { KeyName("Ability"), TEXT("Special ability") }, { KeyName("Meow"), TEXT("Meow") } };
+			if (Cat->bHas[0] || Cat->bHas[1] || Cat->bHas[2] || Cat->bHas[3])
+			{
+				Hints.Add({ KeyName("Aim"), TEXT("Aim, then ") + KeyName("Claw") + TEXT(" to fire") });
+				Hints.Add({ KeyName("Gadget"), TEXT("Next gadget") });
+			}
+		}
+		Hints.Add({ KeyName("Map"), TEXT("Map") });
+		Hints.Add({ TEXT("Esc"), TEXT("Menu") });
+		Hints.Add({ KeyName("Hints"), TEXT("Show or hide this list") });
+		for (const FHint& Q : Hints)
+		{
+			Words(Q.Key, 40, Y, 20, Gold);
+			Words(Q.What, 190, Y, 20, White);
 			Y += 27;
 		}
 	}

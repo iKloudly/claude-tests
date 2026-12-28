@@ -1,5 +1,7 @@
 #include "Animal.h"
 
+#include "Rendering/SkeletalMeshRenderData.h"
+
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
@@ -154,6 +156,24 @@ void AAnimal::SetSpecies(const FString& Name)
 	{
 		UE_LOG(LogTemp, Error, TEXT("NL3 no such animal: %s"), *Name);
 		return;
+	}
+	// Fur is made of many layers, so animals further away switch to versions with fewer of them
+	const float Sizes[] = {1, .42f, .15f};
+	for (int32 i = 1; i < Body->GetLODNum() && i < 3; ++i)
+	{
+		Body->GetLODInfo(i)->ScreenSize = Sizes[i];
+	}
+	// The skin under the fur already casts a shadow. A dozen more, one per layer, would halve the frame rate at night
+	const TArray<FSkeletalMaterial>& Slots = Body->GetMaterials();
+	for (FSkeletalMeshLODRenderData& Lod : Body->GetResourceForRendering()->LODRenderData)
+	{
+		for (FSkelMeshRenderSection& Part : Lod.RenderSections)
+		{
+			if (Slots.IsValidIndex(Part.MaterialIndex) && Slots[Part.MaterialIndex].MaterialSlotName == "Shell")
+			{
+				Part.bCastShadow = false;
+			}
+		}
 	}
 	GetMesh()->SetSkeletalMesh(Body);
 	GetMesh()->SetAnimInstanceClass(UAnimalAnim::StaticClass());

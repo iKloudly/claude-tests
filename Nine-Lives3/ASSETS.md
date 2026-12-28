@@ -7,6 +7,8 @@
 | All 48 sounds, including 5 pieces of music | Original, synthesised by `tools/make_audio.py` | Same as this repo | No, rebuilt |
 | Surface textures: Asphalt031, Bricks105, PaintedPlaster017, PavingStones138, Concrete034, Planks037A, Ground054, Grass001, CorrugatedSteel005 | [ambientCG](https://ambientcg.com) | CC0 1.0 | No, fetched by `tools/fetch_textures.py` |
 | Lilita One, the title font | Juan Montoreano, from [Google Fonts](https://fonts.google.com/specimen/Lilita+One) | SIL Open Font License 1.1, see `Content/Data/Fonts/OFL.txt` | Yes |
+| Jua, the Korean title font | The Jua Project Authors, from [Google Fonts](https://fonts.google.com/specimen/Jua) | SIL Open Font License 1.1, see `Content/Data/Fonts/Jua-OFL.txt` | Yes |
+| Nanum Gothic Bold, the Korean text font | NHN Corporation, from [Google Fonts](https://fonts.google.com/specimen/Nanum+Gothic) | SIL Open Font License 1.1, see `Content/Data/Fonts/NanumGothic-OFL.txt` | Yes |
 | Plain text font, cloud material, basic shapes, sky | Unreal Engine built-in content | Unreal Engine EULA | No, part of the engine |
 
 Add each new asset here before committing it.

@@ -39,6 +39,7 @@ void ANLGame::Axis(const FKey& K, float V)
 /** Runs, jumps and climbs towards a point with W, Shift and Space, looking where it goes. */
 void ANLGame::WalkTo(FVector To)
 {
+	for (const FKey& K : { EKeys::S, EKeys::A, EKeys::D }) { Press(K, false); } // Left over from the car
 	const FVector P = Cat->Spot(), D = To - P;
 	Cat->CameraYaw = D.Rotation().Yaw;
 	const FVector F = D.GetSafeNormal2D();
@@ -69,11 +70,15 @@ void ANLGame::DriveTo(FVector To, float Dt)
 		LogTime = 1;
 		UE_LOG(LogTemp, Display, TEXT("NL3 race gate %d, %.0f s left, at %.0f %.0f, speed %.0f, car %.0f"), RunAt, RunLeft, Cat->Spot().X, Cat->Spot().Y, Speed, Cat->Car->Health);
 	}
-	const float Off = FMath::FindDeltaAngleDegrees(Cat->Car->GetActorRotation().Yaw, (To - Cat->Spot()).Rotation().Yaw);
+	float Off = FMath::FindDeltaAngleDegrees(Cat->Car->GetActorRotation().Yaw, (To - Cat->Spot()).Rotation().Yaw);
+	// After backing off, go round whatever was in the way instead of straight at it again
+	if (Backing <= 0 && (Swerve -= Dt) > 0) { Off = FMath::FindDeltaAngleDegrees(Cat->Car->GetActorRotation().Yaw, (To - Cat->Spot()).Rotation().Yaw + SwerveTurn * 50); }
 	Stuck = FMath::Abs(Speed) < 90 ? Stuck + Dt : FMath::Max(0.f, Stuck - Dt * .5f);
 	if (Stuck > 1.2f)
 	{
 		Backing = 1.3f;
+		SwerveTurn = Swerve > -4 ? -SwerveTurn : SwerveTurn;
+		Swerve = 1.1f;
 		Stuck = 0;
 	}
 	Backing -= Dt;
@@ -107,6 +112,8 @@ void ANLGame::WritePlayTest()
 		Axis(EKeys::Gamepad_LeftY, -1);
 	});
 	Add(TEXT("the gamepad jumps"), 2, [this] { Axis(EKeys::Gamepad_LeftY, 0); Tap(EKeys::Gamepad_FaceButton_Bottom); }, [this] { return Cat->GetCharacterMovement()->IsFalling(); });
+	Add(TEXT("H hides the list of controls"), 2, [this] { Mark.X = ShowsHints(); Tap(EKeys::H); }, [this] { return Mark.X > 0 && !ShowsHints(); });
+	Add(TEXT("H shows it again"), 2, [this] { Tap(EKeys::H); }, [this] { return ShowsHints(); });
 	Add(TEXT("M opens the map"), 2, [this] { Tap(EKeys::M); }, OnScreen(EScreen::Map));
 	Add(TEXT("Esc closes the map"), 2, [this] { Tap(EKeys::Escape); }, OnScreen(EScreen::Play));
 	Add(TEXT("Esc pauses"), 2, [this] { Tap(EKeys::Escape); }, OnScreen(EScreen::Pause));
@@ -140,7 +147,15 @@ void ANLGame::WritePlayTest()
 		if (InRun() && Cat->Car) { bRan = true; 
 			// Keep to the right, like the traffic
 			const FVector G = RunGates[RunAt], From = RunAt ? RunGates[RunAt - 1] : FVector(600, 0, 60);
-			DriveTo(G + FVector::CrossProduct(FVector::UpVector, (G - From).GetSafeNormal2D()) * 190, Dt);
+			const FVector Along = (G - From).GetSafeNormal2D(), On = FMath::ClosestPointOnSegment(Cat->Spot(), From, G);
+			const FVector Right = FVector::CrossProduct(FVector::UpVector, Along);
+			float Lane = 190;
+			for (const ACar* C : Town->Cars) // Overtake on the left
+			{
+				const FVector V = IsValid(C) && C != Cat->Car ? C->GetActorLocation() - Cat->Spot() : FVector::ZeroVector;
+				if ((V | Along) > 100 && (V | Along) < 1500 && ((C->GetActorLocation() - From) | Right) > 60 && ((C->GetActorLocation() - From) | Right) < 420) { Lane = -110; }
+			}
+			DriveTo(On + Along * FMath::Min(Lane > 0 ? 1500. : 800., FVector::Dist2D(On, G)) + Right * Lane, Dt);
 		}
 		else if (StageTime > .6f && !bRan) { Tap(EKeys::E); }
 	});

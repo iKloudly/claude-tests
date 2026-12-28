@@ -369,7 +369,8 @@ void ACar::Move(float Dt)
 	{
 		FHitResult H;
 		const FVector A = P + Ahead * X;
-		return GetWorld()->LineTraceSingleByChannel(H, A + FVector(0, 0, 40), A - FVector(0, 0, 500), ECC_WorldStatic, Q) ? float(H.ImpactPoint.Z) : GroundZ - 60;
+		// Only the city counts. Two overlapping cars that stood on each other would climb for ever
+		return GetWorld()->LineTraceSingleByObjectType(H, A + FVector(0, 0, 40), A - FVector(0, 0, 500), FCollisionObjectQueryParams(ECC_WorldStatic), Q) ? float(H.ImpactPoint.Z) : GroundZ - 60;
 	};
 	const float Front = Ground(Length * .32f), Back = Ground(-Length * .32f);
 	const float Level = FMath::Max((Front + Back) / 2, FMath::Max(Front, Back) - 30);
@@ -425,6 +426,11 @@ void ACar::Move(float Dt)
 			break;
 		}
 		FVector N = Hit.ImpactNormal.GetSafeNormal2D();
+		if (Hit.bStartPenetrating && Cast<ACar>(Other))
+		{
+			N = (GetActorLocation() - Other->GetActorLocation()).GetSafeNormal2D(); // Slide out sideways, never upwards
+			N = N.IsNearlyZero() ? Right : N;
+		}
 		if (N.IsNearlyZero())
 		{
 			break;
