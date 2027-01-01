@@ -13,6 +13,7 @@
 #include "PlayerCat.h"
 #include "NLGame.h"
 #include "NLSound.h"
+#include "Story.h"
 
 ATown::ATown()
 {
@@ -30,14 +31,73 @@ ATown* ATown::Get(const UObject* World)
 
 FVector ATown::Node(FIntPoint P) const
 {
-	return FVector(-15000 + P.X * 6000, -10400 + P.Y * 5200, 0);
+	return FVector((P.X - 2.5f) * BlockX, (P.Y - 2) * BlockY, 0);
+}
+
+void ATown::Breakdown(ACar* C)
+{
+	ANLGame* Game = ANLGame::Get(this);
+	if (!C->bOwned)
+	{
+		Game->Pop(Game->Save->bOwnsCar ? TEXT("This one's done for. Take another, or fetch your own from Wrench") : TEXT("This one's done for. Borrow another"));
+		return;
+	}
+	Game->Pop(TEXT("Your car broke down"));
+	CallTime = 1.6f; // The cat gets clear of the smoke first
+}
+
+/** Wrench brings the car to the player, or keeps it ready at the garage. */
+void ATown::TickHelp(float Dt)
+{
+	ANLGame* Game = ANLGame::Get(this);
+	ACar* Mine = Game->Story ? Game->Story->OwnCar() : nullptr;
+	if (!Help.IsZero() && (FVector::Dist2D(Help, Cat->Spot()) < 450 || (Mine && Cat->Car == Mine && Mine->Health > Mine->MaxHealth * .5f)))
+	{
+		Help = FVector::ZeroVector;
+	}
+	if (CallTime <= 0 || Game->Screen != EScreen::Play || Game->Story->InScene() || Cat->IsKnockedOut())
+	{
+		return;
+	}
+	CallTime -= Dt;
+	if (CallTime > 0)
+	{
+		return;
+	}
+	const FVector Shop = FVector(600, -Lane, 80);
+	const int32 Price = Game->Save->Money >= 40 ? 40 : 0;
+	Game->Choose(TEXT("Wrench is on the phone"), Price ? TEXT("I can hear that engine from here. Well, I could. I've patched up a spare. Shall I bring it, or will you fetch it?") : TEXT("Heard the bang. Broke as well as broken down, are you? This one's on me."),
+		Price ? TEXT("Bring it to me  ($40)") : TEXT("Bring it to me  (free)"), TEXT("I'll walk to the garage  (free)"), [this, Game, Shop, Price](int32 Way)
+	{
+		if (Way == 0)
+		{
+			// The kerb of the nearest street, on the side where the cat stands
+			const FVector P = Cat->Spot();
+			const float X = (FMath::Clamp(FMath::RoundToFloat(P.X / BlockX + 2.5f), 0.f, 5.f) - 2.5f) * BlockX, Y = (FMath::Clamp(FMath::RoundToFloat(P.Y / BlockY + 2), 0.f, 4.f) - 2) * BlockY;
+			const bool bAlongX = FMath::Abs(P.Y - Y) < FMath::Abs(P.X - X);
+			const float Side = bAlongX ? (P.Y < Y ? -1 : 1) : (P.X < X ? -1 : 1);
+			const auto Clear = [](float V, float Block, float Shift) { const float Mid = (FMath::FloorToFloat(V / Block + Shift) + .5f - Shift) * Block; return FMath::Clamp(V, Mid - Block / 2 + HalfRoad + 500, Mid + Block / 2 - HalfRoad - 500); }; // Not on a crossing
+			const FVector At = bAlongX ? FVector(Clear(P.X, BlockX, 2.5f), Y + Side * Lane, 80) : FVector(X + Side * Lane, Clear(P.Y, BlockY, 2), 80);
+			Game->Story->ParkOwnCar(At, bAlongX ? (Side > 0 ? 0 : 180) : (Side > 0 ? -90 : 90));
+			Game->Earn(-Price);
+			Help = At;
+			Game->FadeIn(.8f);
+			Game->Pop(TEXT("Wrench left it by the kerb. The keys are in it"));
+		}
+		else
+		{
+			Game->Story->ParkOwnCar(Shop, 0);
+			Help = Shop;
+			Game->Pop(TEXT("Your car is waiting at Wrench's garage. Follow the wrench on the map"));
+		}
+	});
 }
 
 /** Corners of the pavement around a block, in the order (-,-) (+,-) (+,+) (-,+). */
 FVector ATown::CornerAt(int32 I, int32 J, int32 C) const
 {
 	const FVector A = Node(FIntPoint(I, J)), B = Node(FIntPoint(I + 1, J + 1));
-	return FVector(C == 1 || C == 2 ? B.X - 650 : A.X + 650, C >= 2 ? B.Y - 650 : A.Y + 650, 62);
+	return FVector(C == 1 || C == 2 ? B.X - HalfRoad - 150 : A.X + HalfRoad + 150, C >= 2 ? B.Y - HalfRoad - 150 : A.Y + HalfRoad + 150, 62);
 }
 
 bool ATown::GreenFor(bool bAlongX) const
@@ -226,14 +286,14 @@ void ATown::Open(APlayerCat* InCat)
 	Cat = InCat;
 	// Parked cars worth stealing
 	const FLinearColor Paints[] = { FLinearColor(1, .32f, .2f), FLinearColor(.25f, .8f, .75f), FLinearColor(1, .8f, .3f), FLinearColor(.75f, .5f, .95f), FLinearColor(.9f, .9f, .85f) };
-	const TCHAR* Kinds[] = { TEXT("Compact"), TEXT("Van"), TEXT("Compact"), TEXT("Taxi"), TEXT("Compact"), TEXT("Muscle") };
+	const TCHAR* Kinds[] = { TEXT("Compact"), TEXT("Van"), TEXT("Compact"), TEXT("Taxi"), TEXT("Compact"), TEXT("Sports") };
 	int32 K = 0;
 	for (int32 i = 0; i < 5; ++i)
 	{
 		for (int32 j = 0; j < 4; ++j)
 		{
 			const FVector A = Node(FIntPoint(i, j));
-			ACar* C = AddCar(Kinds[K % 6], A + FVector(1900 + (K * 733) % 2300, 395, 5), 0, Paints[K % 5]);
+			ACar* C = AddCar(Kinds[K % 6], A + FVector(1900 + (K * 733) % 2300, Kerb, 5), 0, Paints[K % 5]);
 			C->bKeep = true;
 			++K;
 		}
@@ -251,6 +311,10 @@ void ATown::Open(APlayerCat* InCat)
 void ATown::SpawnStroller()
 {
 	const bool bFirst = Clock < 1;
+	if (!bFirst && FMath::FRand() < .25f && SpawnLounger())
+	{
+		return;
+	}
 	for (int32 Try = 0; Try < 8; ++Try)
 	{
 		const int32 I = FMath::RandHelper(5), J = FMath::RandHelper(4), C = FMath::RandHelper(4);
@@ -267,6 +331,7 @@ void ATown::SpawnStroller()
 		F->SetTint(Coats[FMath::RandHelper(UE_ARRAY_COUNT(Coats))]);
 		F->SetActorScale3D(FVector(FMath::FRandRange(.9f, 1.06f) * (Kind == "Mouse" ? .8f : 1)));
 		F->SetMind(EMind::Stroll);
+		if (Kind == "TownCat" && FMath::FRand() < .3f) { F->CarryShopping(); }
 		return;
 	}
 }
@@ -284,13 +349,13 @@ void ATown::SpawnTraffic()
 			continue;
 		}
 		const FVector D = (Node(B) - Node(A)).GetSafeNormal2D();
-		const FVector P = Node(A) + FVector(-D.Y, D.X, 0) * 190 + D * FMath::FRandRange(1000.f, 3400.f);
+		const FVector P = Node(A) + FVector(-D.Y, D.X, 0) * Lane + D * FMath::FRandRange(HalfRoad + 500, HalfRoad + 2900);
 		const float Far = FVector::Dist2D(P, Cat->Spot());
 		if (Far < 1200 || Far > 12000 || NearestCar(P, 700) || (!bFirst && !OutOfSight(P, 3000)))
 		{
 			continue;
 		}
-		static const TCHAR* Kinds[] = { TEXT("Compact"), TEXT("Taxi"), TEXT("Compact"), TEXT("Van"), TEXT("Taxi"), TEXT("Muscle") };
+		static const TCHAR* Kinds[] = { TEXT("Compact"), TEXT("Taxi"), TEXT("Compact"), TEXT("Van"), TEXT("Taxi"), TEXT("Sports") };
 		static const FLinearColor Paints[] = { FLinearColor(1, 1, 1), FLinearColor(.95f, .45f, .35f), FLinearColor(.4f, .8f, .8f), FLinearColor(.95f, .85f, .5f), FLinearColor(.6f, .6f, .9f) };
 		const FString Kind = Kinds[FMath::RandHelper(UE_ARRAY_COUNT(Kinds))];
 		ACar* C = AddCar(Kind, P + FVector(0, 0, 5), D.Rotation().Yaw, Kind == "Taxi" ? FLinearColor::White : Paints[FMath::RandHelper(UE_ARRAY_COUNT(Paints))]);
@@ -437,6 +502,8 @@ void ATown::Tick(float DeltaSeconds)
 		return;
 	}
 	Clock += DeltaSeconds;
+	TickLife(DeltaSeconds);
+	TickHelp(DeltaSeconds);
 	Folk.RemoveAll([](const AFolk* F) { return !IsValid(F); });
 	Cars.RemoveAll([](const ACar* C) { return !IsValid(C); });
 
@@ -576,7 +643,7 @@ void AShot::Tick(float DeltaSeconds)
 		{
 			if (Cast<APlayerCat>(By))
 			{
-				F->Hurt(Kind == "Hairball" ? 34 : 14, Push * (Kind == "Hairball" ? 620 : 240) + FVector(0, 0, 200), By);
+				F->Hurt(Kind == "Hairball" ? 34 : HasUpgrade(TEXT("Band")) ? 19.6f : 14, Push * (Kind == "Hairball" ? 620 : 240) + FVector(0, 0, 200), By);
 			}
 		}
 		else if (AProp* P = Cast<AProp>(Hit.GetActor()))
@@ -603,10 +670,16 @@ void AShot::Tick(float DeltaSeconds)
 }
 
 /** A yarn bomb. More yarn than you would think. */
+bool AShot::HasUpgrade(const TCHAR* Name) const
+{
+	const UNLSave* Save = Cast<APlayerCat>(By) ? ANLGame::Get(this)->Save.Get() : nullptr;
+	return Save && Save->Upgrades.Contains(Name);
+}
+
 void AShot::Burst()
 {
 	const FVector P = GetActorLocation();
-	constexpr float Reach = 520;
+	const float Reach = HasUpgrade(TEXT("Fuse")) ? 728 : 520;
 	APlayerCat* Cat = Cast<APlayerCat>(By);
 	TArray<FOverlapResult> Found;
 	GetWorld()->OverlapMultiByObjectType(Found, P, FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllDynamicObjects), FCollisionShape::MakeSphere(Reach));

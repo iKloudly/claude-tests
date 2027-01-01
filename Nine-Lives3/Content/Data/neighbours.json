@@ -1,0 +1,334 @@
+{
+ "neighbours": [
+  {
+   "name": "Tofu",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "오늘 만 보 걸었어? 난 새벽에 이미 끝냈지.",
+     "en": "Ten thousand steps yet today? I finished mine at dawn."
+    },
+    {
+     "level": 0,
+     "ko": "단백질 챙겨 먹어야 돼. 너 지금 참치 생각했지?",
+     "en": "You need your protein. You just thought about tuna, did you not?"
+    },
+    {
+     "level": 0,
+     "ko": "요가 등록했는데, 가 보니까 다들 나보다 못하더라. 내가 고양이라서 그런가.",
+     "en": "I signed up for yoga. I was the best one there. It may be because I am a cat."
+    },
+    {
+     "level": 1,
+     "ko": "사실 어제 새벽 두 시에 라면 먹었어. 너만 알고 있어.",
+     "en": "The truth is, I had noodles at two in the morning. Keep it to yourself."
+    },
+    {
+     "level": 1,
+     "ko": "너 오면 나도 모르게 자세를 고쳐 앉게 돼. 좋은 뜻이야.",
+     "en": "I sit up straighter when you come by. I mean that nicely."
+    },
+    {
+     "level": 2,
+     "ko": "건강하게 오래 살고 싶은 이유가 생겼어. 너희랑 노는 게 재밌어서.",
+     "en": "I have a reason to stay healthy now. I like spending time with you lot."
+    }
+   ]
+  },
+  {
+   "name": "Hotteok",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "호떡 먹고 갈래? 첫 번째는 원래 모양이 좀 그래. 그건 내가 먹을게.",
+     "en": "Want a sweet pancake? The first one always comes out funny. I will eat that one."
+    },
+    {
+     "level": 0,
+     "ko": "뜨거우니까 조심해. 안에 꿀 들어 있어. 저번에 누가 수염 태워 먹었어.",
+     "en": "Careful, it is hot. There is honey inside. Somebody singed their whiskers last week."
+    },
+    {
+     "level": 0,
+     "ko": "요즘 견과류 값이 너무 올랐어. 해바라기씨가 금값이야, 금값.",
+     "en": "Have you seen the price of nuts? Sunflower seeds cost their weight in gold."
+    },
+    {
+     "level": 1,
+     "ko": "단골은 꿀 두 배야. 티 내지 마, 줄 길어진다.",
+     "en": "Regulars get double honey. Do not let on, or the queue will get longer."
+    },
+    {
+     "level": 1,
+     "ko": "비 오는 날엔 장사가 안되는데, 이상하게 기분은 좋아.",
+     "en": "I never sell much in the rain. Funny thing is, I like it anyway."
+    },
+    {
+     "level": 2,
+     "ko": "가게 이름 바꿀까 봐. 네 이름으로. 아, 간판값 비싸서 안 되겠다.",
+     "en": "I was going to name the stall after you. Then I saw what a sign costs."
+    }
+   ]
+  },
+  {
+   "name": "Potato",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "나 오늘 집 밖에 나온 거 맞아. 십 분 됐어. 이제 들어가려고.",
+     "en": "Yes, I am outdoors. Ten minutes so far. I am going back in now."
+    },
+    {
+     "level": 0,
+     "ko": "약속 취소됐을 때 그 기분 알아? 최고야.",
+     "en": "Do you know that feeling when plans get cancelled? Nothing beats it."
+    },
+    {
+     "level": 0,
+     "ko": "고양이 많은 동네에 사는 쥐라고 다들 걱정하는데, 월세가 싸.",
+     "en": "Everyone worries about a mouse living among cats. The rent is good, though."
+    },
+    {
+     "level": 1,
+     "ko": "너랑 한 약속은 취소 안 됐으면 좋겠더라. 신기하지.",
+     "en": "I never want our plans to get cancelled. Strange, is it not?"
+    },
+    {
+     "level": 1,
+     "ko": "드라마 마지막 회를 못 보겠어. 끝나는 게 싫어서.",
+     "en": "I cannot watch the last episode. I do not want it to be over."
+    },
+    {
+     "level": 2,
+     "ko": "우리 집 와 볼래? 진짜 아무나 안 들이는데. 양말은 벗고.",
+     "en": "Do you want to come over? I do not let just anybody in. Socks off, though."
+    }
+   ]
+  },
+  {
+   "name": "Beanie",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "플라스틱은 라벨 떼고 버리는 거야. 내가 다 뒤져 봐서 알아.",
+     "en": "Take the label off before you bin a bottle. I go through them all, so I would know."
+    },
+    {
+     "level": 0,
+     "ko": "누가 멀쩡한 의자를 버렸더라. 고마워서 눈물 날 뻔했어.",
+     "en": "Somebody threw out a perfectly good chair. I nearly cried."
+    },
+    {
+     "level": 0,
+     "ko": "쓰레기통 뒤지는 거 아니야. 빈티지 쇼핑이야.",
+     "en": "I am not going through the bins. It is vintage shopping."
+    },
+    {
+     "level": 1,
+     "ko": "이거 가질래? 어제 주웠는데 뭔지는 몰라. 근데 반짝거려.",
+     "en": "Do you want this? Found it last night. No idea what it is, but it is shiny."
+    },
+    {
+     "level": 1,
+     "ko": "네가 부순 거 내가 다 고쳐 놨어. 계속 부숴도 돼. 일거리 생기니까.",
+     "en": "I fixed all the things you broke. Carry on breaking them. It keeps me busy."
+    },
+    {
+     "level": 2,
+     "ko": "버려진 것 중에 제일 좋은 건 물건이 아니더라. 우리 동네 봐.",
+     "en": "The best things people ever threw away were not things. Look at this street."
+    }
+   ]
+  },
+  {
+   "name": "Mochi",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "나 지금 말 시키지 마. 컴백 티저 떴어. ...야, 너도 볼래?",
+     "en": "Do not talk to me. The comeback teaser just dropped. ...Hey, want to watch it?"
+    },
+    {
+     "level": 0,
+     "ko": "포카 여섯 장 깠는데 여섯 장 다 같은 애야. 이 정도면 운명 아니야?",
+     "en": "Six photo cards, and I got the same member six times. That is fate, surely?"
+    },
+    {
+     "level": 0,
+     "ko": "응원봉 건전지 있어? 있는 거 다 줘.",
+     "en": "Got any batteries for a light stick? Give me everything you have."
+    },
+    {
+     "level": 1,
+     "ko": "콘서트 같이 갈 애가 없었는데. 너 춤은 몰라도 소리는 잘 지르겠다.",
+     "en": "I never had anyone to go to concerts with. I cannot speak for your dancing, but you would be a good screamer."
+    },
+    {
+     "level": 1,
+     "ko": "최애가 잘되면 나도 좀 잘 살아 보고 싶어져. 이상한가?",
+     "en": "When my favourite does well, I want to do well too. Is that odd?"
+    },
+    {
+     "level": 2,
+     "ko": "포카 하나 줄게. 중복이긴 한데, 내가 아끼는 중복이야.",
+     "en": "Have one of my cards. It is a duplicate, but it is my favourite duplicate."
+    }
+   ]
+  },
+  {
+   "name": "Barley",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "안녕! 나 개야! 근데 바크스네 아니야! 매번 말해야 되더라!",
+     "en": "Hi! I am a dog! Not one of Barks's dogs! I have to say that every time!"
+    },
+    {
+     "level": 0,
+     "ko": "'산책'의 ㅅ도 꺼내지 마. 진짜로. 나 지금 심장 뛰어.",
+     "en": "Do not say the word \"walk\". I mean it. My heart is going already."
+    },
+    {
+     "level": 0,
+     "ko": "공 봤어? 초록색 공. 아까까지 있었는데. 아, 물고 있었네.",
+     "en": "Have you seen my ball? The green one? I just had it. Oh. It is in my mouth."
+    },
+    {
+     "level": 1,
+     "ko": "너 오는 거 저기 모퉁이에서부터 알아. 꼬리가 먼저 알아.",
+     "en": "I know it is you from the corner. My tail knows first."
+    },
+    {
+     "level": 1,
+     "ko": "고양이들은 왜 반가운데 안 반가운 척해? 힘들지 않아?",
+     "en": "Why do cats pretend they are not pleased to see you? Is it not tiring?"
+    },
+    {
+     "level": 2,
+     "ko": "너 내 베프야! 지금 정했어! 사실 처음 본 날 정했어!",
+     "en": "You are my best friend! I just decided! Actually, I decided the day we met!"
+    }
+   ]
+  },
+  {
+   "name": "Tuna",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "월요일이 몇 번 남았지? 아니다, 세지 말자.",
+     "en": "How many Mondays are left? No. Let us not count."
+    },
+    {
+     "level": 0,
+     "ko": "회의하려고 회의를 했는데, 다음 회의 잡고 끝났어.",
+     "en": "We had a meeting about a meeting. We ended by booking the next one."
+    },
+    {
+     "level": 0,
+     "ko": "코드를 한 줄 고쳤더니 버그가 세 개 생겼어. 나름 생산적이지.",
+     "en": "I fixed one line of code and got three bugs. That is productive, in a way."
+    },
+    {
+     "level": 1,
+     "ko": "퇴근하고 너랑 떠드는 게 하루 중에 제일 낫다. 월급날 빼고.",
+     "en": "Chatting to you after work is the best part of the day. Except payday."
+    },
+    {
+     "level": 1,
+     "ko": "원래는 나도 꿈이 있었어. 낮잠 자는 거. 아직 있네.",
+     "en": "I used to have a dream. It was napping. I still have it, come to think of it."
+    },
+    {
+     "level": 2,
+     "ko": "회사에 네 사진 붙여 놨어. 다들 거래처인 줄 알아.",
+     "en": "I keep your picture on my desk. They all think you are a client."
+    }
+   ]
+  },
+  {
+   "name": "Sundae",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "밥은 먹었어? 안 먹었으면 먹고, 먹었으면 더 먹어.",
+     "en": "Have you eaten? If not, eat. If you have, eat some more."
+    },
+    {
+     "level": 0,
+     "ko": "라떼 그 녀석, 어제도 창문 밖에서 십 분을 서 있더라. 들어가면 될걸.",
+     "en": "That Latte stood outside the window for ten minutes again yesterday. He could just go in."
+    },
+    {
+     "level": 0,
+     "ko": "내가 젊었을 땐 이 지붕에서 저 지붕까지 한 번에 뛰었어. 진짜야. 증인은 다 죽었지만.",
+     "en": "In my day I could jump from this roof to that one. It is true. All the witnesses are dead, but it is true."
+    },
+    {
+     "level": 1,
+     "ko": "얼굴 보니까 좋네. 야위었다. 아니, 쪘나? 아무튼 먹어.",
+     "en": "Good to see you. You have got thin. Or fat. Either way, eat."
+    },
+    {
+     "level": 1,
+     "ko": "먼지가 어릴 때부터 저렇게 시끄러웠어. 조용하면 다들 걱정해서 찾으러 다녔지.",
+     "en": "Munji was loud even as a kitten. Whenever she went quiet, the whole street went looking."
+    },
+    {
+     "level": 2,
+     "ko": "자주 와. 심심해서 그러는 거 아니야. ...심심해서 그러는 거 맞아.",
+     "en": "Come by more often. Not because I am lonely. ...All right, because I am lonely."
+    }
+   ]
+  },
+  {
+   "name": "Matcha",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "혈자리 외우는 중이야. 말 걸지 마. ...손 줘 봐, 하나만 찾아보게.",
+     "en": "I am learning pressure points. Do not talk to me. ...Give me your paw. Just let me find one."
+    },
+    {
+     "level": 0,
+     "ko": "여기 말차가 제일 진해. 라떼 때문에 오는 거 아니야. 안 물어봤어? 알아.",
+     "en": "The matcha is strongest here. I do not come because of Latte. You did not ask? I know."
+    },
+    {
+     "level": 1,
+     "ko": "어깨 뭉쳤네. 앉아. 돈은 됐고, 움직이지만 마.",
+     "en": "Your shoulders are all knots. Sit. Never mind the money. Just hold still."
+    },
+    {
+     "level": 2,
+     "ko": "...너 있으면 공부가 좀 돼. 앉아 있든가.",
+     "en": "...I study better when you are around. Stay, if you like."
+    }
+   ]
+  },
+  {
+   "name": "Latte",
+   "lines": [
+    {
+     "level": 0,
+     "ko": "지금 들어갈까? 아니, 좀 이따? 나 머리 괜찮아?",
+     "en": "Should I go in now? No, in a bit? Is my fur all right?"
+    },
+    {
+     "level": 0,
+     "ko": "새 가사 썼는데 들어 볼래? 제목은 \"말차\". 부제도 \"말차\".",
+     "en": "I wrote new lyrics. Want to hear? It is called \"Matcha\". So is the second verse."
+    },
+    {
+     "level": 1,
+     "ko": "허니가 오늘 나한테 \"왔어?\"라고 했어. 두 글자나.",
+     "en": "She said \"You came?\" to me today. That is two whole words."
+    },
+    {
+     "level": 2,
+     "ko": "돈은 없어도 매일 데려다줄 수는 있잖아. 난 그게 제일 좋아.",
+     "en": "I may be broke, but I can walk her home every day. That is my favourite part."
+    }
+   ]
+  }
+ ]
+}

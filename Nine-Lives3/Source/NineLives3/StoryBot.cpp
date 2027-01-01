@@ -40,13 +40,13 @@ void ANLGame::MapGround()
 
 FVector ANLGame::Square(int32 K) const
 {
-	return FVector(-16000 + (K % GridW) * 80, -11600 + (K / GridW) * 80, 0);
+	return FVector(-17120 + (K % GridW) * 80, -12400 + (K / GridW) * 80, 0);
 }
 
 int32 ANLGame::SquareAt(FVector P) const
 {
 	// The nearest one that is clear
-	const int32 X = FMath::RoundToInt((P.X + 16000) / 80), Y = FMath::RoundToInt((P.Y + 11600) / 80);
+	const int32 X = FMath::RoundToInt((P.X + 17120) / 80), Y = FMath::RoundToInt((P.Y + 12400) / 80);
 	int32 Best = -1;
 	float Least = 1e12f;
 	for (int32 J = -14; J <= 14; ++J)
@@ -66,7 +66,7 @@ int32 ANLGame::SquareAt(FVector P) const
 
 bool ANLGame::StepOk(int32 A, int32 B) const
 {
-	return Ground[A] >= 0 && Ground[B] >= 0 && Ground[B] - Ground[A] < 37 && Ground[A] - Ground[B] < 70; // A step up, or a short drop
+	return Ground[A] >= 0 && Ground[B] >= 0 && Ground[B] - Ground[A] < 58 && Ground[A] - Ground[B] < 70; // Two steps of a stair, or a short drop
 }
 
 /** A* over the ground, then straightened. */
@@ -75,7 +75,54 @@ void ANLGame::PlanRoute(FVector To)
 	BotRoute.Reset();
 	bNoWay = false;
 	const FVector P = Cat->Spot(), Bank = City->Place("Bank").Pos;
-	FVector End = To;
+	FVector End = To, Ledge = FVector::ZeroVector;
+	// The bank's steps are too fine for the map, so go through the middle of its doors
+	const FPlace Hall = City->Place("Bank");
+	auto At = [&Hall](float X) { return Hall.Pos + FRotator(0, Hall.Yaw, 0).RotateVector(FVector(X, 0, 60)); };
+	auto Deep = [&Hall](const FVector& Q) // 0 outside, 1 in the hall, 2 in the vault
+	{
+		const FVector L = FRotator(0, Hall.Yaw, 0).UnrotateVector(Q - Hall.Pos);
+		return Q.Z > 400 || L.X > -20 || L.X < -3000 || FMath::Abs(L.Y) > 1200 ? 0 : L.X < -2400 ? 2 : 1;
+	};
+	const int32 Here = Deep(P), There = Deep(To);
+	if (Here > 0 && Here != There)
+	{
+		if (Here == 2) { BotRoute.Add(At(-2550)); BotRoute.Add(At(-2150)); }
+		if (There == 0) { BotRoute.Add(At(-350)); BotRoute.Add(At(480)); bNoWay = true; return; } // Plan again on the street
+		if (There == 2) { BotRoute.Add(At(-2150)); BotRoute.Add(At(-2550)); }
+		BotRoute.Add(To);
+		return;
+	}
+	if (There > 0 && Here == 0 && P.Z < 400)
+	{
+		if (FVector::Dist2D(P, At(480)) < 200)
+		{
+			BotRoute.Add(At(-350));
+			BotRoute.Add(To);
+			return;
+		}
+		End = At(480);
+		Ledge = At(-350);
+	}
+	// Olive's door is narrow for the map's squares too
+	const FPlace Olive = City->Place("Home");
+	auto Inside = [&Olive](const FVector& Q)
+	{
+		const FVector L = FRotator(0, Olive.Yaw, 0).UnrotateVector(Q - Olive.Pos);
+		return Q.Z < 330 && L.X < -180 && L.X > -1280 && FMath::Abs(L.Y) < 600;
+	};
+	auto Door = [&Olive](float X) { return Olive.Pos + FRotator(0, Olive.Yaw, 0).RotateVector(FVector(X, 0, 60)); };
+	if (P.Z < 330 && Inside(To) && !Inside(P))
+	{
+		if (FVector::Dist2D(P, Door(60)) < 110)
+		{
+			BotRoute.Add(Door(-380));
+			BotRoute.Add(To);
+			return;
+		}
+		End = Door(60);
+		Ledge = Door(-380);
+	}
 	if (To.Z > 400)
 	{
 		if (P.Z > 400 && FVector::Dist2D(P, To) < 2200)
@@ -89,7 +136,28 @@ void ANLGame::PlanRoute(FVector To)
 		{
 			const FPlace L = City->Place(R.Name);
 			const FVector Local = FRotator(0, L.Yaw, 0).UnrotateVector(To - L.Pos);
-			if (R.Depth < 2000 && Local.X < 0 && Local.X > -1500 && FMath::Abs(Local.Y) < R.Half) { End = L.Pos + FRotator(0, L.Yaw, 0).RotateVector(FVector(170, R.Half * .6f, 60)); }
+			if (R.Depth < 2000 && Local.X < 0 && Local.X > -1500 && FMath::Abs(Local.Y) < R.Half)
+			{
+				// Straight up beside the door, not through it
+				End = L.Pos + FRotator(0, L.Yaw, 0).RotateVector(FVector(170, R.Half * .7f, 60));
+				Ledge = L.Pos + FRotator(0, L.Yaw, 0).RotateVector(FVector(-300, R.Half * .7f, 0));
+				Ledge.Z = To.Z;
+			}
+		}
+	}
+	else if (P.Z > 400 && FVector::Dist2D(P, To) < 1500)
+	{
+		// On the roof above somebody indoors: hop off the front, then look for the door
+		for (const FRoom& R : Rooms)
+		{
+			const FPlace L = City->Place(R.Name);
+			const FVector Local = FRotator(0, L.Yaw, 0).UnrotateVector(P - L.Pos);
+			if (Local.X < 60 && Local.X > -1500 && FMath::Abs(Local.Y) < R.Half)
+			{
+				BotRoute.Add(L.Pos + FRotator(0, L.Yaw, 0).RotateVector(FVector(420, Local.Y, 60)));
+				bNoWay = true; // Plan again on the ground
+				return;
+			}
 		}
 	}
 	const int32 A = SquareAt(P), B = SquareAt(End);
@@ -129,7 +197,7 @@ void ANLGame::PlanRoute(FVector To)
 	TArray<int32> Way;
 	bNoWay = Prev[B] < 0 && A != B;
 	if (!bNoWay) { for (int32 K = B; K >= 0; K = Prev[K]) { Way.Insert(K, 0); } }
-	else { UE_LOG(LogTemp, Display, TEXT("NL3 bot found no way from %s to %s"), *P.ToCompactString(), *To.ToCompactString()); }
+	else { UE_LOG(LogTemp, Display, TEXT("NL3 bot found no way from %s to %s, ground %.0f and %.0f, %d squares reached"), *P.ToCompactString(), *To.ToCompactString(), Ground[A] - 200, Ground[B] - 200, Prev.FilterByPredicate([](int32 K) { return K >= 0; }).Num()); }
 	auto Straight = [this](int32 S, int32 E)
 	{
 		const FVector2D U(S % GridW, S / GridW), V(E % GridW, E / GridW);
@@ -152,6 +220,7 @@ void ANLGame::PlanRoute(FVector To)
 		BotRoute.Add(Square(Way[j]) + FVector(0, 0, Ground[Way[j]] - 140));
 		i = j;
 	}
+	if (!Ledge.IsZero()) { BotRoute.Add(Ledge); }
 	BotRoute.Add(To);
 }
 
@@ -171,6 +240,7 @@ bool ANLGame::MoveTo(FVector To, float Reach, float Dt)
 		if (Ground.IsEmpty() || GroundStep != BotStep) { GroundStep = BotStep; MapGround(); }
 		PlanRoute(To);
 	}
+	if (!bNoWay && P.Z > To.Z + 330 && To.Z < 400 && FVector::Dist2D(P, To) < 200) { PlanRoute(To); }
 	while (BotRoute.Num() > 1 && FVector::Dist2D(P, BotRoute[0]) < 75) { BotRoute.RemoveAt(0); }
 	// Somebody who walks into a bench goes round it
 	Stuck = bRest || Cat->IsClimbing() || FVector::Dist(P, BotWas) > 25 ? 0 : Stuck + Dt;
@@ -183,7 +253,7 @@ bool ANLGame::MoveTo(FVector To, float Reach, float Dt)
 		if (++Snags % 3 == 0) { PlanRoute(To); }
 	}
 	FVector Next = BotRoute[0];
-	if (BotRoute.Num() > 1) { Next.Z = P.Z; }
+	if (BotRoute.Num() > 1 && Next.Z < 400) { Next.Z = P.Z; }
 	else if (To.Z < 330 && FMath::Abs(To.Z - P.Z) < 150) { Next.Z = P.Z; }
 	if ((Detour -= Dt) > 0)
 	{
@@ -213,13 +283,13 @@ bool ANLGame::FightNear(float Range, float Dt, bool bAnyMind)
 	}
 	if (Least > 420)
 	{
-		MoveTo(Best->GetActorLocation(), 100, Dt);
+		MoveTo(Best->GetActorLocation(), 150, Dt);
 		return true;
 	}
 	Cat->CameraYaw = (Best->GetActorLocation() - P).Rotation().Yaw;
 	Press(EKeys::LeftShift, false);
-	Press(EKeys::W, Least > 105);
-	if ((ClickTime -= Dt) < 0 && Least < 210)
+	Press(EKeys::W, Least > 165);
+	if ((ClickTime -= Dt) < 0 && Least < 240)
 	{
 		ClickTime = .26f;
 		Tap(EKeys::LeftMouseButton);
@@ -260,7 +330,15 @@ bool ANLGame::Drive(FVector To, float Reach, float Dt)
 	const FVector G = BotRoute[0];
 	// Aim at the road ahead rather than the far junction, so that a car on the pavement comes back to it
 	const FVector Along = (G - BotFrom).GetSafeNormal2D(), On = FMath::ClosestPointOnSegment(P, BotFrom, G);
-	DriveTo(BotRoute.Num() > 1 ? On + Along * FMath::Min(1300., FVector::Dist2D(On, G)) + FVector::CrossProduct(FVector::UpVector, Along) * 170 : G, Dt);
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Along);
+	float Lane = 170;
+	for (const ACar* C : Town->Cars) // With a passenger, go round slower cars on the left
+	{
+		const FVector V = InRun() && IsValid(C) && C != Cat->Car ? C->GetActorLocation() - P : FVector::ZeroVector;
+		const float Side = V.IsZero() ? 0 : (C->GetActorLocation() - BotFrom) | Right;
+		if ((V | Along) > 100 && (V | Along) < 1500 && Side > 60 && Side < 420) { Lane = -110; }
+	}
+	DriveTo(BotRoute.Num() > 1 ? On + Along * FMath::Min(Lane > 0 ? 1300. : 800., FVector::Dist2D(On, G)) + Right * Lane : G, Dt);
 	return false;
 }
 
@@ -437,6 +515,11 @@ void ANLGame::TickStoryBot(float Dt)
 		return;
 	}
 	if (G.StartsWith(TEXT("Teach")) || G.StartsWith(TEXT("Beat"))) { if (!FightNear(6000, Dt, true) && S->Where) { MoveTo(S->Where(), 100, Dt); } return; }
+	if (G.StartsWith(TEXT("Pet")))
+	{
+		if (MoveTo(S->Where(), 130, Dt) && (ClickTime -= Dt) < 0) { ClickTime = .5f; Tap(EKeys::E); }
+		return;
+	}
 	if (G.StartsWith(TEXT("Wreck"))) { Smash(S->Where(), false, Dt); return; }
 	if (G.StartsWith(TEXT("Hold right click"))) { Smash(S->Where(), true, Dt); return; }
 	Press(EKeys::RightMouseButton, false);

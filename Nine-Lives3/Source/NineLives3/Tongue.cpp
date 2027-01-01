@@ -27,6 +27,26 @@ namespace
 	TArray<FPattern> Patterns;
 	TSet<FString> Lost;
 
+	/** Adds every pair of "en" and "ko", however deep. */
+	void Gather(const TSharedPtr<FJsonValue>& V)
+	{
+		if (V->Type == EJson::Array)
+		{
+			for (const TSharedPtr<FJsonValue>& W : V->AsArray()) { Gather(W); }
+		}
+		else if (V->Type == EJson::Object)
+		{
+			const TSharedPtr<FJsonObject> O = V->AsObject();
+			FString En, Ko;
+			if (O->TryGetStringField(TEXT("en"), En) && O->TryGetStringField(TEXT("ko"), Ko))
+			{
+				Exact.Add(En, Ko);
+				return;
+			}
+			for (const auto& [Key, W] : O->Values) { Gather(W); }
+		}
+	}
+
 	void Load()
 	{
 		if (Exact.Num())
@@ -45,6 +65,15 @@ namespace
 			for (const auto& [Key, Value] : Data->GetObjectField(Group)->Values)
 			{
 				Exact.Add(FString(Key), Value->AsString());
+			}
+		}
+		// These keep both languages side by side
+		for (const TCHAR* File : { TEXT("Data/quests.json"), TEXT("Data/neighbours.json"), TEXT("Data/chatter.json") })
+		{
+			TSharedPtr<FJsonValue> Pairs;
+			if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / File)) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Pairs))
+			{
+				Gather(Pairs);
 			}
 		}
 		for (const TSharedPtr<FJsonValue>& V : Data->GetArrayField(TEXT("patterns")))

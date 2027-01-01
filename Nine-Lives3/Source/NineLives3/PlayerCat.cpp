@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/OverlapResult.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -13,11 +14,14 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "Fx.h"
 #include "Kismet/GameplayStatics.h"
+#include "Look.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/App.h"
 #include "NLGame.h"
 #include "NLSound.h"
+#include "Story.h"
 #include "Town.h"
 
 namespace Tune
@@ -48,6 +52,13 @@ APlayerCat::APlayerCat()
 	BoxMesh->SetRelativeLocation(FVector(0, 0, -44));
 	BoxMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	BoxMesh->SetVisibility(false);
+	for (const TCHAR* Name : { TEXT("WearHead"), TEXT("WearEyes"), TEXT("WearNeck") })
+	{
+		UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		C->SetupAttachment(GetMesh());
+		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Clothes.Add(C);
+	}
 	Dot = CreateDefaultSubobject<UStaticMeshComponent>("Dot");
 	Dot->SetupAttachment(RootComponent);
 	Dot->SetUsingAbsoluteLocation(true);
@@ -91,7 +102,7 @@ void APlayerCat::ReadKeys()
 	auto Tap = [PC](const FKey& K) { return PC->WasInputKeyJustPressed(K); };
 	auto Stick = [PC](const FKey& K) { const float V = PC->GetInputAnalogKeyState(K); return FMath::Abs(V) < 0.18f ? 0.f : V; };
 	Input = FCatInput();
-	if (bFrozen)
+	if (bFrozen || IsFinishing())
 	{
 		return;
 	}
@@ -145,15 +156,31 @@ void APlayerCat::Tick(float DeltaSeconds)
 	GadgetWait -= DeltaSeconds;
 	HurtSafe -= DeltaSeconds;
 	HurtTime += DeltaSeconds;
+	CounterTime -= DeltaSeconds;
+	PounceAge += DeltaSeconds;
+	if (PounceAge > .15f && (bClimbing || VaultTime > 0 || Car || GetCharacterMovement()->IsMovingOnGround()))
+	{
+		bAirPounced = false;
+	}
 	Trauma = FMath::Max(0.f, Trauma - DeltaSeconds * 1.6f);
 	if (VanishTime > 0 && (VanishTime -= DeltaSeconds) <= 0)
 	{
 		GetMesh()->SetRenderInMainPass(true);
 		ACity::Get(this)->Puff(GetActorLocation(), FLinearColor(.1f, .05f, .2f), 2);
 	}
-	if (SlowLeft > 0 && (SlowLeft -= FApp::GetDeltaTime()) <= 0)
+	DodgeAge += DeltaSeconds;
+	FinishRest -= DeltaSeconds;
+	if (SlowLeft > 0)
 	{
-		UGameplayStatics::SetGlobalTimeDilation(this, 1);
+		SlowLeft -= FApp::GetDeltaTime();
+		const float T = 1 - FMath::Max(0.f, SlowLeft) / SlowLength;
+		const float Now = SlowLeft <= 0 ? 1 : SlowLength <= .2f ? SlowScale : FMath::Lerp(SlowScale, 1.f, FMath::SmoothStep(.4f, 1.f, T));
+		UGameplayStatics::SetGlobalTimeDilation(this, Now);
+		CustomTimeDilation = bSlowNotMe ? FMath::Min(2.4f, 1 / Now) : 1;
+	}
+	if (IsFinishing())
+	{
+		TickFinish(DeltaSeconds);
 	}
 	if (OutTime > 0)
 	{
@@ -168,9 +195,17 @@ void APlayerCat::Tick(float DeltaSeconds)
 		}
 		return;
 	}
-	if (HurtTime > 6 && Health < MaxHealth)
+	if ((TreatTime -= DeltaSeconds) <= 0)
+	{
+		Treat = ETreat::None;
+	}
+	if ((HurtTime > 6 || Treat == ETreat::Matcha) && Health < MaxHealth)
 	{
 		Health = FMath::Min(MaxHealth, Health + 9 * DeltaSeconds);
+	}
+	if (Treat == ETreat::Coffee)
+	{
+		Stamina = MaxStamina;
 	}
 	TickUse();
 	if (Car)
@@ -241,7 +276,9 @@ void APlayerCat::Tick(float DeltaSeconds)
 	if (Input.bMeow && !IsActing() && !bClimbing)
 	{
 		Act("Meow");
-		NLSound::At(this, "Meow#", GetActorLocation(), 1, Kind().Voice);
+		static const TCHAR* Calm[] = { TEXT("Greet"), TEXT("Ask"), TEXT("Greet"), TEXT("Happy") };
+		const bool bCross = ATown::Get(this)->Paws() > 0 || HurtTime < 6;
+		NLSound::Voice(this, TEXT("You"), bCross ? TEXT("Annoyed") : Calm[FMath::RandHelper(UE_ARRAY_COUNT(Calm))], GetActorLocation(), 1);
 		ATown::Get(this)->Noise(GetActorLocation(), 900);
 	}
 	TickCamera(DeltaSeconds);
@@ -279,7 +316,9 @@ void APlayerCat::TickGround(float DeltaSeconds)
 	{
 		Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, 260, DeltaSeconds, 14);
 	}
-	if (Input.bAttack && !bAiming)
+	// A click during a blow counts for the next one, so a combo does not need perfect timing
+	AttackWait = Input.bAttack ? .26f : AttackWait - DeltaSeconds;
+	if (AttackWait > 0 && !bAiming)
 	{
 		Attack();
 	}
@@ -288,8 +327,12 @@ void APlayerCat::TickGround(float DeltaSeconds)
 		const FVector Dir = Wish.IsNearlyZero() ? -GetActorForwardVector() : Wish.GetSafeNormal();
 		LaunchCharacter(Dir * 950 + FVector(0, 0, 160), true, true);
 		Act("Dodge");
-		DodgeCooldown = 0.7f;
-		DodgeTime = .42f;
+		DodgeCooldown = Has(TEXT("Quick")) ? .45f : .7f;
+		DodgeTime = Has(TEXT("Quick")) ? .56f : .42f;
+		DodgeAge = AttackWait = 0;
+		StrikeTime = 0;
+		Squash(.22f);
+		if (UFx* Fx = UFx::Get(this)) { Fx->Ghosts(this, 2, .07f, Hue::Dim(Hue::Mint, 1), Hue::Dim(Hue::Mint, 1)); }
 		bDodged = false;
 		bBoxed = false;
 		BoxMesh->SetVisibility(false);
@@ -325,51 +368,101 @@ void APlayerCat::Attack()
 	{
 		// From behind, without a sound
 		SetActorRotation(FRotator(0, (Prey->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0));
+		AttackWait = 0;
 		Act("Slam", 1.5f);
 		++Takedowns;
 		Prey->Hurt(999, GetActorForwardVector() * 60, this, true);
 		NLSound::At(this, "Hit#", GetActorLocation(), .3f, .8f);
 		return;
 	}
+	const bool bAir = GetCharacterMovement()->IsFalling(), bCounter = CounterTime > 0;
+	const bool bRunning = GetVelocity().Size2D() > 620 && ComboTime <= 0;
+	if (IsActing() && !bAir && !bRunning && !(bCounter && Anim()->IsPlaying("Dodge")))
+	{
+		return; // It waits in AttackWait
+	}
+	AttackWait = 0;
 	NLSound::At(this, "Swipe#", GetActorLocation(), .6f);
-	Marked = Town->NearestFoe(GetActorLocation() + (Input.Move.IsNearlyZero() ? GetActorForwardVector() : WishDirection()) * 90, 260);
+	// The answer to a dodge finds its enemy from much further away
+	Marked = Town->NearestFoe(GetActorLocation() + (Input.Move.IsNearlyZero() || bCounter ? GetActorForwardVector() : WishDirection()) * (bCounter ? 0 : 90), bCounter ? 520 : 260);
 	if (Marked)
 	{
 		SetActorRotation(FRotator(0, (Marked->GetActorLocation() - GetActorLocation()).Rotation().Yaw, 0));
 	}
-	const bool bPounce = GetCharacterMovement()->IsFalling() || GetVelocity().Size2D() > 620;
-	if (bPounce)
+	UFx* Fx = UFx::Get(this);
+	if (Marked && !bAir && Combo == 2 && ComboTime > 0 && Marked->GetCharacterMovement()->IsFalling())
+	{
+		// Up after an enemy who is still in the air, to knock them down again
+		const FVector D = Marked->GetActorLocation() - GetActorLocation();
+		Combo = 3;
+		ComboTime = 0;
+		bAirPounced = true;
+		PounceAge = 0;
+		LaunchCharacter(D.GetSafeNormal2D() * FMath::Clamp((D.Size2D() - 120) * 4, 40., 700.) + FVector(0, 0, 540), true, true);
+		Act("SwipeR", 1.1f);
+		Squash(.25f);
+		StrikeTime = .13f;
+		if (Fx) { Fx->Slash(this, "fpaw_r", .22f, Hue::Gold, 1.3f); }
+		return;
+	}
+	if (bAir && bAirPounced)
+	{
+		// Still falling after a pounce: a swipe that does not hold the cat up
+		if (!IsActing())
+		{
+			Act("SwipeR", 1.15f);
+			Combo = 0;
+			StrikeTime = .11f;
+			if (Fx) { Fx->Slash(this, "fpaw_r", .2f, Hue::Mint); }
+		}
+		return;
+	}
+	if (bAir || bRunning)
 	{
 		if (!Anim()->IsPlaying("Pounce"))
 		{
+			bAirPounced = true;
+			PounceAge = 0;
 			LaunchCharacter(GetActorForwardVector() * Tune::PounceSpeed + FVector(0, 0, Tune::PounceLift), true, true);
 			Act("Pounce");
 			Combo = 2;
 			StrikeTime = .28f;
+			Squash(.18f);
 		}
 		return;
 	}
-	if (IsActing())
-	{
-		return;
-	}
-	Combo = ComboTime > 0 ? (Combo + 1) % 3 : 0;
-	ComboTime = 0.75f;
+	Combo = bCounter ? 2 : ComboTime > 0 ? (Combo + 1) % 3 : 0;
+	ComboTime = .85f;
 	static const FName Moves[] = { "SwipeR", "SwipeL", "Slam" };
 	Act(Moves[Combo], Combo == 2 ? 1.25f : 1.15f);
 	const float Gap = Marked ? FVector::Dist2D(Marked->GetActorLocation(), GetActorLocation()) : 0;
-	LaunchCharacter(GetActorForwardVector() * (Marked ? FMath::Clamp((Gap - 60) * 7.5f, 60.f, 1050.f) : Combo == 2 ? 420 : 260), true, false);
+	LaunchCharacter(GetActorForwardVector() * (Marked ? FMath::Clamp((Gap - 130) * 7.5f, 60.f, bCounter ? 2400.f : 1050.f) : Combo == 2 ? 420 : 260), true, false);
 	StrikeTime = Combo == 2 ? .22f : .11f;
+	Squash(bCounter ? .3f : .12f);
+	if (Fx)
+	{
+		const FLinearColor Ink = bCounter ? Hue::Pink : Combo == 2 ? Hue::Gold : Hue::Mint;
+		if (Combo != 1) { Fx->Slash(this, "fpaw_r", StrikeTime + .1f, Ink, Combo == 2 ? 1.35f : 1); }
+		if (Combo != 0) { Fx->Slash(this, "fpaw_l", StrikeTime + .1f, Ink, Combo == 2 ? 1.35f : 1); }
+		if (bCounter) { Fx->Ghosts(this, 3, .05f, Hue::Pink, Hue::Mint); }
+	}
+}
+
+bool APlayerCat::Has(const TCHAR* Upgrade) const
+{
+	const ANLGame* Game = ANLGame::Get(this);
+	return Game && Game->Save && Game->Has(Upgrade);
 }
 
 /** The moment a swipe connects. */
 void APlayerCat::Strike()
 {
 	const FVector Dir = GetActorForwardVector();
+	SmearPaw(Combo == 1 ? -1 : 1);
 	TArray<FOverlapResult> Found;
 	FCollisionObjectQueryParams Objects(FCollisionObjectQueryParams::AllDynamicObjects);
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(CatStrike), false, this);
-	GetWorld()->OverlapMultiByObjectType(Found, GetActorLocation() + Dir * 62, FQuat::Identity, Objects, FCollisionShape::MakeSphere(68), Q);
+	GetWorld()->OverlapMultiByObjectType(Found, GetActorLocation() + Dir * 82 + FVector(0, 0, Combo == 3 ? 40 : 0), FQuat::Identity, Objects, FCollisionShape::MakeSphere(Combo == 3 ? 105 : 78), Q);
 	TSet<AActor*> Done;
 	for (const FOverlapResult& R : Found)
 	{
@@ -386,14 +479,10 @@ void APlayerCat::Strike()
 		}
 		else if (AFolk* F = Cast<AFolk>(A); F && F->Side != ESide::Friend && !F->IsDown())
 		{
-			const float Blow = (Combo == 2 ? 20 : 11) * Kind().Claws;
-			F->Hurt(Blow, Dir * (Combo == 2 ? 560 : 210) + FVector(0, 0, Combo == 2 ? 260 : 90), this);
-			SlowTime(.06f, Combo == 2 ? .085f : .045f);
-			Shake(Combo == 2 ? .32f : .16f);
-			const FVector At = (A->GetActorLocation() + GetActorLocation()) / 2 + FVector(0, 0, 25);
-			for (int32 i = 0; i < 4; ++i)
+			Claw(F);
+			if (IsFinishing())
 			{
-				ACity::Get(this)->Puff(At, FLinearColor(1, .85f, .45f), .45f, FMath::VRand() * 260);
+				return;
 			}
 		}
 		else if (ACar* C = Cast<ACar>(A))
@@ -401,6 +490,258 @@ void APlayerCat::Strike()
 			C->Bash(5 * Kind().Claws);
 			NLSound::At(this, "Hit#", A->GetActorLocation(), .5f, .7f);
 		}
+	}
+}
+
+/** One blow on somebody. The first two are quick, the third sends them flying, and a fourth in the air sends them back down. */
+void APlayerCat::Claw(AFolk* F)
+{
+	ATown* Town = ATown::Get(this);
+	UFx* Fx = UFx::Get(this);
+	const FVector Dir = GetActorForwardVector(), At = (F->GetActorLocation() + GetActorLocation()) / 2 + Dir * 20 + FVector(0, 0, 25);
+	const bool bThird = Combo == 2, bDown = Combo == 3;
+	// Heavy blows are more often critical, and the one after a perfect dodge always is
+	const bool bCounter = CounterTime > 0 && F->IsFoe();
+	const bool bCritical = F->IsFoe() && (bCounter || FMath::FRand() < (bThird ? .22f : .07f));
+	CounterTime = bCounter ? 0 : CounterTime;
+	const float Blow = (bThird ? 20 : bDown ? 15 : 11) * Kind().Claws * (Has(TEXT("Claws")) ? 1.25f : 1) * (bCritical ? 1.8f : 1) * (Treat == ETreat::Tteokbokki ? 1.35f : 1);
+	if (F->IsFoe() && F->Health <= Blow && (F->bBoss || FinishRest <= 0))
+	{
+		bool bLast = true;
+		for (const AFolk* O : Town->Folk)
+		{
+			bLast &= !IsValid(O) || O == F || !O->IsFoe() || O->IsDown() || O->Mind != EMind::Fight || FVector::Dist(O->GetActorLocation(), GetActorLocation()) > 1800;
+		}
+		if (bLast)
+		{
+			BeginFinish(F);
+			return;
+		}
+	}
+	const float Lift = bThird ? (Has(TEXT("Heavy")) ? 780 : 620) : bDown ? -700 : bCritical ? 260 : 90;
+	F->Hurt(Blow, Dir * (bCounter ? 620 : bThird ? 230 : bDown ? 420 : 210) * (bCritical ? 1.35f : 1) + FVector(0, 0, Lift), this);
+	F->Squash(bDown ? -.3f : bThird ? .3f : -.18f);
+	Shake(bCritical ? .4f : bThird || bDown ? .3f : .14f);
+	if (bThird || bDown || bCritical)
+	{
+		// A click, a body and a thump, so that it sounds as heavy as it looks
+		NLSound::At(this, "Crack", At, .35f, FMath::FRandRange(1.1f, 1.35f));
+		NLSound::At(this, "Boom", At, bCritical ? .4f : .24f, FMath::FRandRange(1.5f, 1.8f));
+	}
+	if (Fx)
+	{
+		Fx->Star(At, bCritical ? 120 : bThird || bDown ? 95 : 58, bCounter ? Hue::Pink : bCritical ? Hue::Coral : Hue::Gold);
+		static const TCHAR* Quick[] = { TEXT("PAF!"), TEXT("TAP!"), TEXT("SWISH!") };
+		static const TCHAR* Ends[] = { TEXT("PAW PUNCH!"), TEXT("SOFT PAW, HARD HIT!"), TEXT("ONE-TWO-MEOW!") };
+		const FVector Over = At + FVector(0, 0, 55) + GetActorRightVector() * FMath::FRandRange(-45.f, 45.f);
+		if (bCounter) { Fx->Word(TEXT("PAYBACK!"), Over, 86, Hue::Pink, .9f, true); }
+		else if (bCritical) { Fx->Word(TEXT("KAPOW!"), Over, 84, Hue::Coral, .8f); }
+		else if (bDown) { Fx->Word(TEXT("DOWN, KITTY!"), Over, 66, Hue::Gold, .7f); }
+		else if (bThird) { Fx->Word(Ends[FMath::RandHelper(UE_ARRAY_COUNT(Ends))], Over, 68, Hue::Gold, .75f); }
+		else { Fx->Word(Quick[FMath::RandHelper(UE_ARRAY_COUNT(Quick))], Over, 36, Hue::Cream, .4f); }
+		if (bCritical) { Fx->Focus(F->GetActorLocation(), .45f, bCounter ? .8f : .6f); }
+	}
+	if (!(bCritical && ActionShot(F, .5f, .2f, bCounter ? 5 : 9)) && CineTime <= 0)
+	{
+		SlowTime(.05f, bCritical ? .13f : bThird || bDown ? .09f : .045f);
+	}
+	for (int32 i = 0; i < 4; ++i)
+	{
+		ACity::Get(this)->Puff(At, FLinearColor(1, .85f, .45f), .45f, FMath::VRand() * 260);
+	}
+}
+
+void APlayerCat::BeginFinish(AFolk* F)
+{
+	Victim = F;
+	FinishWay = (F->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+	FinishFrom = GetActorLocation();
+	FinishAge = FinishReal = FinishBeat = 0;
+	Kneads = 0;
+	bFinishHit = false;
+	FinishRest = 14;
+	StrikeTime = 0;
+	F->Daze(5);
+	FHitResult Wall;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(CatFinish), false, this);
+	Q.AddIgnoredActor(F);
+	const FVector From = F->GetActorLocation() + FVector(0, 0, 20);
+	const bool bWall = GetWorld()->SweepSingleByChannel(Wall, From, From + FinishWay * 560, FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(22), Q) && FMath::Abs(Wall.ImpactNormal.Z) < .3f && (Wall.ImpactNormal | FinishWay) < -.5f;
+	const bool bAir = GetCharacterMovement()->IsFalling() || F->GetCharacterMovement()->IsFalling();
+	Finish = bWall ? EFinish::Wall : bAir ? EFinish::Air : EFinish::Biscuits;
+	Finish = WantFinish ? EFinish(WantFinish) : Finish;
+	WantFinish = 0;
+	NLSound::Play(this, "Crack", .5f, 1.2f);
+	NLSound::Play(this, "Slow", .5f);
+	if (UFx* Fx = UFx::Get(this)) { Fx->Star((F->GetActorLocation() + GetActorLocation()) / 2 + FVector(0, 0, 25), 90, Hue::Gold); }
+	if (Finish == EFinish::Wall)
+	{
+		Act("Slam", 1.2f);
+		F->Act("Hurt", .5f, 2);
+		F->LaunchCharacter(FinishWay * 1700 + FVector(0, 0, 220), true, true);
+		F->Squash(.4f);
+		AimShot(42, 1.5f, 4, F);
+		CinePitch = -7;
+		CineZoom = 1.05f;
+	}
+	else if (Finish == EFinish::Air)
+	{
+		F->Act("Hurt", .5f, 2);
+		F->LaunchCharacter(FinishWay * 60 + FVector(0, 0, 820), true, true);
+		Act("Jump", 1.4f);
+		AimShot(34, 1.4f, 4, F);
+		CinePitch = 12;
+		CineZoom = .95f;
+	}
+	else
+	{
+		F->GetCharacterMovement()->StopMovementImmediately();
+		F->Act("Knockout", 1.5f, 9);
+		F->HopTime = 4; // So that nobody pushes the two of them apart
+		Act("Jump", 1.6f);
+		AimShot(44, 1.9f, 4, F);
+		CinePitch = -13;
+		CineZoom = .82f;
+		CineFov = 66;
+		CineAt = FinishWay * 70 - FVector(0, 0, 62); // Both of them, and the one underneath most of all
+	}
+	SlowTime(.05f, .1f);
+}
+
+/** Runs on the game's clock, so slow motion stretches it like everything else. */
+void APlayerCat::TickFinish(float DeltaSeconds)
+{
+	AFolk* F = Victim;
+	UFx* Fx = UFx::Get(this);
+	FinishAge += DeltaSeconds;
+	FinishReal += FApp::GetDeltaTime();
+	HurtSafe = .4f;
+	if (!IsValid(F) || F->IsDown() || Car || bFrozen || IsKnockedOut() || FinishReal > 5)
+	{
+		EndFinish(FVector::ZeroVector);
+		return;
+	}
+	auto Land = [&](const TCHAR* Line, FVector Where, float Slow)
+	{
+		bFinishHit = true;
+		FinishBeat = FinishAge;
+		NLSound::At(this, "Hit#", Where, 1, .75f);
+		NLSound::At(this, "Crack", Where, .8f, .8f);
+		NLSound::At(this, "Boom", Where, .7f, 1.1f);
+		Shake(.55f);
+		SlowTime(bActionOn ? .1f : .05f, bActionOn ? Slow : .14f);
+		if (Fx)
+		{
+			Fx->Impact();
+			Fx->Star(Where, 190, Hue::Gold);
+			Fx->Focus(Where, .7f, 1);
+			Fx->Word(Line, Where + FVector(0, 0, 95), 104, Hue::Coral, 1.25f, true);
+		}
+		for (int32 i = 0; i < 10; ++i) { ACity::Get(this)->Puff(Where, FLinearColor(.85f, .8f, .7f), .8f, FMath::VRand() * 420); }
+	};
+	const FVector P = GetActorLocation(), At = F->GetActorLocation();
+	if (Finish == EFinish::Wall)
+	{
+		CineAt = FMath::VInterpTo(CineAt, ((At - P) * .55f).GetClampedToMaxSize(300), FApp::GetDeltaTime(), 9); // The camera goes along with whoever is flying
+		if (!bFinishHit && FinishAge > .05f && (F->GetVelocity().Size2D() < 700 || FinishAge > .7f))
+		{
+			F->GetCharacterMovement()->StopMovementImmediately();
+			F->GetCharacterMovement()->SetMovementMode(MOVE_Flying); // Stuck there like a poster
+			F->SetActorRotation((-FinishWay).Rotation());
+			F->Squash(-.45f);
+			Land(TEXT("WALL SLAM!"), At + FinishWay * 25 + FVector(0, 0, 20), .7f);
+		}
+		if (bFinishHit && FinishAge > FinishBeat + .5f)
+		{
+			EndFinish(-FinishWay * 90);
+		}
+	}
+	else if (Finish == EFinish::Air)
+	{
+		if (Kneads == 0 && FinishAge > .10f)
+		{
+			Kneads = 1;
+			SetActorRotation(FinishWay.Rotation());
+			LaunchCharacter((At - P).GetSafeNormal2D() * FMath::Clamp(((At - P).Size2D() - 95) * 3, 0., 500.) + FVector(0, 0, 800), true, true);
+			Act("SwipeR", .8f, .5f);
+			Squash(.35f);
+			if (Fx) { Fx->Slash(this, "fpaw_r", .3f, Hue::Gold, 1.4f, true); }
+		}
+		if (!bFinishHit && FinishAge > .40f)
+		{
+			Act("SwipeL", 1.3f);
+			SmearPaw(-1);
+			if (Fx) { Fx->Slash(this, "fpaw_l", .13f, Hue::Coral, 1.6f, true); }
+			F->LaunchCharacter(FinishWay * 330 + FVector(0, 0, 420), true, true);
+			F->Squash(.4f);
+			Land(TEXT("UPPERCAT!"), (P + At) / 2 + FVector(0, 0, 20), .7f);
+		}
+		if (bFinishHit && FinishAge > FinishBeat + .45f)
+		{
+			EndFinish(FinishWay * 260 - FVector(0, 0, 500));
+		}
+	}
+	else
+	{
+		// Up on top, and then what every cat does on something soft
+		const float S = F->GetActorScale3D().Z, Up = FMath::Clamp(FinishAge / .32f, 0.f, 1.f);
+		const FVector Top = At + FVector(0, 0, 24 * S + 18);
+		if (!bFinishHit || FinishAge < FinishBeat + .3f)
+		{
+			GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+			GetCharacterMovement()->StopMovementImmediately();
+			const float Hop = bFinishHit ? 0 : FinishAge > 1.12f ? FMath::Sin(FMath::Clamp((FinishAge - 1.12f) / .28f, 0.f, 1.f) * PI) * 70 : FMath::Sin(Up * PI) * 90;
+			SetActorLocation(FMath::Lerp(FinishFrom, Top, FMath::SmoothStep(0.f, 1.f, Up)) + FVector(0, 0, Hop));
+		}
+		if (Kneads < 7 && FinishAge > .36f + Kneads * .105f)
+		{
+			Act(Kneads & 1 ? "SwipeL" : "SwipeR", 2.6f);
+			SmearPaw(Kneads & 1 ? -1 : 1);
+			F->Squash(-.3f);
+			Squash(-.1f);
+			NLSound::At(this, "Hit#", At, .45f, 1.3f + Kneads * .06f);
+			if (Fx)
+			{
+				const FVector Spot0 = At + FRotator(0, Kneads * 137.f, 0).Vector() * 45 + FVector(0, 0, 60);
+				Fx->Star(Spot0, 40, Hue::Pink);
+				if (Kneads % 2 == 0) { Fx->Word(TEXT("SQUISH"), Spot0 + FVector(0, 0, 30), 38, Hue::Pink, .45f); }
+			}
+			++Kneads;
+		}
+		if (Kneads == 7 && FinishAge > 1.12f)
+		{
+			++Kneads;
+			Act("Slam", 1.15f);
+		}
+		if (!bFinishHit && FinishAge > 1.39f)
+		{
+			F->Squash(-.5f);
+			Land(TEXT("DEADLY BISCUITS!"), At + FVector(0, 0, 15), .65f);
+		}
+		if (bFinishHit && FinishAge > FinishBeat + .32f)
+		{
+			EndFinish(FVector::ZeroVector);
+			LaunchCharacter(-FinishWay * 330 + FVector(0, 0, 420), true, true);
+			Act("Jump");
+		}
+	}
+}
+
+void APlayerCat::EndFinish(FVector Push)
+{
+	AFolk* F = Victim;
+	Finish = EFinish::None;
+	Victim = nullptr;
+	HurtSafe = .8f;
+	if (!Car && GetCharacterMovement()->MovementMode == MOVE_Flying)
+	{
+		GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	}
+	if (IsValid(F) && !F->IsDown())
+	{
+		F->HopTime = 0;
+		F->GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		F->Hurt(9999, Push, this, true);
 	}
 }
 
@@ -437,20 +778,22 @@ bool APlayerCat::TryVault()
 /** Swings around a cornice, awning or balcony that juts out above the cat. */
 bool APlayerCat::TryOverhang()
 {
+	// As wide as the cat, or a narrow ledge stops the climb without being found
 	FHitResult Lip, Top;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(CatOverhang), false, this);
 	const FVector P = GetActorLocation();
 	const FCollisionShape Body = FCollisionShape::MakeSphere(20);
-	if (!GetWorld()->SweepSingleByChannel(Lip, P, P + FVector(0, 0, 70), FQuat::Identity, ECC_WorldStatic, Body, Q))
+	if (!GetWorld()->SweepSingleByChannel(Lip, P, P + FVector(0, 0, 70), FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(GetCapsuleComponent()->GetScaledCapsuleRadius() - 1), Q))
 	{
 		return false;
 	}
 	// Look down onto the lip from above. A solid hit there means it is too thick to pass.
 	// First onto a roof beyond the wall, then onto an awning or balcony in front of it.
-	for (const float Out : { -25.f, 12.f })
+	// A second look further in, for a parapet whose edge lies right below the first one.
+	for (const float Out : { -25.f, -42.f, 12.f })
 	{
 		const FVector Over = P + WallNormal * Out;
-		if (GetWorld()->SweepSingleByChannel(Top, Over + FVector(0, 0, 230), Over + FVector(0, 0, 40), FQuat::Identity, ECC_WorldStatic, Body, Q)
+		if (GetWorld()->SweepSingleByChannel(Top, Over + FVector(0, 0, 280), Over + FVector(0, 0, 40), FQuat::Identity, ECC_WorldStatic, Body, Q)
 			&& !Top.bStartPenetrating && Top.ImpactNormal.Z > 0.7f)
 		{
 			BeginVault(FVector(Over.X, Over.Y, Top.ImpactPoint.Z), -WallNormal, Out < 0 ? 85 : 110);
@@ -524,9 +867,16 @@ void APlayerCat::TickClimb(float DeltaSeconds)
 	const FVector Right = FVector::CrossProduct(FVector::UpVector, -WallNormal);
 	const FVector Slide = (FVector::UpVector * Input.Move.Y + Right * Input.Move.X * 0.8f) * Tune::ClimbSpeed * Kind().Climb * (bRun ? 2.4f : 1);
 	// Stay a constant distance from the wall
-	const float Gap = Wall.Distance - 40;
+	float Gap = Wall.Distance - 40;
+	FHitResult Ahead;
+	if (Input.Move.Y > 0.1f && FindWall(Ahead, 62, 75) && !Ahead.bStartPenetrating && Ahead.Distance > 5 && Ahead.Distance < Wall.Distance - 3)
+	{
+		Gap = FMath::Max(Ahead.Distance - 40, -32.f); // The wall comes forward above, under a gable for instance: lean out and climb on past it
+	}
 	FHitResult Block;
-	SetActorLocation(GetActorLocation() + Slide * DeltaSeconds - WallNormal * Gap * FMath::Min(1.f, DeltaSeconds * 12), true, &Block);
+	SetActorLocation(GetActorLocation() + Slide * DeltaSeconds, true, &Block);
+	// A move of its own: a ledge that stops the cat from getting closer must not stop it from climbing on
+	SetActorLocation(GetActorLocation() - WallNormal * Gap * FMath::Min(1.f, DeltaSeconds * 12), true);
 	if (Block.bBlockingHit && Block.ImpactNormal.Z > 0.7f && Input.Move.Y < -0.1f)
 	{
 		StopClimb(FVector::ZeroVector);
@@ -583,16 +933,65 @@ void APlayerCat::TickCamera(float DeltaSeconds)
 	}
 	const float Wobble = bShakeOn ? Trauma * Trauma : 0;
 	const float T = GetWorld()->GetRealTimeSeconds() * 26;
-	Arm->SetWorldRotation(FRotator(CameraPitch + Wobble * 3.2f * FMath::PerlinNoise1D(T), CameraYaw + Wobble * 3.2f * FMath::PerlinNoise1D(T + 90), Wobble * 2.5f * FMath::PerlinNoise1D(T + 40)));
-	// Squeezed against a wall, the camera ends up inside the cat, so do not draw the cat
-	GetMesh()->SetOwnerNoSee(!Car && FVector::Dist(Camera->GetComponentLocation(), GetActorLocation()) < 85);
+	// Action shots ease in and out in real time, because sudden turns make people queasy
+	CineTime -= Real;
+	CineRest -= Real;
+	CineBlend = FMath::FInterpTo(CineBlend, CineTime > 0 ? 1.f : 0.f, Real, CineTime > 0 ? 9 : 5);
+	const float Cine = FMath::SmoothStep(0.f, 1.f, CineBlend);
+	Arm->TargetOffset = CineAt * Cine;
+	if (const UFx* Fx = UFx::Get(this))
+	{
+		// The stark picture on the last blow: no colour and hard shadows, for five frames
+		FPostProcessSettings& Look = Camera->PostProcessSettings;
+		Look.bOverride_ColorSaturation = Look.bOverride_ColorContrast = Fx->Stark() > 0;
+		Look.ColorSaturation = FVector4(1, 1, 1, 0);
+		Look.ColorContrast = FVector4(1, 1, 1, 2.6f);
+	}
+	Arm->SetWorldRotation(FRotator(FMath::Lerp(CameraPitch, CinePitch, Cine) + Wobble * 3.2f * FMath::PerlinNoise1D(T), CameraYaw + CineTurn * Cine + Wobble * 3.2f * FMath::PerlinNoise1D(T + 90), Wobble * 2.5f * FMath::PerlinNoise1D(T + 40)));
+	ClearView(Real);
 	const float Speed = GetVelocity().Size();
 	const float Reach = Car ? Car->Length * 1.55f + 90 : bAiming ? 185 : IsSneaking() ? 300 : bClimbing ? 440 : 380;
-	Arm->TargetArmLength = FMath::FInterpTo(Arm->TargetArmLength, Reach, DeltaSeconds, bAiming ? 10 : 4);
+	ArmLength = FMath::FInterpTo(ArmLength, Reach, DeltaSeconds, bAiming ? 10 : 4);
+	Arm->TargetArmLength = ArmLength * FMath::Lerp(1.f, CineZoom, Cine);
 	Arm->SocketOffset = FMath::VInterpTo(Arm->SocketOffset, bAiming ? FVector(0, 62, 26) : Car ? FVector(0, 0, 90) : FVector::ZeroVector, DeltaSeconds, 9);
 	Arm->CameraLagSpeed = Car ? 22 : 14;
-	const float Fov = Car ? FMath::GetMappedRangeValueClamped(FVector2D(300, 2300), FVector2D(78, 96), Speed) : bAiming ? 66 : Speed > 620 ? 88 : 78;
+	const float Fov = CineTime > 0 && CineFov > 0 ? CineFov : Car ? FMath::GetMappedRangeValueClamped(FVector2D(300, 2300), FVector2D(78, 96), Speed) : bAiming ? 66 : Speed > 620 ? 88 : 78;
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaSeconds, bAiming ? 10 : 5));
+}
+
+/** Whoever is between the camera and the player turns to dots, and so does the player when a wall squeezes the camera close. */
+void APlayerCat::ClearView(float Dt)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetController());
+	const bool bMine = PC && PC->GetViewTarget() == this;
+	const FVector Eye = Camera->GetComponentLocation(), Me = Spot() + FVector(0, 0, 20);
+	FBall Q[3];
+	for (AFolk* F : ATown::Get(this)->Folk)
+	{
+		if (!IsValid(F) || (F->GetFade() == 1 && (!bMine || F->IsHidden() || FVector::DistSquared(F->GetActorLocation(), Eye) > FMath::Square(900))))
+		{
+			continue;
+		}
+		float Want = 1;
+		F->Balls(Q);
+		for (const FBall& B : Q)
+		{
+			const FVector On = FMath::ClosestPointOnSegment(B.At, Eye, Me);
+			if (bMine && !F->Ride && FVector::Dist(On, Me) > 70)
+			{
+				Want = FMath::Min(Want, FMath::GetMappedRangeValueClamped(FVector2D(2, 24), FVector2D(.16f, 1), FVector::Dist(On, B.At) - B.R));
+			}
+			Want = bMine ? FMath::Min(Want, FMath::GetMappedRangeValueClamped(FVector2D(35, 125), FVector2D(0, 1), FVector::Dist(Eye, B.At) - B.R)) : Want;
+		}
+		F->SetFade(FMath::FInterpConstantTo(F->GetFade(), Want, Dt, 6));
+	}
+	float Near = 1e4f;
+	Balls(Q);
+	for (const FBall& B : Q) { Near = FMath::Min(Near, float(FVector::Dist(Eye, B.At)) - B.R); }
+	const float Want = Car || !bMine ? 1 : FMath::GetMappedRangeValueClamped(FVector2D(12, 55), FVector2D(0, 1), Near);
+	SetFade(FMath::FInterpConstantTo(GetFade(), Want, Dt, 7));
+	GetMesh()->SetOwnerNoSee(GetFade() < .04f);
+	for (UStaticMeshComponent* C : Clothes) { C->SetOwnerNoSee(GetFade() < .6f); }
 }
 
 // ------------------------------------------------------------- health, cars and gadgets
@@ -620,37 +1019,114 @@ void APlayerCat::SetCat(int32 Index)
 	MaxHealth = 100 * Kind().Health;
 	Health = MaxHealth * Part;
 	AbilityTime = 0;
+	Dress(TArray<FString>(Worn));
 }
 
-void APlayerCat::SlowTime(float Scale, float Seconds)
+void APlayerCat::Dress(const TArray<FString>& Names)
+{
+	// The clothes fit Biscuit. The others have bigger or smaller heads and very different necks
+	static const float Heads[] = { 1, 1.12f, 1, 1.13f, .93f, .91f }, Necks[] = { 1, 2.02f, .97f, 2.12f, .90f, .78f };
+	Worn = Names;
+	Worn.SetNum(Clothes.Num());
+	const USkeletalMesh* Body = GetMesh()->GetSkeletalMeshAsset();
+	for (int32 i = 0; Body && i < Clothes.Num(); ++i)
+	{
+		UStaticMeshComponent* C = Clothes[i];
+		C->SetStaticMesh(Worn[i].IsEmpty() ? nullptr : ACity::Kit(Worn[i]));
+		const FName Bone = i < 2 ? "head" : "neck";
+		const float H = Heads[CatIndex], N = Necks[CatIndex];
+		const FTransform Fit = i < 2 ? FTransform(FRotator::ZeroRotator, FVector(50, 0, 80), FVector(H))
+			: FTransform(FRotator(45, 0, 0), FVector(33.5f, 0, 67.5f), FVector(FMath::Sqrt(N), N, N));
+		C->AttachToComponent(GetMesh(), FAttachmentTransformRules::KeepRelativeTransform, Bone);
+		C->SetRelativeTransform(Fit.GetRelativeTransform(Rest(Bone))); // The clothes were drawn for the pose at rest
+	}
+}
+
+void APlayerCat::SlowTime(float Scale, float Seconds, bool bNotMe)
 {
 	UGameplayStatics::SetGlobalTimeDilation(this, Scale);
-	SlowLeft = Seconds;
+	SlowScale = Scale;
+	SlowLeft = SlowLength = Seconds;
+	bSlowNotMe = bNotMe;
+	CustomTimeDilation = bNotMe ? FMath::Min(2.4f, 1 / Scale) : 1;
+}
+
+bool APlayerCat::ActionShot(const AActor* At, float Seconds, float Slow, float Rest)
+{
+	if (!bActionOn || CineRest > 0 || bFrozen || IsKnockedOut())
+	{
+		return false;
+	}
+	AimShot(Car ? 38 : 52, Seconds, Rest, At);
+	SlowTime(Slow, Seconds);
+	NLSound::Play(this, "Slow", .5f);
+	return true;
+}
+
+/** Swings the camera to whichever side has more room, and never far enough to lose track of which way is forward. */
+void APlayerCat::AimShot(float Turn, float Seconds, float Rest, const AActor* At)
+{
+	if (!bActionOn)
+	{
+		return;
+	}
+	const FVector P = Spot() + FVector(0, 0, 40);
+	float Room[2];
+	for (int32 i = 0; i < 2; ++i)
+	{
+		FHitResult Hit;
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(CatAction), false, this);
+		Q.AddIgnoredActor(Car);
+		const FVector To = P - FRotator(-8, CameraYaw + (i ? -Turn : Turn), 0).Vector() * 500;
+		Room[i] = GetWorld()->LineTraceSingleByChannel(Hit, P, To, ECC_WorldStatic, Q) ? Hit.Distance : 500;
+	}
+	CineTurn = Room[0] >= Room[1] ? Turn : -Turn;
+	CineTime = Seconds;
+	CineRest = Rest;
+	CineAt = At ? (At->GetActorLocation() - Spot()) * .35f : FVector::ZeroVector;
+	CineAt = CineAt.GetClampedToMaxSize(120);
+	CinePitch = FMath::Clamp(CameraPitch, -14.f, -5.f);
+	CineZoom = Car ? .85f : .72f;
+	CineFov = 0;
 }
 
 void APlayerCat::Hurt(float Amount, FVector Push, AActor* By)
 {
-	if (bFrozen || IsKnockedOut() || HurtSafe > 0)
+	if (bFrozen || IsKnockedOut())
 	{
 		return;
 	}
 	if (DodgeTime > 0 && By)
 	{
-		if (!bDodged)
+		// Any dodge avoids the blow. One in the last third of a second slows everybody else down and readies a counter
+		if (!bDodged && DodgeAge < (Has(TEXT("Quick")) ? .51f : .34f))
 		{
 			bDodged = true;
-			SlowTime(.3f, .5f);
+			CounterTime = 2.5f;
+			ActionShot(By, .5f, .2f, 6);
+			SlowTime(.2f, 1.1f, true);
 			Stamina = FMath::Min(MaxStamina, Stamina + 25);
 			NLSound::Play(this, "Slow", .7f);
-			ANLGame::Get(this)->Pop(TEXT("Perfect dodge"));
+			if (UFx* Fx = UFx::Get(this))
+			{
+				Fx->Ghosts(this, 4, .06f, Hue::Mint, Hue::Pink);
+				Fx->Focus(GetActorLocation(), .5f, .55f);
+				Fx->Word(TEXT("MISSED ME!"), GetActorLocation() + FVector(0, 0, 85), 78, Hue::Teal, .95f, true);
+			}
 		}
 		return;
 	}
-	Health -= Amount * (Car ? .5f : 1);
+	if (HurtSafe > 0)
+	{
+		return;
+	}
+	Health -= Amount * (Car ? .5f : 1) * (ANLGame::Get(this)->Prefs->bGentle ? .4f : 1) * (Has(TEXT("Collar")) ? .75f : 1);
 	HurtTime = 0;
-	HurtSafe = .35f;
+	HurtSafe = .6f;
+	Squash(-.25f);
 	Shake(.4f);
 	NLSound::Play(this, "Hit#", .8f, .85f);
+	if (Amount > 7) { NLSound::Voice(this, TEXT("You"), TEXT("Hurt"), GetActorLocation(), .7f); }
 	if (!Car)
 	{
 		if (bClimbing)
@@ -685,11 +1161,13 @@ void APlayerCat::Revive()
 	Stamina = MaxStamina;
 	HurtSafe = 1.5f;
 	UGameplayStatics::SetGlobalTimeDilation(this, 1);
+	CustomTimeDilation = 1;
 	SlowLeft = 0;
 }
 
 void APlayerCat::Place(FVector At, float Yaw)
 {
+	if (IsFinishing()) { EndFinish(FVector::ZeroVector); }
 	LeaveCar();
 	bClimbing = false;
 	VaultTime = 0;
@@ -703,6 +1181,10 @@ void APlayerCat::Place(FVector At, float Yaw)
 void APlayerCat::Knocked(AFolk* Who)
 {
 	++Defeated;
+	if (Has(TEXT("Snack")) && Who->IsFoe() && !IsKnockedOut())
+	{
+		Health = FMath::Min(MaxHealth, Health + 12);
+	}
 	if (Who->Bounty > 0)
 	{
 		ANLGame::Get(this)->Earn(Who->Bounty + FMath::RandHelper(8));
@@ -757,14 +1239,8 @@ void APlayerCat::EnterCar(ACar* InCar, bool bCrime)
 	Car = InCar;
 	Car->Driver = this;
 	Car->Grip = Kind().Drive;
-	GetCharacterMovement()->StopMovementImmediately();
-	GetCharacterMovement()->DisableMovement();
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	AttachToActor(Car, FAttachmentTransformRules::KeepWorldTransform);
-	const float Lift = -(Car->Height - 24) / 2 - 24;
-	SetActorRelativeLocation(FVector(Car->Seat.X, Car->Seat.Y, Lift + Car->Seat.Z + 45));
-	SetActorRelativeRotation(FRotator::ZeroRotator);
-	GetMesh()->SetVisibility(Car->bOpenTop);
+	TakeSeat(Car, 1, true); // Out of sight in a closed car, but the camera hangs on it
+	GetMesh()->SetVisibility(Car->bOpenTop, true);
 	ActTime = 0;
 	NLSound::At(this, "Click", GetActorLocation(), 1, .6f);
 	if (bStolen)
@@ -786,10 +1262,9 @@ void APlayerCat::LeaveCar()
 	Car->bHandbrake = false;
 	const float Yaw = Car->GetActorRotation().Yaw;
 	Car = nullptr;
-	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	LeaveSeat();
 	SetActorLocationAndRotation(Door, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
-	GetMesh()->SetVisibility(true);
+	GetMesh()->SetVisibility(true, true);
 	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
 	GetCharacterMovement()->Velocity = Carry;
 }
@@ -798,8 +1273,9 @@ void APlayerCat::TickCar(float DeltaSeconds)
 {
 	if (Car->IsWreck())
 	{
-		ANLGame::Get(this)->Pop(TEXT("Wrecked"));
+		ACar* Old = Car;
 		LeaveCar();
+		ATown::Get(this)->Breakdown(Old);
 		return;
 	}
 	Car->Pedals = FVector2D(Input.Move.X, FMath::Abs(Input.Gas) > .05f ? Input.Gas : 0);
@@ -894,6 +1370,10 @@ void APlayerCat::TickUse()
 			}
 			return;
 		}
+	}
+	if (Game->Story->OfferPet(Prompt) && Input.bUse)
+	{
+		Game->Story->Pet();
 	}
 }
 
@@ -1043,7 +1523,7 @@ void APlayerCat::TickGadget(float DeltaSeconds)
 			return;
 		}
 		--Ammo[Gadget];
-		GadgetWait = GadgetKinds[Gadget].Wait;
+		GadgetWait = GadgetKinds[Gadget].Wait * (Gadget == 0 && Has(TEXT("Band")) ? .6f : 1);
 		const FVector From = GetActorLocation() + FVector(0, 0, 38) + GetActorForwardVector() * 34;
 		const float Speed = Gadget == 0 ? 3600 : Gadget == 1 ? 2100 : 1350;
 		const float Time = FVector::Dist(At, From) / Speed;

@@ -50,7 +50,7 @@ for s, y in (("l", 1), ("r", -1)):
 BASE = dict(body=1.0, belly=1.0, leg=1.0, paw=1.0, head=1.0, cheek=1.0, muzzle=0.0, muzzle_w=1.0,
             ear="point", ear_s=1.0, tail=1.0, tail_tip=1.0, ruff=0.0, eye=1.0, brow=0.0, fur=1.0,
             pat="solid", a=(.94, .53, .20), b=(1, .93, .84), c=(.70, .32, .09),
-            eye_c=(.50, .80, .22), nose=(.85, .42, .42), collar=(.10, .70, .66), whisker=True)
+            eye_c=(.50, .80, .22), nose=(.85, .42, .42), collar=(.10, .70, .66), whisker=True, lid=1.0, shells=12, whisk=1.0, fluff=0.0)
 
 def kind(**k):
     """Everybody gets a slightly big head and big eyes, which is most of what makes them appealing."""
@@ -80,8 +80,34 @@ ANIMALS = {
                       pat="saddle", eye_c=(.35, .18, .06), nose=(.04, .04, .045), collar=(.06, .14, .42), whisker=False),
     "Raccoon": kind(body=1.18, belly=1.22, cheek=1.25, muzzle=.045, ear="round", ear_s=.72, tail=2.0, tail_tip=1.3, eye=.86, fur=1.35, a=(.42, .41, .40), b=(.88, .86, .82),
                     c=(.065, .06, .07), pat="mask", eye_c=(.30, .16, .06), nose=(.04, .04, .045), collar=(.90, .42, .10)),
+    "Munji": kind(body=1.10, belly=1.18, leg=1.10, paw=1.12, head=1.02, cheek=1.22, ear_s=.98, tail=2.3, tail_tip=1.7, ruff=1.0, fur=2.0, shells=20, whisk=1.75, fluff=1.0,
+                  a=(.50, .50, .53), b=(.98, .97, .95), c=(.34, .35, .38), pat="munji", eye_c=(.70, .70, .22), nose=(.20, .17, .19), collar=(.98, .52, .60)),
+    "Leo": kind(body=1.14, belly=1.16, leg=1.12, paw=1.12, head=1.0, cheek=1.12, ear_s=1.22, tail=1.05, tail_tip=.95, fur=.85, lid=.36, whisk=1.3,
+                a=(.50, .405, .29), b=(.74, .61, .43), c=(.10, .08, .065), pat="bengal", eye_c=(.62, .70, .42), nose=(.52, .27, .21), collar=(.16, .42, .78)),
+    "Matcha": kind(body=.96, belly=.94, leg=1.02, paw=.98, head=1.0, cheek=1.06, ear_s=1.12, tail=1.35, tail_tip=1.2, ruff=.3, fur=1.15, lid=.62, whisk=1.2,
+                   a=(.95, .925, .87), b=(1, .99, .97), c=(.80, .72, .60), pat="points", eye_c=(.42, .72, .30), nose=(.88, .52, .52), collar=(.42, .62, .24)),
+    "Latte": kind(body=1.30, belly=1.42, leg=1.18, paw=1.22, head=1.06, cheek=1.36, ear="round", ear_s=.80, tail=1.0, tail_tip=1.25, ruff=.35, fur=1.35, whisk=1.1,
+                  a=(.52, .315, .17), b=(.95, .83, .66), c=(.34, .19, .10), pat="smoke", eye_c=(.42, .22, .07), nose=(.22, .11, .08), collar=(1, .68, .12)),
     "Mouse": kind(body=.98, belly=1.15, leg=.72, paw=.85, head=.98, muzzle=.05, muzzle_w=.7, ear="round", ear_s=1.7, tail=.36, tail_tip=.3, eye=.95, fur=.6,
                   a=(.62, .58, .55), b=(.93, .90, .87), c=(.45, .41, .39), pat="smoke", eye_c=(.05, .045, .05), nose=(.92, .55, .58), collar=(.15, .85, .80)),
+}
+
+# The neighbours. The owner chose these looks from a picture
+ANIMALS |= {
+    "Tofu": kind(body=1.02, belly=1.10, leg=1.05, head=1.04, cheek=1.02, ear_s=.86, tail=1.2, fur=1.1, lid=.70,
+                 a=(.97, .955, .92), b=(1, .99, .97), c=(.62, .60, .60), pat="cap", eye_c=(.36, .62, .92), nose=(.93, .62, .62), collar=(.22, .56, .38)),
+    "Hotteok": kind(body=1.22, belly=1.34, leg=1.16, paw=1.12, head=1.06, cheek=1.08, ear_s=.80, tail=1.15, tail_tip=1.2, fur=.95,
+                    a=(.86, .56, .25), b=(1, .90, .72), c=(.47, .22, .07), pat="disc", eye_c=(.72, .52, .14), nose=(.62, .30, .24), collar=(.80, .20, .14)),
+    "Mochi": kind(body=1.12, belly=1.32, leg=1.0, paw=1.08, head=1.10, cheek=1.10, ear_s=.72, tail=1.3, tail_tip=1.5, ruff=.4, fur=1.4, whisk=1.1,
+                  a=(.97, .94, .92), b=(1, .98, .96), c=(.88, .50, .22), d=(.24, .20, .21), pat="calico", eye_c=(.62, .74, .30), nose=(.96, .58, .62), collar=(.98, .60, .72)),
+    "Tuna": kind(body=.96, belly=.92, leg=.94, head=.98, cheek=.98, ear_s=1.18, tail=.95, tail_tip=.8, fur=.75, lid=.80,
+                 a=(.36, .44, .56), b=(.90, .92, .95), c=(.13, .17, .26), pat="fish", eye_c=(.95, .74, .20), nose=(.26, .26, .32), collar=(.95, .52, .14)),
+    "Sundae": kind(body=1.26, belly=1.24, leg=1.26, paw=1.22, head=1.08, cheek=1.04, ear_s=.96, tail=1.7, tail_tip=1.3, ruff=.7, brow=.3, fur=1.45,
+                   a=(.115, .080, .075), b=(.90, .82, .72), c=(.52, .25, .10), d=(.80, .58, .34), pat="tortie", eye_c=(.90, .60, .14), nose=(.18, .11, .11), collar=(.94, .86, .72)),
+    "Barley": kind(body=1.18, belly=1.16, leg=1.2, paw=1.18, head=1.04, cheek=1.15, muzzle=.085, ear="flop", ear_s=1.28, tail=1.7, tail_tip=1.4, ruff=.7, eye=.84, fur=1.7, whisker=False,
+                   a=(.84, .62, .33), b=(.98, .90, .74), c=(.66, .42, .18), pat="smoke", eye_c=(.30, .16, .06), nose=(.10, .07, .07), collar=(.20, .46, .70)),
+    "Potato": kind(body=1.10, belly=1.42, leg=.80, paw=.90, head=1.02, cheek=1.20, muzzle=.045, muzzle_w=.75, ear="round", ear_s=1.35, tail=.36, tail_tip=.3, eye=.92, fur=.7,
+                   a=(.76, .60, .38), b=(.95, .87, .70), c=(.50, .36, .20), pat="spud", eye_c=(.05, .045, .05), nose=(.72, .44, .40), collar=(.40, .60, .22)),
 }
 
 
@@ -249,9 +275,75 @@ def coat(P, k):
         col = mix(col, B, legs * step(.16, .11, z))
         col = mix(col, B, head * step(.035, .012, ay) * step(c[0] + .05, c[0] + .10, x))
         bib = np.maximum(bib, step(.18, .26, x) * step(.70, .60, z) * step(.13, .08, ay) * (1 - head))
+    elif pat == "munji":
+        col = mix(col, C, step(.58, .74, z + n * .03) * .55 * (1 - head) + tail * .35 + head * step(c[2] + .03, c[2] + .12, z) * .45)
+        # A white shirt front, white socks and a white muzzle that slipped to one side
+        shirt = step(.10, .22, x) * step(.70, .62, z + ay * .25 + n * .015) * step(.17, .11, ay) * (1 - legs) * (1 - head)
+        col = mix(col, B, np.maximum.reduce([shirt, belly, legs * step(.13, .09, z + n * .01)]))
+        side = y / h + n * .006
+        front = head * step(c[0] + .07 * h, c[0] + .11 * h, x)
+        col = mix(col, B, front * step(-.030, -.012, side) * step(.082, .066, side) * step(c[2] - .002 * h, c[2] - .022 * h, z - y * .35))
+        col = mix(col, B, front * step(.012, .030, -side) * step(c[2] - .052 * h, c[2] - .066 * h, z))
+        col = mix(col, C, front * step(.022, .012, np.hypot(side + .012, (z - c[2]) / h + .083)))
+        col = mix(col, B, head * step(.012, .004, np.abs(side - .004)) * step(c[2] + .045 * h, c[2] + .06 * h, z) * step(c[2] + .115 * h, c[2] + .09 * h, z) * .45)
+        col = mix(col, B, head * step(c[2] - .085 * h, c[2] - .12 * h, z) * step(.12 * h, .07 * h, ay))
+    elif pat == "bengal":
+        body = (1 - head) * (1 - tail) * (1 - legs)
+        # Upright stripes that break into spots lower down, over a warm belly
+        col = mix(col, B, step(.56, .46, z + n * .02) * body * .8)
+        w = np.sin(x * 84 + n * 2.2 + ay * 10)
+        broken = np.sin(z * 58 + np.floor(x * 84 / 6.283) * 2.1 + n)
+        col = mix(col, C, step(.0, .6, w) * np.maximum(step(.50, .60, z), step(-.25, .15, broken)) * body * .92)
+        col = mix(col, C, step(.035, .015, ay) * step(.60, .64, z) * body * .8)
+        col = mix(col, C, step(.15, .5, np.sin(z * 92 + n)) * legs * step(.06, .09, z) * .88)
+        col = mix(col, C, np.maximum(step(.0, .35, np.sin((x - z) * 36)), step(.84, .90, z)) * tail * .95)
+        # The M on his forehead, stripes on the cheeks, pale round the eyes and a white chin
+        up, q = (z - c[2]) / h, ay / h
+        brow = step(.050, .062, up) * head
+        col = mix(col, C, brow * np.maximum.reduce([step(.010, .005, np.abs(q - .058 + (up - .06) * .15)), step(.009, .004, np.abs(q - .020 - (up - .062) * .35)),
+                                                    step(.008, .003, np.abs(q - .088))]) * .95)
+        for e, rad, _ in eye_spots(k):
+            col = mix(col, B, head * step(rad * 2.1, rad * 1.0, np.linalg.norm(P - e, axis=1)) * .55)
+        col = mix(col, C, head * step(.35, .7, np.sin(up * 95 - q * 30)) * step(.098, .118, q) * step(.05, .03, up) * .85)
+        col = mix(col, np.array([[.62, .38, .22]]), head * step(.020, .010, q) * step(.045, .02, up) * step(c[0] + .09 * h, c[0] + .13 * h, x) * .7)
+        col = mix(col, np.array([[.94, .90, .84]]), muzzle * step(-.030, -.050, up))
+    elif pat == "cap":  # White as a block of tofu, with a grey cap that slipped over one ear, and a grey tail tip
+        cap = head * step(c[2] + .070 * h, c[2] + .095 * h, z + y * .55 + n * .006)
+        col = mix(col, C, np.maximum(cap, tail * step(.86, .92, z + n * .02)))
+    elif pat == "disc":  # Golden dough, with brown sugar in the middle
+        r = np.hypot((x + .06) / .25, ay / .17) + n * .10
+        col = mix(col, C, step(1.0, .86, r) * step(.52, .60, z) * (1 - head) * (1 - tail) * .92)
+        col = mix(col, C, np.maximum(tail * step(.80, .90, z + n * .02), legs * step(.13, .08, z)) * .85)
+        col = mix(col, C, head * step(.040, .026, np.hypot(y / h * .9, (z - c[2]) / h - .105) + n * .004) * .85)
+    elif pat in ("calico", "tortie"):
+        D = np.array(k["d"], float)[None]
+        big, small = noise(P, 7, 2) + noise(P, 15, 6) * .35, noise(P, 8, 11) + noise(P, 19, 3) * .35
+        if pat == "calico":
+            top = np.maximum(step(.44, .56, z), head)
+            half = head * step(c[2] + .040 * h, c[2] + .062 * h, z + n * .008)
+            col = mix(col, C, np.maximum(step(.18, .28, big) * (1 - head), half * step(.002, .014, y + n * .004)) * top)
+            col = mix(col, D, np.maximum(step(.26, .36, small) * (1 - head), half * step(-.002, -.014, y + n * .004)) * top)
+            col = mix(col, C, tail * step(.15, .4, np.sin((x - z) * 20)))
+        else:
+            col = mix(col, C, step(.05, .30, big) * .9)
+            col = mix(col, D, step(.32, .46, small) * .85)
+            col = mix(col, C, head * step(-.002, .010, y + n * .006) * step(c[2] - .02 * h, c[2] + .01 * h, z) * .8)
+            col = mix(col, D, head * step(.014, .006, ay) * step(c[2] + .035 * h, c[2] + .05 * h, z) * .9)
+    elif pat == "fish":  # Dark along the back, silver below, and a thin bright line between, like the real thing
+        edge = z + n * .012 + np.sin(x * 9) * .012
+        side = (1 - head) * (1 - tail) * (1 - legs)
+        col = mix(col, C, step(.55, .62, edge) * side)
+        col = mix(col, B, step(.50, .44, edge) * side * .95)
+        col = mix(col, B, step(.012, .004, np.abs(edge - .53)) * side * .7)
+        w = np.sin(x * 60 + z * 24 + n)
+        col = mix(col, A, step(.45, .8, w) * step(.58, .66, edge) * side * .8)
+        col = mix(col, C, np.maximum(head * step(c[2] + .045 * h, c[2] + .085 * h, z + n * .006), tail * step(.62, .80, z)))
+        col = mix(col, B, legs * step(.12, .08, z))
+    elif pat == "spud":  # Speckles, and a darker crown
+        col = mix(col, C, step(.42, .52, noise(P, 34, 5)) * (1 - belly) * .75 + head * step(c[2] + .08 * h, c[2] + .14 * h, z) * .35)
     elif pat == "smoke":
         col = mix(col, C, step(.60, .74, z + n * .03) * .35 + tail * .3)
-    if pat not in ("solid", "points"):
+    if pat not in ("solid", "points", "munji", "bengal"):
         col = mix(col, B, np.maximum.reduce([belly * .9, bib * .95, muzzle if pat != "saddle" or k["ear"] == "flop" else muzzle * 0]))
     if pat == "tabby":
         col = mix(col, B, legs * step(.10, .06, z))
@@ -291,6 +383,9 @@ def pelt(P, N, k):
     ears = head * step(c[2] + .125 * h, c[2] + .16 * h, z) if k["ear"] != "flop" else 0 * x
     long = long * (1 - ears) + .005 * ears
     long *= 1 - legs * step(.09, .04, z) * .45
+    if k["fluff"]:
+        long += k["fluff"] * (.016 * cheek * head * (1 - front) + .014 * step(.12, .26, x) * step(.72, .60, z) * (1 - legs) * (1 - head)
+                              + .010 * step(-.15, -.30, x) * step(.55, .42, z) * (1 - tail) * step(.16, .26, z) + .006 * ears)
     long *= (1 + n * .22) * k["fur"]
     # Nothing grows over the eyes, the nose, inside the ears or under the collar
     for e, r, _ in eye_spots(k):
@@ -470,7 +565,8 @@ def details(k, fine):
                 c = c + (np.array((.008, .008, .01)) - c) * soft(1.25, .85, pup)
                 c = c + (1 - c) * soft(.20, .13, math.hypot(p[1] - .28 * y - .20, p[2] - .36))
                 c = c + (.8 - c) * soft(.12, .06, math.hypot(p[1] - .28 * y + .22, p[2] + .34))
-            return c
+            # A heavy eyelid for the unimpressed
+            return c + (np.array(k["a"]) * .55 - c) * soft(k["lid"], k["lid"] + .05, p[2])
         uv_ball((ex, ey, ez), (r * .85, r, r * 1.08), paint, parts, "Eye", "head", int(72 * fine), int(56 * fine), (1, .28 * y, .05))
     nx = surface_x(k, 0, c[2] - .012 * h)
     big = 1.5 if k["muzzle"] > .03 and not k["whisker"] else 1
@@ -484,13 +580,14 @@ def details(k, fine):
             line.append((surface_x(k, yy, zz) + .0012, yy, zz))
         tube(line, .0026, (.10, .055, .05), parts, "Fur", "head", 5)
     if k["whisker"]:
-        tone = (.92, .92, .92) if k["a"][0] < .5 or k["pat"] == "tabby" else (.35, .33, .32)
+        tone = (.92, .92, .92) if k["a"][0] < .5 or k["pat"] in ("tabby", "bengal", "munji") else (.35, .33, .32)
         for y in (1, -1):
             for i in range(3):
                 z = c[2] - (.034 + .016 * i) * h
                 x = c[0] + snout + .012
-                tube([(x, .050 * y, z), (x - .02, .13 * y, z + .012 - .014 * i), (x - .07, .215 * y, z + .008 - .032 * i)],
-                     lambda t: .0021 * (1 - t * .8), tone, parts, "Fur", "head", 4)
+                f = k["whisk"]
+                tube([(x, .050 * y, z), (x - .02 * f, (.05 + .08 * f) * y, z + .012 - .014 * i), (x - .07 * f, (.05 + .165 * f) * y, z + .008 - .032 * i * f)],
+                     lambda t: .0021 * f ** .5 * (1 - t * .8), tone, parts, "Fur", "head", 4)
     # Collar fitted to the neck
     o, d = Vector((.335, 0, .675)), Vector((.70, 0, .71)).normalized()
     u, w = Vector((0, 1, 0)), d.cross(Vector((0, 1, 0)))
@@ -578,6 +675,7 @@ def grow(me, body, W, k, shells):
 
 def build(name, k, rig, level=0):
     voxel, shells, fine = LEVELS[level]
+    shells = shells * k["shells"] // 12
     v, quads = surface(k, voxel)
     names, W = weights(v, k)
     verts, faces, cols, mats, groups = [v], [tuple(q[::-1]) for q in quads], [coat(v, k)], ["Fur"] * len(quads), [W]

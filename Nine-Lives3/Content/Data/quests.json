@@ -1,0 +1,2110 @@
+{
+ "quests": [
+  {
+   "id": "one_drink",
+   "giver": "Latte",
+   "after": null,
+   "pay": 30,
+   "title": {
+    "ko": "한 잔에 빨대 두 개",
+    "en": "One Cup, Two Straws"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "저기, 혹시 돈 좀... 아니다. 됐다. 아냐, 진짜 급해.",
+       "en": "Hey, could I borrow some... no. Forget it. No, I really need it."
+      },
+      {
+       "who": "Latte",
+       "ko": "저기 창가에서 공부하는 말차 보이지? 매일 같은 자리에서 말차라떼 마시거든. 근데 나 지금 전 재산이 3냥이야.",
+       "en": "See Matcha, studying by the window? Same seat every day, same matcha latte. And I have three dollars to my name."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (그럼 네 거는?)",
+       "en": "Meow.  (And yours?)"
+      },
+      {
+       "who": "Latte",
+       "ko": "난 물 마시면 돼. 나는 여기서 물 두 잔, 이런 선택을 해버려.",
+       "en": "I will have water. Here I go, making the choice of two waters."
+      }
+     ]
+    },
+    {
+     "kind": "job",
+     "goal": {
+      "ko": "라떼 대신 카페 배달 세 번 해 주기",
+      "en": "Do three cafe deliveries for Latte"
+     },
+     "count": 3,
+     "said": [
+      {
+       "ko": "어, 커피 왔다. 팁은... 마음만 줄게.",
+       "en": "Oh, coffee. As for the tip... I am sending you warm thoughts."
+      },
+      {
+       "ko": "아이스로 시켰는데 왜 이렇게 빨리 왔어요? 얼음이 그대로네. 최고.",
+       "en": "That was quick. The ice is still ice. Amazing."
+      },
+      {
+       "ko": "저 디카페인 시켰는데요. 아, 이거 마시고 오늘 밤새우지 뭐.",
+       "en": "I ordered decaf. Oh well, I did not need to sleep tonight."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "말차가 앉은 창가 자리로 음료 가져가기",
+      "en": "Take the drink to Matcha by the window"
+     },
+     "place": "Cafe"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "나 안 시켰는데.",
+       "en": "I did not order that."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니! 그거... 카페에서 실수로 하나 더 나왔대!",
+       "en": "Honey! That... they made one too many by mistake!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "빨대가 두 개네?",
+       "en": "There are two straws in it."
+      },
+      {
+       "who": "Latte",
+       "ko": "...그것도 실수래.",
+       "en": "...Also a mistake, they said."
+      },
+      {
+       "who": "Matcha",
+       "ko": "...앉든가. 가방은 내가 치울게.",
+       "en": "...Sit, if you want. I will move my bag."
+      },
+      {
+       "who": "Leo",
+       "ko": "저 자리, 아침부터 가방으로 맡아 놨던데.",
+       "en": "That bag has been saving that seat since this morning."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "needles",
+   "giver": "Matcha",
+   "after": "one_drink",
+   "pay": 60,
+   "title": {
+    "ko": "하나도 안 아파요",
+    "en": "This Will Not Hurt"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "나 침 공부하거든. 이제 시험이 얼마 안 남았는데, 연습할 상대가 없어. 다들 바늘만 보면 도망가.",
+       "en": "I am studying acupuncture. The exam is close and I have nobody to practise on. They all see the needle and run."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (아파?)",
+       "en": "Meow.  (Does it hurt?)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "하나도 안 아파. 따끔도 아니고 따... 정도?",
+       "en": "Not at all. It is not even an ow. More of an o."
+      },
+      {
+       "who": "Latte",
+       "ko": "난 백 번도 맞을 수 있어! 허니가 놔 주는 거면 고슴도치가 돼도 좋아!",
+       "en": "I would take a hundred! If Honey is doing it, make me a hedgehog!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "베어는 가만히 있질 못해서 탈락.",
+       "en": "Bear cannot sit still. Disqualified."
+      }
+     ]
+    },
+    {
+     "kind": "find",
+     "goal": {
+      "ko": "침 맞을 고양이 세 마리 데려오기",
+      "en": "Bring three cats to be patients"
+     },
+     "count": 3,
+     "said": [
+      {
+       "ko": "침? 공짜야? 공짜면 가야지.",
+       "en": "Needles? Free? If it is free, I am in."
+      },
+      {
+       "ko": "허리가 아프긴 한데... 바늘 커? 안 커? 얼마나 안 커?",
+       "en": "My back does hurt... Is it a big needle? Not big? How not big?"
+      },
+      {
+       "ko": "난 절대 안 가. ...끝나고 간식 준다고? 어디로 가면 돼?",
+       "en": "I am never going. ...There are snacks after? Where is it?"
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Leo",
+       "ko": "어깨가 좀 뭉쳤어. 하루에 열여덟 시간을 누워 있으니까.",
+       "en": "My shoulders are stiff. It is the eighteen hours a day of lying down."
+      },
+      {
+       "who": "Matcha",
+       "ko": "자, 숨 들이마시고... 내쉬고...",
+       "en": "Now breathe in... and out..."
+      },
+      {
+       "who": "Leo",
+       "ko": "...",
+       "en": "..."
+      },
+      {
+       "who": "Munji",
+       "ko": "죽었어?!",
+       "en": "Is he DEAD?!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "자는 거야. 바늘 꺼내기도 전에 잠들었어.",
+       "en": "He is asleep. I have not even taken the needle out."
+      },
+      {
+       "who": "Munji",
+       "ko": "다음은 나! 근데 나 가만히 못 있는데! 말해도 돼? 노래는?",
+       "en": "Me next! But I cannot keep still! Can I talk? Can I sing?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "시험에 이 정도로 어려운 환자는 안 나오겠지. ...도와줘서 고마워. 두 번은 말 안 해.",
+       "en": "The exam cannot have a patient harder than this. ...Thanks for the help. I will not say it twice."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "night_sea",
+   "giver": "Latte",
+   "after": "needles",
+   "pay": 80,
+   "title": {
+    "ko": "밤바다",
+    "en": "The Sea at Night"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "말차가 요즘 공부하느라 너무 지쳐 보여. 바다 보여 주고 싶은데, 나 차 없어.",
+       "en": "Matcha looks so worn out from studying. I want to take her to the sea, but I have no car."
+      },
+      {
+       "who": "Latte",
+       "ko": "밤에 가야 돼. 낮에는 주차비 받거든. 아니, 분위기 때문이지. 분위기.",
+       "en": "It has to be at night. They charge for parking in the day. I mean, for the mood. The mood."
+      }
+     ]
+    },
+    {
+     "kind": "drive",
+     "goal": {
+      "ko": "밤에 말차와 라떼를 해변까지 태워다 주기",
+      "en": "Drive Matcha and Latte to the beach at night"
+     },
+     "place": "Beach",
+     "night": true
+    },
+    {
+     "kind": "sit",
+     "goal": {
+      "ko": "둘 옆에 앉아서 파도 소리 듣기",
+      "en": "Sit with them and listen to the waves"
+     },
+     "seconds": 20
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "허니, 우리 돈 없을 때 맨날 여기 왔잖아. 갈 데가 여기밖에 없어서.",
+       "en": "Honey, we used to come here all the time when we were broke. There was nowhere else to go."
+      },
+      {
+       "who": "Matcha",
+       "ko": "난 다른 데 갈 데 있었는데.",
+       "en": "I had other places to go."
+      },
+      {
+       "who": "Latte",
+       "ko": "어? 근데 왜 맨날 왔어?",
+       "en": "Huh? Then why did you always come?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "...바다나 봐.",
+       "en": "...Look at the sea."
+      },
+      {
+       "who": "Matcha",
+       "ko": "베어, 너 떨고 있는데.",
+       "en": "Bear, you are shivering."
+      },
+      {
+       "who": "Latte",
+       "ko": "아니? 전혀? 이거 떠는 거 아니고 리듬 타는 건데?",
+       "en": "No? Not at all? This is not shivering, I am feeling the beat."
+      },
+      {
+       "who": "Matcha",
+       "ko": "너 감기 걸리면 내가 귀찮아져. 이거 덮어. ...반만. 나도 추우니까.",
+       "en": "If you catch a cold, it is me who has to deal with it. Take this. ...Half of it. I am cold too."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "one_lap",
+   "giver": "Matcha",
+   "after": "one_drink",
+   "pay": 40,
+   "title": {
+    "ko": "먹었으면 한 바퀴",
+    "en": "Eat, Then One Lap"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "밥 먹었어? 그럼 걸어야지. 바로 누우면 소 돼.",
+       "en": "Have you eaten? Then we walk. Lie down now and you will turn into a cow."
+      },
+      {
+       "who": "Leo",
+       "ko": "난 이미 누웠어. 늦었어.",
+       "en": "I am already lying down. Too late for me."
+      },
+      {
+       "who": "Latte",
+       "ko": "난 허니랑 걷는 거면 지구 한 바퀴도 돌 수 있어!",
+       "en": "If it is with Honey, I would do a lap of the whole planet!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "공원만 돌 거야. 비 와도 돌고, 싸워도 돌고.",
+       "en": "Just the park. In the rain too. Even when we have had a fight."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (싸우면 어떻게 돌아?)",
+       "en": "Meow.  (How does that work when you have had a fight?)"
+      },
+      {
+       "who": "Latte",
+       "ko": "조용히. 근데 반 바퀴쯤 가면 허니가 말없이 옆으로 붙어.",
+       "en": "Quietly. But about halfway round, Honey ends up walking right beside me."
+      },
+      {
+       "who": "Matcha",
+       "ko": "길이 좁아서 그래.",
+       "en": "The path gets narrow."
+      }
+     ]
+    },
+    {
+     "kind": "walk",
+     "goal": {
+      "ko": "둘과 함께 천천히 공원 한 바퀴 돌기. 뛰지 않기",
+      "en": "Walk one slow lap of the park with them. No running"
+     },
+     "place": "Park"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "이제 좀 살겠네.",
+       "en": "That is better."
+      },
+      {
+       "who": "Munji",
+       "ko": "근데 왜 베어야? 고양이잖아!",
+       "en": "Wait, why is he Bear? He is a cat!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "처음 봤을 때 동글동글했거든. 곰처럼.",
+       "en": "He was all round when I met him. Like a bear."
+      },
+      {
+       "who": "Latte",
+       "ko": "그래서 이렇게 걷는 거야. 허니랑 매일 걸었더니 곰이 고양이가 됐어.",
+       "en": "That is why we walk. A lap with Honey every day, and the bear turned into a cat."
+      },
+      {
+       "who": "Matcha",
+       "ko": "...동글동글한 것도 괜찮았는데.",
+       "en": "...Round was fine too."
+      },
+      {
+       "who": "Munji",
+       "ko": "그럼 허니는 왜 허니야?",
+       "en": "And why is she Honey?"
+      },
+      {
+       "who": "Latte",
+       "ko": "달콤하니까!",
+       "en": "Because she is sweet!"
+      },
+      {
+       "who": "Leo",
+       "ko": "누가?",
+       "en": "Who is?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "레오, 너 내일 침 맞으러 와.",
+       "en": "Leo. Come by tomorrow for some needles."
+      },
+      {
+       "who": "Latte",
+       "ko": "그럼 이제 디저트 먹으러 갈까?",
+       "en": "So, dessert?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "...먹고 한 바퀴 더 돌면 되지, 뭐.",
+       "en": "...We would just have to do another lap after."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bedroom_rap",
+   "giver": "Latte",
+   "after": "one_lap",
+   "pay": 70,
+   "title": {
+    "ko": "방구석 힙합",
+    "en": "Bedroom Hip-Hop"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "나 요즘 가사 쓰거든. 오늘 녹음할 건데 밖이 너무 시끄러워. 좀 도와줄 수 있어?",
+       "en": "I have been writing lyrics. I am recording today but it is so loud out there. Can you help?"
+      },
+      {
+       "who": "Latte",
+       "ko": "누가 집 앞에서 경적을 세 시간째 누르고 있어. 비트보다 더 정확해서 화가 나.",
+       "en": "Somebody has been honking outside for three hours. It is tighter than my beat, which is what makes me angry."
+      }
+     ]
+    },
+    {
+     "kind": "hush",
+     "goal": {
+      "ko": "녹음하는 동안 경적 울리는 차 세 대 조용히 시키기",
+      "en": "Ask three noisy drivers to stop honking"
+     },
+     "count": 3,
+     "said": [
+      {
+       "ko": "아, 이거 내 경적이었어? 난 노래 나오는 줄 알고 따라 불렀는데.",
+       "en": "Oh, that was MY horn? I thought it was the radio. I was singing along."
+      },
+      {
+       "ko": "앞차가 안 가잖아요! ...아, 주차된 차네.",
+       "en": "The car in front will not move! ...Oh. It is parked."
+      },
+      {
+       "ko": "녹음 중이라고? 그럼 내 경적도 크레딧에 올려 줘.",
+       "en": "He is recording? Then I want my horn in the credits."
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "자, 간다. \"주머니엔 삼 냥, 근데 네 앞에선 나 사장.\"",
+       "en": "Right, here goes. \"Three dollars in my pocket, but beside you I feel loaded.\""
+      },
+      {
+       "who": "Munji",
+       "ko": "야옹! 야옹! 스크르르! 야옹!",
+       "en": "MEOW! MEOW! SKRRR! MEOW!"
+      },
+      {
+       "who": "Latte",
+       "ko": "먼지야, 이거 발라드 파트인데.",
+       "en": "Munji, this is the slow part."
+      },
+      {
+       "who": "Matcha",
+       "ko": "그냥 넣어. 먼지 목소리가 제일 잘 들려.",
+       "en": "Leave it in. Hers is the clearest voice on the track."
+      },
+      {
+       "who": "Leo",
+       "ko": "원래 노래보다 좀 더 시끄러운 느낌인데?",
+       "en": "This feels a bit louder than a song, no?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "시끄러워. ...한 번 더 틀어 봐.",
+       "en": "It is noise. ...Play it again."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니가 좋대!!",
+       "en": "HONEY LIKES IT!!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "그런 말 안 했어.",
+       "en": "I did not say that."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kk_test",
+   "giver": "Munji",
+   "after": null,
+   "pay": 25,
+   "title": {
+    "ko": "영크크 늙크크 판독기",
+    "en": "Young or Ancient?"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Munji",
+       "ko": "큰일 났어! 비트가 나보고 늙크크래! 나 완전 영크크인데!",
+       "en": "Disaster! Bit called me ANCIENT! I am SO young!"
+      },
+      {
+       "who": "Leo",
+       "ko": "요즘 노래 아무거나 불러 봐.",
+       "en": "Sing any song that came out this year."
+      },
+      {
+       "who": "Munji",
+       "ko": "야옹!",
+       "en": "MEOW!"
+      },
+      {
+       "who": "Leo",
+       "ko": "그거 작년 거야.",
+       "en": "That one is from last year."
+      },
+      {
+       "who": "Munji",
+       "ko": "안 되겠어. 온 동네 다 검사하자! 나보다 늙크크 한 명은 있겠지!",
+       "en": "Right. We are testing the whole street! There must be SOMEBODY more ancient than me!"
+      }
+     ]
+    },
+    {
+     "kind": "ask",
+     "goal": {
+      "ko": "이웃 네 명한테 요즘 뭐 듣는지 물어보기",
+      "en": "Ask four neighbours what they are listening to"
+     },
+     "count": 4,
+     "said": [
+      {
+       "ko": "요즘 노래? 가사가 하나도 안 들려. 근데 춤은 출 수 있어.",
+       "en": "New songs? I cannot make out a word. I can do the dance, though."
+      },
+      {
+       "ko": "콘서트 티켓팅 하다가 손목 나갔어. 그래도 포도알 하나 잡았다!",
+       "en": "I hurt my wrist trying for concert tickets. But I got a seat!"
+      },
+      {
+       "ko": "난 아직 싸이월드 배경음악에서 못 벗어났어.",
+       "en": "I never moved on from the song on my very first home page."
+      },
+      {
+       "ko": "최애가 누구냐고? 한 명만 고르라는 건 너무 잔인하지 않아?",
+       "en": "My favourite member? Making me choose one is just cruel."
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "라떼는 말이야, 테이프를 연필로 감았어.",
+       "en": "Back in my day, we wound the tapes with a pencil."
+      },
+      {
+       "who": "Matcha",
+       "ko": "너 나보다 여섯 살 어리잖아.",
+       "en": "You are six years younger than me."
+      },
+      {
+       "who": "Latte",
+       "ko": "이름이 라떼라서 한번 해 보고 싶었어.",
+       "en": "My name is Latte. I had to say it once."
+      },
+      {
+       "who": "Olive",
+       "ko": "요즘 노래? 그 다섯 명 나오는 애들? 나 팬클럽 2기야.",
+       "en": "New music? The one with the five boys? I have been in the fan club since its second year."
+      },
+      {
+       "who": "Munji",
+       "ko": "할머니가 제일 영크크잖아?!",
+       "en": "GRAN is the youngest of us all?!"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "exam_day",
+   "giver": "Latte",
+   "after": "needles",
+   "pay": 120,
+   "title": {
+    "ko": "시험 날",
+    "en": "Exam Day"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "오늘 말차 시험이야. 내가 더 떨려. 나 어제 한숨도 못 잤어.",
+       "en": "It is Matcha's exam today. I am more nervous than she is. I did not sleep at all."
+      },
+      {
+       "who": "Latte",
+       "ko": "찹쌀떡 사 놨는데 집에 두고 왔어. 시험 전에 꼭 먹어야 딱 붙는단 말이야!",
+       "en": "I bought sticky rice cakes and left them at home. She has to eat one first so that she sticks to that pass!"
+      }
+     ]
+    },
+    {
+     "kind": "rush",
+     "goal": {
+      "ko": "시험 시작하기 전에 말차한테 찹쌀떡 가져다주기",
+      "en": "Get the rice cakes to Matcha before the exam starts"
+     },
+     "place": "Campus",
+     "seconds": 60
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "이거 주려고 여기까지 뛰어왔어?",
+       "en": "You ran all this way to bring me this?"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (라떼가 보냈어. 밖에서 울고 있어.)",
+       "en": "Meow.  (Latte sent me. He is crying outside.)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "하여튼 베어는. ...이거 다 먹고 들어간다고 전해 줘. 그만 울라고 하고.",
+       "en": "That Bear. ...Tell him I am eating every bite. And tell him to stop crying."
+      }
+     ]
+    },
+    {
+     "kind": "wait",
+     "goal": {
+      "ko": "시험이 끝날 때까지 라떼 옆에서 기다리기",
+      "en": "Wait with Latte until the exam is over"
+     },
+     "seconds": 15
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "붙었어.",
+       "en": "I passed."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니이이이!! 그럴 줄 알았어!! 우리 허니가 세상에서 제일 잘해!!",
+       "en": "HONEEEEY!! I knew it!! My Honey is the best in the whole world!!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "왜 네가 울어. ...이리 와. 오늘만 안아 줄게.",
+       "en": "Why are YOU crying? ...Come here. One hug. Today only."
+      },
+      {
+       "who": "Latte",
+       "ko": "나는 여기서 평생 안 놓는, 이런 선택을 해버려.",
+       "en": "And here I go, making the choice of never letting go."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ice_princess",
+   "giver": "Latte",
+   "after": "night_sea",
+   "pay": 90,
+   "title": {
+    "ko": "도도한 허니",
+    "en": "Honey Plays It Cool"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "나 고민 있어. 허니가... 나 좋아하는 거 맞겠지? 내가 사랑한다고 백 번 하면, 허니는 \"응\" 한 번 해.",
+       "en": "I have a worry. Honey does... like me, right? I say I love you a hundred times and she says \"mm\" once."
+      },
+      {
+       "who": "Munji",
+       "ko": "헐. 사건이다. 먼지 탐정 사무소가 맡을게!",
+       "en": "Oh no. A case. The Dust Bunny Detective Agency will take it!"
+      },
+      {
+       "who": "Leo",
+       "ko": "\"응\" 한 번이면 많이 한 건데.",
+       "en": "One \"mm\" is a lot."
+      },
+      {
+       "who": "Latte",
+       "ko": "난 허니 없으면 밥도 못 먹고 잠도 못 자고...",
+       "en": "Without Honey I cannot eat, I cannot sleep..."
+      },
+      {
+       "who": "Leo",
+       "ko": "지금 밥 먹고 있잖아.",
+       "en": "You are eating right now."
+      }
+     ]
+    },
+    {
+     "kind": "clues",
+     "goal": {
+      "ko": "말차가 라떼를 좋아한다는 증거 세 개 찾기",
+      "en": "Find three signs that Matcha likes Latte"
+     },
+     "count": 3,
+     "said": [
+      {
+       "ko": "말차? 라떼 늦는 날엔 책은 안 보고 문만 봐. 내가 카페를 십 년 했는데, 그건 백 퍼센트야.",
+       "en": "Matcha? When Latte is late, she reads the door and not the book. Ten years in this cafe, and that is a hundred percent."
+      },
+      {
+       "ko": "어제 약국에서 감기약 사 가던데. 본인은 멀쩡하면서.",
+       "en": "She bought cold medicine from me yesterday. She looked perfectly well herself."
+      },
+      {
+       "ko": "이어폰 밖으로 노래가 다 새던데, 누가 방에서 녹음한 것 같더라. 야옹 소리도 들리고.",
+       "en": "I could hear her earphones. It sounded like somebody recorded it in a bedroom. There was meowing on it."
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Munji",
+       "ko": "증거 1! 카페 사장님이 그러는데, 라떼가 늦는 날엔 말차가 문만 쳐다본대!",
+       "en": "Sign one! The cafe owner says that when Latte is late, Matcha just stares at the door!"
+      },
+      {
+       "who": "Munji",
+       "ko": "증거 2! 말차 가방에 감기약이 있어! 근데 말차는 감기 안 걸렸어!",
+       "en": "Sign two! There is cold medicine in her bag! And SHE does not have a cold!"
+      },
+      {
+       "who": "Leo",
+       "ko": "증거 3. 이어폰으로 맨날 같은 노래 듣는데, 라떼가 방에서 녹음한 거야. 먼지 목소리도 나와.",
+       "en": "Sign three. She plays one song all day. It is the one he recorded in his room. You can hear Munji on it."
+      },
+      {
+       "who": "Matcha",
+       "ko": "너희 지금 내 가방 앞에서 뭐 해.",
+       "en": "What are you three doing with my bag?"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (라떼 좋아해?)",
+       "en": "Meow.  (Do you like Latte?)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "...걔한테 말하면 침 놓는다. 아픈 데로.",
+       "en": "...Tell him and you get a needle. Somewhere it hurts."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "라떼한테 돌아가기",
+      "en": "Go back to Latte"
+     },
+     "place": "Latte"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Latte",
+       "ko": "어떻게 됐어? 뭐래? 나 괜찮아, 다 들을 준비 됐어. 아니, 안 됐어. 됐어!",
+       "en": "Well? What did she say? I can take it. No, I cannot. Yes, I can!"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (걱정 안 해도 돼.)",
+       "en": "Meow.  (You have nothing to worry about.)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "베어. 밥 먹었어?",
+       "en": "Bear. Have you eaten?"
+      },
+      {
+       "who": "Latte",
+       "ko": "아니, 아직!",
+       "en": "No, not yet!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "그럴 줄 알고 2인분 샀어. ...남아서 산 거야.",
+       "en": "I thought so. I got two. ...They were going spare."
+      },
+      {
+       "who": "Leo",
+       "ko": "저거 사랑한다는 말보다 좀 더 큰 느낌인데?",
+       "en": "That feels a bit bigger than \"I love you\", no?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "excuses",
+   "giver": "Potato",
+   "after": null,
+   "pay": 40,
+   "title": {
+    "ko": "약속 취소 대행",
+    "en": "Cancellations, Done for You"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Potato",
+       "ko": "큰일 났어. 나 오늘 약속이 세 개야.",
+       "en": "I'm in trouble. I have three plans today."
+      },
+      {
+       "who": "Potato",
+       "ko": "잡을 땐 진짜 가고 싶었거든? 근데 오늘이 되니까 침대가 날 안 놔줘.",
+       "en": "When I made them I really wanted to go. But today came, and the bed won't let go of me."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (직접 말하면 되잖아.)",
+       "en": "Meow.  (You could tell them yourself.)"
+      },
+      {
+       "who": "Potato",
+       "ko": "전화는 더 무섭단 말이야. 대신 좀 가 주라. 아프다고... 아니다, 그건 거짓말이니까. 그냥 못 간대, 라고만.",
+       "en": "Phones are even scarier. Please go for me. Say I'm ill... no, that's a lie. Just say I can't come."
+      }
+     ]
+    },
+    {
+     "kind": "ask",
+     "goal": {
+      "ko": "감자 대신 약속 세 개 취소해 주기",
+      "en": "Cancel three plans for Potato"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Beanie",
+       "ko": "못 온대? 아... 아쉽다. 진짜. 와, 나 이제 집에 가서 누워야지.",
+       "en": "Can't come? Aw... what a shame. Truly. Wow, I'm going home to lie down."
+      },
+      {
+       "who": "Tuna",
+       "ko": "취소라고? 감자한테 고맙다고 전해 줘. 아니, 고맙다고는 하지 말고.",
+       "en": "Cancelled? Tell Potato thanks. No, don't say thanks."
+      },
+      {
+       "who": "Mochi",
+       "ko": "나 사실 먼저 취소하려고 문장 세 번 고쳤거든. 살았다.",
+       "en": "I was going to cancel first. I rewrote the message three times. Saved."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "감자한테 돌아가기",
+      "en": "Go back to Potato"
+     },
+     "place": "Potato"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Potato",
+       "ko": "화났어? 많이 화났지? 나 이제 친구 없는 거지?",
+       "en": "Were they angry? Very angry? I have no friends now, do I?"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (다들 좋아하던데.)",
+       "en": "Meow.  (They were all delighted.)"
+      },
+      {
+       "who": "Potato",
+       "ko": "...우리 진짜 잘 맞는다. 다음 주에 또 약속 잡아야겠다.",
+       "en": "...We really are made for each other. I should make plans with them again next week."
+      },
+      {
+       "who": "Potato",
+       "ko": "그것도 취소해 줄 거지?",
+       "en": "You'll cancel those too, right?"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "honey_double",
+   "giver": "Hotteok",
+   "after": null,
+   "pay": 45,
+   "title": {
+    "ko": "단골은 꿀 두 배",
+    "en": "Double Honey for Regulars"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Hotteok",
+       "ko": "야, 잘 왔다. 배달이 밀렸는데 나 지금 손이 이래. 반죽 봐, 반죽.",
+       "en": "Hey, good timing. Deliveries are piling up and look at my paws. Dough. All dough."
+      },
+      {
+       "who": "Hotteok",
+       "ko": "식으면 꿀이 굳어. 굳은 호떡은 호떡이 아니야. 그건 그냥 슬픈 빵이야.",
+       "en": "When it cools the honey sets. A cold hotteok isn't a hotteok. It's just sad bread."
+      }
+     ]
+    },
+    {
+     "kind": "job",
+     "goal": {
+      "ko": "뜨거울 때 호떡 세 개 배달하기",
+      "en": "Deliver three hotteok while they are hot"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Tofu",
+       "ko": "나 탄수화물 끊었는데. ...이건 꿀이니까 괜찮지? 꿀은 자연이잖아.",
+       "en": "I quit carbs. ...This is honey though, so it's fine, right? Honey is nature."
+      },
+      {
+       "who": "Sundae",
+       "ko": "아이고, 이걸 나 주려고 여기까지? 너도 한 입 먹어. 반 먹어. 그냥 네가 먹어.",
+       "en": "Oh my, you came all this way for me? Have a bite. Have half. Just have it."
+      },
+      {
+       "who": "Barley",
+       "ko": "이거 나 먹어도 돼? 진짜? 지금? 이미 먹었어!",
+       "en": "Can I eat this? Really? Now? I already ate it!"
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "호떡이한테 돌아가기",
+      "en": "Go back to Hotteok"
+     },
+     "place": "Hotteok"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Hotteok",
+       "ko": "다 돌렸어? 빠르네. 자, 이건 네 거. 꿀 두 배.",
+       "en": "All delivered? That was quick. Here, this one's yours. Double honey."
+      },
+      {
+       "who": "Player",
+       "ko": "냥!  (뜨거워!)",
+       "en": "Meow!  (Hot!)"
+      },
+      {
+       "who": "Hotteok",
+       "ko": "내가 뭐랬어, 뜨겁다고 했지. 다들 말을 안 들어요. 그래서 맛있는 거야.",
+       "en": "What did I say? I said it's hot. Nobody ever listens. That's how you know it's good."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "green_ball",
+   "giver": "Barley",
+   "after": null,
+   "pay": 35,
+   "title": {
+    "ko": "초록색 공 실종 사건",
+    "en": "The Case of the Green Ball"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Barley",
+       "ko": "공이 없어졌어! 초록색 공! 내 인생이 없어졌어!",
+       "en": "The ball is gone! The green ball! My whole life is gone!"
+      },
+      {
+       "who": "Munji",
+       "ko": "사건이다! 진정하고, 마지막으로 본 게 언제야?",
+       "en": "A case! Stay calm. When did you last see it?"
+      },
+      {
+       "who": "Barley",
+       "ko": "아까! 아까랑 지금 사이!",
+       "en": "Before! Between before and now!"
+      },
+      {
+       "who": "Leo",
+       "ko": "이 사건 벌써 피곤하다.",
+       "en": "I'm tired of this case already."
+      }
+     ]
+    },
+    {
+     "kind": "clues",
+     "goal": {
+      "ko": "공을 본 이웃 세 명한테 물어보기",
+      "en": "Ask three neighbours about the ball"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Hotteok",
+       "ko": "초록색 공? 아까 보리가 물고 지나가던데.",
+       "en": "A green ball? Barley walked past with it in his mouth."
+      },
+      {
+       "who": "Beanie",
+       "ko": "봤지. 침 범벅이라 안 주웠어. 나도 기준이 있어.",
+       "en": "I saw it. Covered in drool, so I left it. I have standards."
+      },
+      {
+       "who": "Potato",
+       "ko": "보리가 나한테 공 봤냐고 물어봤는데, 발음이 이상했어. 입에 뭐가 있었거든.",
+       "en": "Barley asked me if I'd seen it, but he was mumbling. There was something in his mouth."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "보리한테 돌아가기",
+      "en": "Go back to Barley"
+     },
+     "place": "Barley"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Munji",
+       "ko": "범인을 찾았어! 범인은... 바로 이 안에 있어!",
+       "en": "We found the culprit! The culprit is... right here among us!"
+      },
+      {
+       "who": "Barley",
+       "ko": "누구야?! 어떤 나쁜 놈이야?!",
+       "en": "Who?! What monster would do this?!"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (입 벌려 봐.)",
+       "en": "Meow.  (Open your mouth.)"
+      },
+      {
+       "who": "Barley",
+       "ko": "아.",
+       "en": "Oh."
+      },
+      {
+       "who": "Barley",
+       "ko": "...공이다!! 공을 찾았다!! 너희 천재야?!",
+       "en": "...The ball!! You found the ball!! Are you geniuses?!"
+      },
+      {
+       "who": "Leo",
+       "ko": "나 이런 데 쓰려고 태어난 거 아닌데.",
+       "en": "I was not born for this."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clock_out",
+   "giver": "Tuna",
+   "after": null,
+   "pay": 60,
+   "title": {
+    "ko": "칼퇴 작전",
+    "en": "Operation Clock Out"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Tuna",
+       "ko": "지금 다섯 시 오십칠 분이야. 나 오늘은 꼭 여섯 시에 나간다.",
+       "en": "It's three minutes to six. Today I'm leaving at six. I swear."
+      },
+      {
+       "who": "Tuna",
+       "ko": "근데 퇴근 삼 분 전에 꼭 누가 말을 걸어. \"잠깐 시간 돼?\" 그 잠깐이 두 시간이야.",
+       "en": "But three minutes before the end, somebody always asks, \"Got a second?\" That second is two hours long."
+      },
+      {
+       "who": "Leo",
+       "ko": "도망가. 난 평생 그렇게 살았어.",
+       "en": "Run. I've lived my whole life like that."
+      },
+      {
+       "who": "Tuna",
+       "ko": "네가 바람 좀 잡아 줘. 저기 셋만 딴 데로 돌리면 돼.",
+       "en": "Create a distraction. Just keep those three busy."
+      }
+     ]
+    },
+    {
+     "kind": "ask",
+     "goal": {
+      "ko": "참치가 퇴근할 수 있게 세 명한테 말 걸기",
+      "en": "Keep three neighbours busy so Tuna can leave"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Tofu",
+       "ko": "참치 어디 있어? 회식 가기로... 어, 너 등 근육 좋다. 운동해?",
+       "en": "Where's Tuna? We're having a team din... oh, nice back muscles. Do you lift?"
+      },
+      {
+       "who": "Mochi",
+       "ko": "참치한테 엑셀 물어볼 거 있는데. 뭐? 컴백했다고? 언제?! 지금?!",
+       "en": "I had a spreadsheet question for Tuna. What? They dropped a new song? When?! Now?!"
+      },
+      {
+       "who": "Sundae",
+       "ko": "참치 그 애 야근시키지 말라고 해. 애가 반쪽이 됐어. 넌 밥 먹었고?",
+       "en": "Tell them to stop working that poor child late. Half the cat it used to be. Have you eaten?"
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "참치가 무사히 나왔는지 보러 가기",
+      "en": "See whether Tuna got out"
+     },
+     "place": "Tuna"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Tuna",
+       "ko": "여섯 시 일 분. 밖이... 밝아. 해가 있어. 해가 이렇게 생겼구나.",
+       "en": "One minute past six. It's... light outside. There's a sun. So that's what it looks like."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (이제 뭐 할 거야?)",
+       "en": "Meow.  (What will you do now?)"
+      },
+      {
+       "who": "Tuna",
+       "ko": "몰라. 여기까지는 계획이 없었어. 나는 여기서 치킨, 이런 선택을 해버려.",
+       "en": "No idea. I never planned this far. Here I go, making the choice of fried chicken."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "side_dishes",
+   "giver": "Sundae",
+   "after": "one_drink",
+   "pay": 55,
+   "title": {
+    "ko": "밥은 먹고 다니니",
+    "en": "Have You Eaten?"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Sundae",
+       "ko": "마침 잘 왔다. 반찬을 좀 했는데, 조금 했는데, 냉장고 문이 안 닫히네.",
+       "en": "Good, you're here. I made some side dishes. Just a few. Now the fridge won't close."
+      },
+      {
+       "who": "Sundae",
+       "ko": "젊은 애들이 다 라면만 먹고 살아. 이것 좀 갖다 줘. 통은 안 줘도 된다고 해.",
+       "en": "The young ones live on instant noodles. Take these round. Tell them to keep the boxes."
+      },
+      {
+       "who": "Sundae",
+       "ko": "...통은 꼭 가져와.",
+       "en": "...Bring back the boxes."
+      }
+     ]
+    },
+    {
+     "kind": "job",
+     "goal": {
+      "ko": "이웃 네 명한테 순대네 반찬 나눠 주기",
+      "en": "Take Sundae's side dishes to four neighbours"
+     },
+     "count": 4,
+     "said": [
+      {
+       "who": "Tuna",
+       "ko": "멸치볶음... 잠깐만, 나 눈에 뭐 들어갔나 봐.",
+       "en": "Stir-fried anchovies... hold on, I think there's something in my eye."
+      },
+      {
+       "who": "Potato",
+       "ko": "문 앞에 두고 가도 되는데... 아니야, 잠깐 들어올래?",
+       "en": "You could have left it by the door... no, wait, want to come in?"
+      },
+      {
+       "who": "Beanie",
+       "ko": "이 통 진짜 좋은 거네. 돌려줘야 돼? 아... 진짜?",
+       "en": "This is a really good box. Do I have to give it back? Oh... really?"
+      },
+      {
+       "who": "Matcha",
+       "ko": "라떼 몫도 있어? ...걔가 굶을까 봐 그러는 거 아니야. 그냥 물어본 거야.",
+       "en": "Is there some for Latte too? ...I'm not worried he'll go hungry. I'm only asking."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "통 들고 순대한테 돌아가기",
+      "en": "Take the boxes back to Sundae"
+     },
+     "place": "Sundae"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Sundae",
+       "ko": "다들 먹었대? 뭐래? 짜대? 안 짜대?",
+       "en": "Did they eat? What did they say? Too salty? Not too salty?"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (참치 울었어.)",
+       "en": "Meow.  (Tuna cried.)"
+      },
+      {
+       "who": "Sundae",
+       "ko": "에이그. 내일은 국을 끓여야겠네.",
+       "en": "Oh, bless. I'd better make soup tomorrow."
+      },
+      {
+       "who": "Sundae",
+       "ko": "너도 앉아. 일한 애가 제일 많이 먹어야지.",
+       "en": "You sit down too. The one who did the work eats the most."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pillow",
+   "giver": "Leo",
+   "after": null,
+   "pay": 50,
+   "title": {
+    "ko": "베개가 없어졌다",
+    "en": "The Missing Pillow"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Leo",
+       "ko": "베개가 없어졌어.",
+       "en": "My pillow is gone."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (그럼 그냥 자.)",
+       "en": "Meow.  (Then sleep without it.)"
+      },
+      {
+       "who": "Leo",
+       "ko": "그 베개 이 년 길들였어. 내 머리 모양으로 파여 있다고.",
+       "en": "I spent two years breaking that pillow in. It has a dent the exact shape of my head."
+      },
+      {
+       "who": "Leo",
+       "ko": "나 지금 화난 거야. 표정이 원래 이래서 티가 안 나는 거지.",
+       "en": "I'm furious right now. You can't tell because this is just my face."
+      }
+     ]
+    },
+    {
+     "kind": "clues",
+     "goal": {
+      "ko": "레오 베개를 본 이웃 세 명 찾기",
+      "en": "Find three neighbours who saw Leo's pillow"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Tofu",
+       "ko": "새벽에 먼지가 자기보다 큰 걸 물고 뛰어가던데. 자세가 좋더라.",
+       "en": "At dawn I saw Munji running with something bigger than herself in her mouth. Good form."
+      },
+      {
+       "who": "Hotteok",
+       "ko": "먼지가 비누 있냐고 물어봤어. 뭐 씻냐니까 비밀이래. 동네 다 들리게.",
+       "en": "Munji asked me for soap. I asked what for and she said it was a secret. The whole street heard."
+      },
+      {
+       "who": "Sundae",
+       "ko": "빨랫줄에 뭐가 널렸던데? 누렇던 게 하얘졌더라. 아니, 원래 하얀 거였나 보지.",
+       "en": "There's something on the washing line. It was yellow, and now it's white. Well, perhaps it was always white."
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Leo",
+       "ko": "먼지.",
+       "en": "Munji."
+      },
+      {
+       "who": "Munji",
+       "ko": "깜짝 선물이었는데! 다 마르면 주려고 했단 말이야! 냄새 맡아 봐, 꽃 냄새 나!",
+       "en": "It was a surprise! I was going to give it back when it dried! Smell it, it smells of flowers!"
+      },
+      {
+       "who": "Leo",
+       "ko": "...내 머리 자국이 없어졌어.",
+       "en": "...The dent is gone."
+      },
+      {
+       "who": "Munji",
+       "ko": "내가 다시 만들어 줄게! 여기! 내가 누우면 되지!",
+       "en": "I'll make you a new one! Here! I'll just lie on it!"
+      },
+      {
+       "who": "Leo",
+       "ko": "...",
+       "en": "..."
+      },
+      {
+       "who": "Leo",
+       "ko": "...반만 써. 넌 저쪽.",
+       "en": "...Half of it. You get that side."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "quiet_day",
+   "giver": "Munji",
+   "after": null,
+   "pay": 45,
+   "title": {
+    "ko": "먼지, 말을 잃다",
+    "en": "Munji Loses Her Voice"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Munji",
+       "ko": "...(뻐끔뻐끔)",
+       "en": "...(mouthing silently)"
+      },
+      {
+       "who": "Leo",
+       "ko": "아침부터 저래. 어제 갈매기랑 싸우다가 목이 나갔어.",
+       "en": "She's been like that since morning. She lost her voice arguing with a seagull."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (좋은 거 아니야?)",
+       "en": "Meow.  (Isn't that good?)"
+      },
+      {
+       "who": "Leo",
+       "ko": "나도 그럴 줄 알았는데. 너무 조용해서 잠이 안 와.",
+       "en": "I thought so too. But it's so quiet I can't sleep."
+      }
+     ]
+    },
+    {
+     "kind": "ask",
+     "goal": {
+      "ko": "먼지 목에 좋은 걸 이웃 세 명한테 물어보기",
+      "en": "Ask three neighbours what is good for a sore throat"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Sundae",
+       "ko": "배를 푹 고아서 꿀을 넣어. 여기, 마침 끓여 놨어. 난 늘 끓여 놔.",
+       "en": "Stew a pear, slowly, with honey. Here, I happen to have some on. I always have some on."
+      },
+      {
+       "who": "Matcha",
+       "ko": "목이 아니라 여기, 엄지 옆을 눌러 줘. 먼지는 가만히 안 있을 테니까 레오가 잡고.",
+       "en": "Not the throat. Press here, beside the thumb. Munji won't sit still, so have Leo hold her."
+      },
+      {
+       "who": "Latte",
+       "ko": "나 녹음 전에 먹는 사탕 있어. 마지막 하나인데... 먼지니까 준다.",
+       "en": "I have a sweet I take before recording. It's my last one... but it's for Munji."
+      }
+     ]
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Munji",
+       "ko": "아. 아아.",
+       "en": "Ah. Aah."
+      },
+      {
+       "who": "Munji",
+       "ko": "야옹!!!",
+       "en": "MEOW!!!"
+      },
+      {
+       "who": "Munji",
+       "ko": "됐다! 됐다! 나 오늘 못 한 말 다 할 거야! 첫 번째! 그 갈매기는 진짜 나빠!",
+       "en": "It's back! It's back! I'm going to say everything I missed today! Number one! That seagull is a bad person!"
+      },
+      {
+       "who": "Leo",
+       "ko": "하아.",
+       "en": "Sigh."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (다시 시끄러워졌네.)",
+       "en": "Meow.  (Loud again.)"
+      },
+      {
+       "who": "Leo",
+       "ko": "응. 이제 잘 수 있겠다.",
+       "en": "Yeah. Now I can sleep."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sunrise",
+   "giver": "Tofu",
+   "after": null,
+   "pay": 50,
+   "title": {
+    "ko": "오운완",
+    "en": "Workout Done"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Tofu",
+       "ko": "너 오늘 운동했어? 숨 쉬기 말고.",
+       "en": "Have you worked out today? Breathing doesn't count."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (은행 벽 탔는데.)",
+       "en": "Meow.  (I climbed a bank.)"
+      },
+      {
+       "who": "Tofu",
+       "ko": "그건 유산소고. 자, 해변까지 뛰자. 나 먼저 가 있을게.",
+       "en": "That's cardio. Come on, let's run to the beach. I'll meet you there."
+      }
+     ]
+    },
+    {
+     "kind": "rush",
+     "goal": {
+      "ko": "두부보다 늦지 않게 해변까지 뛰기",
+      "en": "Run to the beach before Tofu gives up on you"
+     },
+     "place": "Beach",
+     "seconds": 100
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Tofu",
+       "ko": "왔네? 기록 좋은데?",
+       "en": "You made it! Not a bad time."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (넌 땀도 안 났네.)",
+       "en": "Meow.  (You haven't even broken a sweat.)"
+      },
+      {
+       "who": "Tofu",
+       "ko": "...",
+       "en": "..."
+      },
+      {
+       "who": "Tofu",
+       "ko": "...택시 탔어.",
+       "en": "...I took a taxi."
+      },
+      {
+       "who": "Tofu",
+       "ko": "대신 여기서부터 진짜 할 거야. 스트레칭. 일단 눕는 스트레칭부터.",
+       "en": "But from here on I'm doing it for real. Stretching. Starting with the lying-down one."
+      }
+     ]
+    },
+    {
+     "kind": "wait",
+     "goal": {
+      "ko": "두부 옆에서 눕는 스트레칭 하기",
+      "en": "Do the lying-down stretch beside Tofu"
+     },
+     "seconds": 12
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Tofu",
+       "ko": "아, 개운하다. 이 맛에 운동하지.",
+       "en": "Ah, that feels good. This is why I work out."
+      },
+      {
+       "who": "Tofu",
+       "ko": "사진 하나만 찍어 줘. 땀은 바닷물로 할게.",
+       "en": "Take a photo of me? I'll use sea water for the sweat."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "home_parcel",
+   "giver": "Matcha",
+   "after": "side_dishes",
+   "pay": 70,
+   "title": {
+    "ko": "엄마 택배 왔다",
+    "en": "A Parcel from Mum"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "엄마가 택배 보냈어. 조금 보냈다길래 안심했는데.",
+       "en": "My mum sent a parcel. She said it was just a little something."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니, 상자가 나보다 커.",
+       "en": "Honey, the box is bigger than me."
+      },
+      {
+       "who": "Matcha",
+       "ko": "김치 다섯 포기, 멸치볶음, 깻잎, 참기름 세 병. 그리고 내복.",
+       "en": "Five heads of kimchi, anchovies, perilla leaves, three bottles of sesame oil. And thermal underwear."
+      },
+      {
+       "who": "Latte",
+       "ko": "여기 여름인데?",
+       "en": "But it's summer here."
+      },
+      {
+       "who": "Matcha",
+       "ko": "엄마한테 여기는 늘 추운 데야. ...냉장고에 안 들어가. 좀 나눠 줘.",
+       "en": "To my mum, wherever I am is cold. ...It won't fit in the fridge. Hand some out for me."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (내복도?)",
+       "en": "Meow.  (The underwear too?)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "내복은 내 거야.",
+       "en": "The underwear is mine."
+      }
+     ]
+    },
+    {
+     "kind": "job",
+     "goal": {
+      "ko": "이웃 네 명한테 엄마표 반찬 나눠 주기",
+      "en": "Share Mum's cooking with four neighbours"
+     },
+     "count": 4,
+     "said": [
+      {
+       "who": "Tuna",
+       "ko": "헉, 이거 집김치 냄새다. 나 갑자기 본가 가고 싶어.",
+       "en": "Oh. That's home-made kimchi. Suddenly I want to visit my parents."
+      },
+      {
+       "who": "Potato",
+       "ko": "깻잎이다! 이건 두 장 붙어 있어도 안 떼 줄 거야. 다 내 거야.",
+       "en": "Perilla leaves! If two stick together, I'm not sharing either of them."
+      },
+      {
+       "who": "Hotteok",
+       "ko": "참기름을 병째로? 이 집 어머님, 손이 진짜 크시네.",
+       "en": "A whole bottle of sesame oil? Her mother doesn't do things by halves."
+      },
+      {
+       "who": "Sundae",
+       "ko": "간이 딱 맞네. 이 엄마 음식 할 줄 아네. 전화번호 좀 받아 와.",
+       "en": "Seasoned just right. This woman can cook. Get me her phone number."
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "말차한테 돌아가기",
+      "en": "Go back to Matcha"
+     },
+     "place": "Matcha"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Matcha",
+       "ko": "다 줬어? 다들 뭐래?",
+       "en": "All gone? What did they say?"
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (맛있대. 다들 집 생각난대.)",
+       "en": "Meow.  (They loved it. It made them all think of home.)"
+      },
+      {
+       "who": "Matcha",
+       "ko": "...나도 좀 그렇네. 일 년에 한 번 보니까.",
+       "en": "...Me too, a bit. I only see her once a year."
+      },
+      {
+       "who": "Latte",
+       "ko": "전화하자! 지금! 어머니이이! 저 라떼예요! 김치 잘 먹었습니다!",
+       "en": "Let's call her! Right now! Hello, Mother! It's Latte! Thank you for the kimchi!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "야, 거기 지금 새벽 네 시야.",
+       "en": "Hey. It's four in the morning there."
+      },
+      {
+       "who": "Latte",
+       "ko": "...어머니가 괜찮대. 밥 먹었냐고 물어보시는데?",
+       "en": "...She says that's fine. She's asking whether we've eaten."
+      },
+      {
+       "who": "Matcha",
+       "ko": "...줘 봐. 엄마? 어. 먹었어. 어. 내복도 입었어.",
+       "en": "...Give me that. Mum? Yes. We ate. Yes. I'm wearing the underwear."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "late_fan",
+   "giver": "Sundae",
+   "after": null,
+   "pay": 60,
+   "title": {
+    "ko": "늦덕이 무섭다",
+    "en": "Never Too Late to Be a Fan"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Sundae",
+       "ko": "얘, 너 '아홉냥이'라고 알아? 텔레비전에 나오는 애들.",
+       "en": "Dear, do you know Nine Meows? Those children on the television."
+      },
+      {
+       "who": "Player",
+       "ko": "냥.  (아이돌? 갑자기?)",
+       "en": "Meow.  (The idol group? Since when?)"
+      },
+      {
+       "who": "Sundae",
+       "ko": "어제 채널 돌리다가 봤는데, 눈 떠 보니까 아침이더라. 영상을 백 개는 봤어.",
+       "en": "I was flicking through channels last night. Next thing I knew it was morning, and I'd watched a hundred videos."
+      },
+      {
+       "who": "Munji",
+       "ko": "입덕하셨네! 최애가 누구예요?",
+       "en": "You're a fan! Who's your favourite?"
+      },
+      {
+       "who": "Sundae",
+       "ko": "최애가 뭐야. 난 그냥 셋째가 밥을 잘 안 먹는 것 같아서 걱정돼서 그래.",
+       "en": "Favourite? I'm only worried that the third one isn't eating properly."
+      },
+      {
+       "who": "Munji",
+       "ko": "그게 최애예요.",
+       "en": "That's what a favourite is."
+      },
+      {
+       "who": "Sundae",
+       "ko": "응원봉인가 뭔가 하는 게 있어야 된다던데. 어디서 사는지 좀 물어봐 줘.",
+       "en": "I hear I need one of those light sticks. Ask around where to buy one, would you?"
+      }
+     ]
+    },
+    {
+     "kind": "ask",
+     "goal": {
+      "ko": "이웃 세 명한테 응원봉 어디서 파는지 물어보기",
+      "en": "Ask three neighbours where to get a light stick"
+     },
+     "count": 3,
+     "said": [
+      {
+       "who": "Mochi",
+       "ko": "응원봉? 품절이지, 당연히! ...나 하나 더 있긴 한데. 관상용, 보관용, 실사용. 실사용 빌려줄게.",
+       "en": "A light stick? Sold out, obviously! ...I do have a spare. One to show, one to keep, one to use. Borrow the one to use."
+      },
+      {
+       "who": "Beanie",
+       "ko": "포토카드도 챙겨. 셋째? 셋째는 귀한데. ...어머님 드리는 거면 그냥 가져가.",
+       "en": "Take a photo card too. The third one? That's a rare one. ...If it's for her, just have it."
+      },
+      {
+       "who": "Barley",
+       "ko": "나 응원법 알아! 이름을 순서대로 엄청 크게 외치면 돼! 틀려도 돼! 크면 돼!",
+       "en": "I know the fan chant! You shout their names in order, really loud! Wrong is fine! Loud is what counts!"
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "순대한테 돌아가기",
+      "en": "Go back to Sundae"
+     },
+     "place": "Sundae"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Sundae",
+       "ko": "어머, 이게 그거야? 불도 들어오네. 정전 때 쓰면 되겠다.",
+       "en": "Oh my, is this it? It lights up. That'll be handy in a power cut."
+      },
+      {
+       "who": "Munji",
+       "ko": "어머님, 그 전에 스트리밍부터 하셔야 돼요. 음원 순위 올려야죠!",
+       "en": "First you have to stream their songs! We need them at number one!"
+      },
+      {
+       "who": "Sundae",
+       "ko": "그건 벌써 했지. 옆집 전화기로도 틀어 놨어.",
+       "en": "I've done that. I've got it playing on next door's phone as well."
+      },
+      {
+       "who": "Leo",
+       "ko": "무서운 분이시네.",
+       "en": "She's terrifying."
+      },
+      {
+       "who": "Sundae",
+       "ko": "공연하면 도시락 아홉 개 싸 갈 거야. 아니다, 열 개. 셋째는 두 개.",
+       "en": "When they play here I'm bringing nine lunch boxes. No, ten. Two for the third one."
+      },
+      {
+       "who": "Munji",
+       "ko": "나는 여기서 어머님을 팬클럽 회장으로, 이런 선택을 해버려!",
+       "en": "Here I go, making the choice of electing you fan club president!"
+      },
+      {
+       "who": "Sundae",
+       "ko": "회장은 뭐 하는 건데? ...밥 먹이는 거면 내가 잘하지.",
+       "en": "What does a president do? ...If it's feeding people, I'm your cat."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "room_trip",
+   "giver": "Beanie",
+   "after": "night_sea",
+   "pay": 90,
+   "title": {
+    "ko": "방구석 세계여행",
+    "en": "Around the World in One Alley"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Beanie",
+       "ko": "야, 대박. 누가 사진관 배경막을 통째로 버렸어. 도쿄, 뉴욕, 칸쿤, 서울. 네 장 다 멀쩡해.",
+       "en": "Hey, jackpot. Somebody threw out a whole set of photo studio backdrops. Tokyo, New York, Cancún, Seoul. All four in perfect shape."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니! 우리 여행 가자! 지금! 삼 냥으로!",
+       "en": "Honey! Let's go travelling! Now! With three dollars!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "나 저녁에 공부해야 돼. ...네 군데면 얼마나 걸려?",
+       "en": "I have to study tonight. ...How long do four places take?"
+      },
+      {
+       "who": "Beanie",
+       "ko": "소품만 있으면 바로지. 이웃들한테 좀 빌려다 줘.",
+       "en": "No time at all, if we had props. Go and borrow some from the neighbours."
+      }
+     ]
+    },
+    {
+     "kind": "find",
+     "goal": {
+      "ko": "이웃 네 명한테 여행 소품 빌려 오기",
+      "en": "Borrow travel props from four neighbours"
+     },
+     "count": 4,
+     "said": [
+      {
+       "who": "Tuna",
+       "ko": "도쿄? 자, 라멘 그릇. 야근할 때 쓰던 거야. 국물 자국은 추억이고.",
+       "en": "Tokyo? Here, a ramen bowl. From my late nights. The stains are memories."
+      },
+      {
+       "who": "Hotteok",
+       "ko": "뉴욕이면 피자지. 호떡에 치즈 올렸어. 멀리서 보면 똑같아.",
+       "en": "New York means pizza. I put cheese on a hotteok. From a distance it's the same."
+      },
+      {
+       "who": "Potato",
+       "ko": "칸쿤은 파라솔이지. 나 안 써. 밖에 안 나가니까.",
+       "en": "Cancún needs a parasol. I don't use mine. I don't go outside."
+      },
+      {
+       "who": "Sundae",
+       "ko": "서울 가면 배고프다. 김밥 싸 줄게. 열 줄이면 되니?",
+       "en": "You'll be hungry in Seoul. I'll make you gimbap. Are ten rolls enough?"
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "콩이한테 소품 가져가기",
+      "en": "Take the props to Beanie"
+     },
+     "place": "Beanie"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Beanie",
+       "ko": "자, 도쿄! 라멘 먹는 척! ...척만 하라니까, 그릇 비었어.",
+       "en": "Right, Tokyo! Pretend to eat ramen! ...I said pretend, the bowl is empty."
+      },
+      {
+       "who": "Latte",
+       "ko": "다음, 뉴욕! 허니, 바쁜 척해 봐! 커피 들고!",
+       "en": "Next, New York! Honey, look busy! Hold a coffee!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "난 원래 바빠.",
+       "en": "I am busy."
+      },
+      {
+       "who": "Beanie",
+       "ko": "칸쿤! 둘이 좀 붙어 봐. 신혼여행 온 것처럼.",
+       "en": "Cancún! Closer together, you two. Like it's your honeymoon."
+      },
+      {
+       "who": "Latte",
+       "ko": "나는 여기서 어깨에 기대기, 이런 선택을 해버려.",
+       "en": "Here I go, making the choice of leaning on your shoulder."
+      },
+      {
+       "who": "Matcha",
+       "ko": "무거워. ...움직이지 마, 사진 흔들려.",
+       "en": "You're heavy. ...Don't move, you'll blur the picture."
+      },
+      {
+       "who": "Beanie",
+       "ko": "마지막 서울! 어, 김밥 누가 다 먹었어?",
+       "en": "Last one, Seoul! Hey, who ate all the gimbap?"
+      },
+      {
+       "who": "Munji",
+       "ko": "음마 앙 머거써!",
+       "en": "Mmph! Mot me!"
+      },
+      {
+       "who": "Latte",
+       "ko": "허니, 나중에 진짜로 다 가자. 내가 꼭 데려갈게.",
+       "en": "Honey, one day we'll go to all of them for real. I'll take you. I promise."
+      },
+      {
+       "who": "Matcha",
+       "ko": "...여권 사진이나 새로 찍어. 너 저번 거 곰처럼 나왔어.",
+       "en": "...Get a new passport photo first. You look like a bear in the last one."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "street_show",
+   "giver": "Mochi",
+   "after": "bedroom_rap",
+   "pay": 150,
+   "title": {
+    "ko": "밤바다 콘서트",
+    "en": "The Beach Concert"
+   },
+   "steps": [
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Mochi",
+       "ko": "라떼 노래 들었어. 방에서 녹음한 거. 야, 이걸 왜 방에만 둬?",
+       "en": "I heard Latte's song. The one from the bedroom. Why is this staying in a bedroom?"
+      },
+      {
+       "who": "Mochi",
+       "ko": "공연하자. 해변에서. 내가 십 년 차 팬이야. 무대가 뭔지는 내가 알아.",
+       "en": "Let's put on a show. On the beach. I've been a fan for ten years. I know what a stage needs."
+      },
+      {
+       "who": "Latte",
+       "ko": "나 사람들 앞에서 노래해 본 적 없는데... 떨려서 나 가사 다 까먹을 것 같아.",
+       "en": "I've never sung in front of people... I'll be so nervous I'll forget all the words."
+      },
+      {
+       "who": "Mochi",
+       "ko": "관객부터 모으자. 소리 잘 지르는 애들로.",
+       "en": "First we need an audience. The kind that screams."
+      }
+     ]
+    },
+    {
+     "kind": "find",
+     "goal": {
+      "ko": "공연에 올 이웃 다섯 명 초대하기",
+      "en": "Invite five neighbours to the show"
+     },
+     "count": 5,
+     "said": [
+      {
+       "who": "Barley",
+       "ko": "소리 질러도 돼?! 마음껏?! 나 평생 이날만 기다렸어!",
+       "en": "I'm allowed to shout?! As much as I want?! I've waited my whole life for this!"
+      },
+      {
+       "who": "Potato",
+       "ko": "사람 많아? ...맨 뒤에 서도 되면 갈게. 진짜 갈게. 이번엔 진짜.",
+       "en": "Will there be a lot of people? ...If I can stand at the back, I'll come. I'll really come. Really, this time."
+      },
+      {
+       "who": "Sundae",
+       "ko": "공연하면 배고프지. 떡 해 갈게.",
+       "en": "Shows make you hungry. I'll bring rice cakes."
+      },
+      {
+       "who": "Tuna",
+       "ko": "평일이야? ...반차 쓴다.",
+       "en": "On a weekday? ...I'm taking half a day off."
+      },
+      {
+       "who": "Matcha",
+       "ko": "공부해야 돼. ...몇 시인데?",
+       "en": "I have to study. ...What time is it at?"
+      }
+     ]
+    },
+    {
+     "kind": "go",
+     "goal": {
+      "ko": "해변 공연장으로 가기",
+      "en": "Go to the show on the beach"
+     },
+     "place": "Beach"
+    },
+    {
+     "kind": "talk",
+     "lines": [
+      {
+       "who": "Mochi",
+       "ko": "마이크 체크! 하나, 둘! 다 왔지? 자, 소리 질러!",
+       "en": "Mic check! One, two! Is everybody here? Make some noise!"
+      },
+      {
+       "who": "Barley",
+       "ko": "와아아아아아!!",
+       "en": "WAAAAAAAH!!"
+      },
+      {
+       "who": "Latte",
+       "ko": "어... 안녕하세요. 라떼입니다. 이 노래는, 저기 맨 뒤에서 안 온 척하고 있는 고양이한테 바칩니다.",
+       "en": "Um... hello. I'm Latte. This song is for the cat at the very back who is pretending not to be here."
+      },
+      {
+       "who": "Matcha",
+       "ko": "...",
+       "en": "..."
+      },
+      {
+       "who": "Latte",
+       "ko": "\"주머니엔 삼 냥, 근데 네 앞에선 나 사장. 말차 한 잔 시켜 놓고 하루 종일 네 옆자리.\"",
+       "en": "\"Three dollars in my pocket, but with you I'm the boss. One matcha on the table, all day in the seat beside you.\""
+      },
+      {
+       "who": "Latte",
+       "ko": "\"네가 웃으면 만석, 네가 울면 난 휴업. 평생 단골 할게, 도장은 네 발바닥으로.\"",
+       "en": "\"You smile, I'm sold out. You cry, I'm closed. Your regular for life. Stamp my card with your paw.\""
+      },
+      {
+       "who": "Munji",
+       "ko": "야옹!! 앵콜!! 야옹!!",
+       "en": "MEOW!! ENCORE!! MEOW!!"
+      },
+      {
+       "who": "Leo",
+       "ko": "나 지금 우는 거 아니야. 원래 눈이 이래.",
+       "en": "I'm not crying. My eyes are just like this."
+      },
+      {
+       "who": "Latte",
+       "ko": "허니! 어땠어? 별로였어? 나 가사 틀렸지!",
+       "en": "Honey! How was it? Was it bad? I got the words wrong!"
+      },
+      {
+       "who": "Matcha",
+       "ko": "두 군데 틀렸어. ...다 외우고 있으니까 알지.",
+       "en": "Two mistakes. ...I'd know. I have it by heart."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

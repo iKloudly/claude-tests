@@ -1,15 +1,20 @@
-"""Synthesises every sound and tune in the game. No samples are used.
+"""Makes every sound in the game: effects and music by calculation, and the animals and the weather from recordings.
 
-Run with Blender's Python, which has numpy:
-    blender -b --python tools/make_audio.py -- <art folder>
+Run fetch_sounds.py once first. Then, with Blender's Python, which has numpy:
+    blender -b --python tools/make_audio.py -- <art folder> [effects] [voices] [music]
+Without a list it makes all three. To use recordings of your own, see make_voices.py, then make only "voices".
 """
 import os
 import sys
-import wave
 
 import numpy as np
 
-OUT = os.path.join(sys.argv[sys.argv.index("--") + 1], "Audio")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_music
+import make_voices
+
+ART, PARTS = sys.argv[sys.argv.index("--") + 1], sys.argv[sys.argv.index("--") + 2:] or ["effects", "voices", "music"]
+OUT = os.path.join(ART, "Audio")
 SR = 44100
 rng = np.random.default_rng(9)
 
@@ -20,14 +25,7 @@ def t(sec):
 
 def save(name, x, peak=.85):
     x = np.asarray(x, float)
-    x = x / max(1e-9, np.abs(x).max()) * peak
-    if x.ndim == 1:
-        x = x[:, None]
-    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
-        w.setnchannels(x.shape[1])
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes((x * 32767).astype("<i2").tobytes())
+    make_voices.save(os.path.join(OUT, name + ".wav"), x / max(1e-9, np.abs(x).max()) * peak, SR)
 
 
 def band(x, lo, hi, soft=.25):
@@ -60,29 +58,6 @@ def fade(x, sec=.01):
 
 
 # ---------------------------------------------------------------- effects
-def meow(pitch, sec, tilt=1.0):
-    """A voiced buzz through two moving formants."""
-    x = t(sec)
-    k = x / sec
-    f0 = pitch * (1 + .42 * np.sin(np.pi * k ** .7) - .22 * k) * (1 + .012 * np.sin(2 * np.pi * 6.5 * x))
-    ph = sweep(f0)
-    f1, f2 = 420 + 620 * np.sin(np.pi * k ** .8), 2300 - 1000 * k ** tilt
-    y = np.zeros_like(x)
-    for h in range(1, 26):
-        f = f0 * h
-        a = np.exp(-((f - f1) / 260) ** 2) + .55 * np.exp(-((f - f2) / 420) ** 2) + .05
-        y += a * np.sin(ph * h) / h ** .55 * (f < 9000)
-    y += .02 * band(noise(sec), 1500, 6000) * np.sin(np.pi * k)
-    return y * np.sin(np.pi * np.clip(k * 1.04, 0, 1)) ** .55
-
-
-def bark(pitch):
-    x = t(.24)
-    ph = sweep(pitch * (1 + .5 * np.exp(-x * 26)) * (1 - .4 * x / .24))
-    y = sum(np.sin(ph * h) * np.exp(-((pitch * h - 900) / 700) ** 2) for h in range(1, 18))
-    return (y + .5 * band(noise(.24), 400, 2600)) * env(len(x), .008, .07)
-
-
 def hit(lo, sec, grit):
     x = t(sec)
     y = np.sin(sweep(lo * (1 + 2.2 * np.exp(-x * 42)))) * env(len(x), .001, .07)
@@ -90,13 +65,6 @@ def hit(lo, sec, grit):
 
 
 def effects():
-    for i, p in enumerate((520, 600, 455)):
-        save(f"Meow{i + 1}", meow(p, .62 + .1 * i))
-    save("Yowl", np.tanh(2.4 * meow(640, 1.25, .5)))
-    x = t(1.6)
-    save("Purr", fade(band(noise(1.6), 60, 420) * (.35 + .65 * np.maximum(0, np.sin(2 * np.pi * 25 * x))), .1))
-    for i, p in enumerate((230, 185)):
-        save(f"Bark{i + 1}", bark(p))
     for i in range(3):
         n = noise(.19)
         k = t(.19) / .19
@@ -143,6 +111,53 @@ def effects():
     save("Win", sum(np.sin(2 * np.pi * f * h * x) / h ** 2 * np.where(x > s, np.exp(-(x - s) * 3.2), 0) for f, s in ((523, 0), (659, .12), (784, .24), (1047, .36)) for h in (1, 2, 3)), .55)
     x = t(1.3)
     save("Lose", sum(np.sin(sweep(f * (1 - .05 * np.maximum(0, x - s)))) * np.where(x > s, np.exp(-(x - s) * 3), 0) for f, s in ((392, 0), (370, .22), (349, .44), (262, .66))), .55)
+    things()
+
+
+def tones(sec, parts):
+    """Struck tones: when, frequency, how long it rings and how loud."""
+    x = t(sec)
+    return sum(g * np.sin(2 * np.pi * f * np.maximum(0, x - s)) * np.where(x >= s, np.exp(-np.maximum(0, x - s) / d), 0) for s, f, d, g in parts)
+
+
+def things():
+    """What the machines, doors and instruments in town do."""
+    # A coin goes in, something thinks, a can drops and rolls
+    y = tones(1.9, [(.02, 2950, .05, .3), (.10, 3480, .07, .25)])
+    whirr = .05 * band(noise(.6), 80, 420) * np.sin(np.pi * t(.6) / .6)
+    y[int(.35 * SR):][:len(whirr)] += whirr
+    for s, g in ((1.0, 1), (1.13, .45), (1.24, .25), (1.31, .14)):
+        n = hit(105, .3, .7) + .35 * tones(.3, [(0, 1240, .05, 1), (0, 2130, .03, .7), (0, 3310, .02, .5)])
+        a = int(s * SR)
+        y[a:a + len(n)] += g * n
+    save("Vend", fade(y), .6)
+    save("Bell", fade(tones(1.7, [(s, f * h, d / h, g / h) for s, f, d, g in ((0, 659.3, .42, 1), (.42, 523.3, .6, 1)) for h in (1, 2.01, 3.02, 4.2)])), .5)
+    # Lift the receiver, hear the tone, press six buttons
+    x = t(2.3)
+    y = .28 * (np.sin(2 * np.pi * 350 * x) + np.sin(2 * np.pi * 440 * x)) * (x > .12) * (x < .85)
+    for i, (lo, hi) in enumerate(((770, 1336), (697, 1477), (852, 1209), (770, 1209), (941, 1336), (697, 1336))):
+        on = (x > 1.0 + .2 * i) * (x < 1.11 + .2 * i)
+        y += .4 * (np.sin(2 * np.pi * lo * x) + np.sin(2 * np.pi * hi * x)) * on
+    y[:int(.05 * SR)] += band(noise(.05), 1500, 7000) * env(int(.05 * SR), .001, .006)
+    save("Dial", fade(band(y, 280, 3400), .003), .35)
+    # Two paws and then a bottom on the keys
+    y = np.zeros(int(3.2 * SR))
+    for s, keys, v in ((0, (60,), .5), (.22, (63, 64), .6), (.40, (67,), .5), (.72, (70, 71, 72), .7), (1.15, (43, 45, 46, 48, 50), .9)):
+        for k in keys:
+            n = make_music.piano(k, 1.6, v)
+            n = np.interp(np.arange(0, len(n), make_music.SR / SR), np.arange(len(n)), n)
+            a = int(s * SR)
+            y[a:a + len(n)] += n[:len(y) - a]
+    save("Piano", fade(y, .02), .6)
+    # A coin in the fountain
+    y = np.zeros(int(.7 * SR))
+    y[:int(.35 * SR)] += .5 * band(noise(.35), 700, 5200) * env(int(.35 * SR), .004, .06)
+    for _ in range(9):
+        d, f = rng.uniform(.03, .08), rng.uniform(420, 1300)
+        a = int(rng.uniform(.03, .5) * SR)
+        k = t(d) / d
+        y[a:a + len(k)] += rng.uniform(.2, .6) * np.sin(sweep(f * (1 + .9 * k))) * np.sin(np.pi * k) ** 2
+    save("Splash", fade(y), .5)
 
 
 def loops():
@@ -157,11 +172,7 @@ def loops():
     ph = sweep(620 + 520 * lfo)
     ph *= round(ph[-1] / (2 * np.pi)) * 2 * np.pi / ph[-1]
     save("Siren", sum(np.sin(ph * h) / h ** 1.4 for h in (1, 2, 3, 4)), .45)
-    n = noise(6)
-    save("Rain", band(n, 900, 9000) + .5 * band(noise(6), 200, 900), .5)
     x = t(8)
-    surf = (.5 + .5 * np.sin(2 * np.pi * x / 8)) ** 2
-    save("Sea", band(noise(8), 150, 1500) * (.15 + surf), .5)
     hum = band(noise(8), 40, 260) * (1 + .3 * np.sin(2 * np.pi * x / 4))
     birds = np.zeros_like(x)
     for _ in range(16):
@@ -170,200 +181,17 @@ def loops():
         k = t(d) / d
         birds[a:a + len(k)] += np.sin(sweep(p * (1 + .25 * np.sin(np.pi * 3 * k)))) * np.sin(np.pi * k) * rng.uniform(.03, .1)
     save("Day", hum / np.abs(hum).max() * .5 + birds, .45)
-    cr = np.sin(2 * np.pi * 4300 * x) * np.maximum(0, np.sin(2 * np.pi * 15 * x)) ** 2 * (np.sin(2 * np.pi * x / 2) > .1)
-    save("Night", hum / np.abs(hum).max() * .5 + .07 * cr, .4)
+    save("Night", hum, .4)  # The crickets are recordings
     x = t(3)
     save("Screech", band(noise(3), 900, 3200, .1) * (1 + .4 * np.sin(2 * np.pi * 37 * x)), .5)
 
 
-# ---------------------------------------------------------------- music
-def midi(n):
-    return 440 * 2 ** ((n - 69) / 12)
-
-
-class Song:
-    """A looping bar grid. Notes ring past the end and wrap round to the start."""
-
-    def __init__(self, bpm, bars, swing=0.0):
-        self.step = 60 / bpm / 4
-        self.swing = swing
-        self.n = int(bars * 16 * self.step * SR)
-        self.mix = np.zeros((self.n, 2))
-
-    def at(self, s):
-        return (s + (self.swing if int(s) % 2 else 0)) * self.step
-
-    def put(self, step, x, gain, pan=0.0):
-        a = int(self.at(step) * SR)
-        i = (a + np.arange(len(x))) % self.n
-        np.add.at(self.mix, i, np.stack([x * gain * np.sqrt(.5 * (1 - pan)), x * gain * np.sqrt(.5 * (1 + pan))], 1))
-
-    def kick(self, s, g=.9):
-        x = t(.3)
-        self.put(s, np.sin(sweep(48 + 120 * np.exp(-x * 34))) * env(len(x), .001, .09), g)
-
-    def snare(self, s, g=.5):
-        x = t(.22)
-        self.put(s, .5 * np.sin(2 * np.pi * 190 * x) * np.exp(-x * 30) + .5 * band(noise(.22), 1200, 8000) * env(len(x), .001, .05), g)
-
-    def rim(self, s, g=.3):
-        x = t(.06)
-        self.put(s, np.sin(2 * np.pi * 1650 * x) * np.exp(-x * 90), g, .3)
-
-    def hat(self, s, g=.12, open_=False):
-        d = .2 if open_ else .05
-        self.put(s, band(noise(d), 6500, 15000) * env(int(d * SR), .001, .07 if open_ else .012), g, -.3)
-
-    def bass(self, s, note, length, g=.5):
-        x = t(length * self.step + .06)
-        f = midi(note)
-        y = sum(np.sin(2 * np.pi * f * h * x) / h ** (1.1 + 5 * x) for h in range(1, 9))
-        self.put(s, fade(np.tanh(1.4 * y) * np.exp(-x * 1.6), .008), g)
-
-    def keys(self, s, notes, length, g=.16, pan=-.15):
-        """A soft electric piano."""
-        x = t(length * self.step + .5)
-        trem = 1 + .14 * np.sin(2 * np.pi * 4.6 * x)
-        gate = np.minimum(1, np.exp(-(x - length * self.step) * 9))
-        for n in notes:
-            f = midi(n)
-            y = np.sin(2 * np.pi * f * x + 1.3 * np.exp(-x * 5) * np.sin(2 * np.pi * f * 2 * x) + .25 * np.exp(-x * 22) * np.sin(2 * np.pi * f * 14 * x))
-            self.put(s, fade(y * np.exp(-x * 1.3) * trem * gate, .004), g, pan)
-
-    def lead(self, s, note, length, g=.16, pan=.2, kind="horn"):
-        x = t(length * self.step + .08)
-        f = midi(note) * (1 + .006 * np.sin(2 * np.pi * 5.4 * x) * np.minimum(1, x * 4))
-        ph = sweep(f)
-        if kind == "horn":
-            y = sum(np.sin(ph * h) / h ** (1.0 + .8 * np.exp(-x * 14)) for h in range(1, 12))
-            y *= np.minimum(1, x / .035)
-        elif kind == "vibe":
-            y = (np.sin(ph) + .3 * np.sin(4 * ph) * np.exp(-x * 12)) * np.exp(-x * 2.6)
-        else:
-            y = np.sin(ph) + .33 * np.sin(3 * ph) + .2 * np.sin(5 * ph)
-            y *= np.exp(-x * 4)
-        self.put(s, fade(y, .012), g, pan)
-
-    def guitar(self, s, notes, g=.1, pan=.45):
-        """A clipped, choppy strum."""
-        x = t(.09)
-        for k, n in enumerate(notes):
-            f = midi(n)
-            self.put(s, sum(np.sin(2 * np.pi * f * h * x + h) / h for h in range(1, 14)) * np.exp(-x * 34), g, pan)
-
-    def save(self, name):
-        m = self.mix / np.abs(self.mix).max()
-        save(name, np.tanh(1.5 * m), .8)
-
-
-Cm9, Fm9, Ab, G7 = (51, 55, 58, 62), (51, 56, 60, 67), (51, 55, 60, 63), (53, 59, 63, 68)
-
-
-def riff(s, bar, line, **kw):
-    for st, n, ln in line:
-        s.lead(bar * 16 + st, n, ln, **kw)
-
-
-def music():
-    # Menu: slow sunset groove
-    s = Song(84, 8, .22)
-    chords = [(Cm9, 36), (Fm9, 41), (Ab, 44), (G7, 43)] * 2
-    for b, (c, r) in enumerate(chords):
-        o = b * 16
-        s.keys(o, c, 7, .16)
-        s.keys(o + 10, c, 4, .11)
-        for st, n, ln in ((0, r, 3), (6, r + 12, 1), (7, r + 7, 2), (10, r, 2), (14, r + 10, 2)):
-            s.bass(o + st, n - (12 if r > 42 else 0), ln, .42)
-        for q in (0, 7, 10):
-            s.kick(o + q, .7)
-        s.rim(o + 4), s.rim(o + 12)
-        for q in range(0, 16, 2):
-            s.hat(o + q, .07 if q % 4 else .10)
-    for b, line in ((0, [(2, 67, 3), (6, 70, 2), (8, 72, 6)]), (1, [(2, 72, 2), (4, 70, 2), (6, 68, 2), (8, 67, 7)]), (2, [(2, 63, 3), (6, 67, 2), (8, 70, 6)]),
-                    (3, [(2, 71, 4), (8, 74, 7)]), (4, [(2, 75, 3), (6, 74, 2), (8, 72, 6)]), (5, [(2, 72, 2), (4, 75, 2), (6, 77, 2), (8, 75, 7)]), (6, [(2, 74, 3), (6, 72, 2), (8, 70, 6)]), (7, [(4, 67, 3), (8, 71, 7)])):
-        riff(s, b, line, g=.13, kind="vibe")
-    s.save("MusicMenu")
-
-    # Roaming: easy funk
-    s = Song(98, 8, .16)
-    for b, (c, r) in enumerate([(Cm9, 36), (Cm9, 36), (Fm9, 41), (Fm9, 41), (Ab, 32), (G7, 31), (Cm9, 36), (G7, 31)]):
-        o = b * 16
-        for q in (0, 6, 10):
-            s.kick(o + q, .8)
-        s.snare(o + 4, .38), s.snare(o + 12, .38)
-        for q in range(16):
-            s.hat(o + q, .10 if q % 4 == 2 else .045)
-        for st, n, ln in ((0, r, 2), (3, r + 12, 1), (6, r + 10, 1), (8, r, 2), (11, r + 7, 1), (14, r + 10, 1), (15, r + 11, 1)):
-            s.bass(o + st, n, ln, .44)
-        for q in (2, 5, 10, 13):
-            s.guitar(o + q, [n + 12 for n in c[1:]], .06)
-        s.keys(o, c, 5, .10)
-    for b, line in ((2, [(0, 72, 1), (2, 75, 1), (4, 77, 3), (10, 75, 1), (12, 72, 3)]), (4, [(0, 72, 1), (2, 70, 1), (4, 67, 4)]), (6, [(0, 75, 2), (3, 74, 1), (4, 72, 2), (8, 67, 4)])):
-        riff(s, b, line, g=.09)
-    s.save("MusicRoam")
-
-    # Sneaking: walking bass and finger clicks
-    s = Song(104, 8, .3)
-    walk = [36, 39, 41, 42, 43, 46, 48, 46, 41, 44, 46, 47, 43, 42, 41, 38]
-    for b in range(8):
-        o = b * 16
-        for q in range(4):
-            s.bass(o + q * 4, walk[(b * 4 + q) % 16], 3, .42)
-        s.rim(o + 4, .34), s.rim(o + 12, .34)
-        for q in (0, 4, 7, 8, 12, 15):
-            s.hat(o + q, .06)
-        if b % 2:
-            s.keys(o + 6, Cm9 if b % 4 == 1 else Fm9, 2, .10)
-    for b, line in ((0, [(6, 75, 1), (7, 74, 1), (8, 72, 3)]), (2, [(6, 72, 1), (7, 70, 1), (8, 66, 4)]), (4, [(6, 77, 1), (7, 75, 1), (8, 72, 3), (12, 70, 2)]), (6, [(4, 63, 2), (7, 66, 1), (8, 67, 5)])):
-        riff(s, b, line, g=.10, kind="vibe")
-    s.save("MusicSneak")
-
-    # Chases and fights: fast and brassy
-    s = Song(142, 8)
-    for b, r in enumerate((36, 36, 39, 39, 41, 41, 44, 43)):
-        o = b * 16
-        for q in (0, 3, 8, 10):
-            s.kick(o + q, .85)
-        s.snare(o + 4, .5), s.snare(o + 12, .5)
-        if b % 4 == 3:
-            for q in (13, 14, 15):
-                s.snare(o + q, .3)
-        for q in range(0, 16, 2):
-            s.hat(o + q, .11, q % 8 == 6)
-        for q in range(16):
-            if q not in (4, 12):
-                s.bass(o + q, r + (12 if q in (3, 7, 11) else 0) + (10 if q == 14 else 0), .9, .36)
-        for q in (0, 3, 6):
-            for n in (r + 24, r + 27, r + 31):
-                s.lead(o + q, n, 1.2, .055, -.2)
-        for q in (2, 6, 10, 14):
-            s.guitar(o + q, (r + 36, r + 39, r + 43), .05)
-    for b, line in ((2, [(8, 75, 1), (10, 77, 1), (12, 78, 1), (14, 79, 2)]), (6, [(0, 80, 3), (4, 79, 3), (8, 77, 3), (12, 74, 4)])):
-        riff(s, b, line, g=.10)
-    s.save("MusicChase")
-
-    # Heist: tense pulse
-    s = Song(116, 8)
-    for b, r in enumerate((36, 36, 34, 34, 32, 32, 31, 31)):
-        o = b * 16
-        for q in range(16):
-            s.bass(o + q, r + (12 if q % 8 == 6 else 0), .7, .26)
-        s.kick(o, .8), s.kick(o + 8, .8)
-        s.rim(o + 4, .3), s.rim(o + 12, .3)
-        for q in range(16):
-            s.hat(o + q, .09 if q % 4 == 2 else .035)
-        for q, n in enumerate((0, 7, 12, 15, 12, 7, 14, 12)):
-            s.lead(o + q * 2, r + 36 + n, 1.4, .07, .5 * (-1) ** q, "pluck")
-        s.keys(o, (r + 24, r + 27, r + 31), 14, .08)
-    s.save("MusicHeist")
-
-
 os.makedirs(OUT, exist_ok=True)
-effects()
-loops()
-music()
-names = sorted(os.listdir(OUT))
-for n in names:
-    with wave.open(os.path.join(OUT, n)) as w:
-        x = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float) / 32768
-        print(f"AUDIO {n} {w.getnframes() / SR:.2f}s ch{w.getnchannels()} rms {np.sqrt((x ** 2).mean()):.3f} edge {abs(x[0] - x[-1]):.3f}")
+if "effects" in PARTS:
+    effects()
+    loops()
+if "voices" in PARTS:
+    make_voices.make(OUT, os.path.join(ART, "SoundSources"), os.path.join(ART, "Hand"))
+if "music" in PARTS:
+    make_music.make(OUT)
+print("AUDIO made", ", ".join(PARTS), "in", OUT)

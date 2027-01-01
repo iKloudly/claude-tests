@@ -1,0 +1,217 @@
+<!doctype html><meta charset="utf-8">
+<!-- Paints the pictures inside the rooms: photos, posters, game screens, wallpaper, carpets. make_room_art.py photographs this page.
+     ?s=Art|Screens|Wallpaper|Carpet|Crochet|Rug|Floor|Outside   The boxes in Art match ART in room_kit.py -->
+<style>@font-face{font-family:Lilita;src:url(../Content/Data/Fonts/LilitaOne-Regular.ttf)}body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script>
+const S = new URLSearchParams(location.search).get('s') || 'Art', C = document.getElementById('c'), g = C.getContext('2d')
+let seed = 7
+const R = (a = 1, b) => { seed = (seed * 16807) % 2147483647; const t = seed / 2147483647; return b === undefined ? t * a : a + t * (b - a) }
+const pick = a => a[Math.floor(R() * a.length)], T = Math.PI * 2
+const size = (w, h) => { C.width = w; C.height = h }
+const fill = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
+const oval = (x, y, a, b, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r, 0, T); g.fill() }
+const poly = (c, ...p) => { g.fillStyle = c; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill() }
+const line = (c, w, ...p) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.stroke() }
+const grad = (x0, y0, x1, y1, ...c) => { const q = g.createLinearGradient(x0, y0, x1, y1); c.forEach((k, i) => q.addColorStop(i / (c.length - 1), k)); return q }
+const glow = (x, y, r, c) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(1, 'transparent'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r) }
+function words(t, x, y, s, c, o = {}) {
+  g.save(); g.translate(x, y); g.rotate(o.r || 0); g.font = `${o.w || ''} ${s}px ${o.f || 'Lilita'}`; g.textAlign = o.a || 'center'; g.textBaseline = 'middle'
+  if (o.max) { const w = g.measureText(t).width; if (w > o.max) g.scale(o.max / w, 1) }
+  if (o.sh) { g.fillStyle = o.sh; g.fillText(t, s * .06, s * .07) }
+  if (o.st) { g.strokeStyle = o.st; g.lineWidth = s * .16; g.lineJoin = 'round'; g.strokeText(t, 0, 0) }
+  g.fillStyle = c; g.fillText(t, 0, 0); g.restore()
+}
+/** Paints inside a box and leaves everything else alone. Afterwards the paper is aged a little. */
+function cell(x, y, w, h, f, age = .16) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h)
+  if (age) {
+    g.globalCompositeOperation = 'multiply'; const q = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.hypot(w, h) * .55)
+    q.addColorStop(0, '#fff'); q.addColorStop(1, `rgba(150,110,70,${age * 2.4})`); g.fillStyle = q; g.fillRect(0, 0, w, h)
+    for (let i = 0; i < w * h / 900; i++) { g.fillStyle = `rgba(60,40,20,${R(.05)})`; g.fillRect(R(w), R(h), R(1, 4), R(1, 4)) }
+    g.globalCompositeOperation = 'screen'
+    for (let i = 0; i < 10; i++) line(`rgba(255,240,220,${R(.10)})`, R(.5, 2), [R(w), R(h)], [R(w), R(h)])
+  }
+  g.restore()
+}
+/** A cat's or dog's head and shoulders, looking at the painter. s is half the width of the head. */
+function cat(x, y, s, o = {}) {
+  const f = o.fur || '#d98a3d', d = o.dark || '#8a4f1c', b = o.belly || '#f6e8d2', dog = o.dog
+  g.save(); g.translate(x, y); g.scale(s / 100, s / 100)
+  g.fillStyle = grad(0, 60, 0, 330, f, d); g.beginPath(); g.moveTo(-70, 60); g.bezierCurveTo(-170, 130, -190, 260, -190, 340); g.lineTo(190, 340); g.bezierCurveTo(190, 260, 170, 130, 70, 60); g.fill()
+  oval(0, 220, 78, 130, b)
+  if (o.coat) { g.fillStyle = o.coat; g.beginPath(); g.moveTo(-70, 78); g.bezierCurveTo(-190, 130, -215, 260, -215, 340); g.lineTo(-30, 340); g.lineTo(-52, 100); g.fill(); g.beginPath(); g.moveTo(70, 78); g.bezierCurveTo(190, 130, 215, 260, 215, 340); g.lineTo(30, 340); g.lineTo(52, 100); g.fill(); poly('#f4efe4', [-52, 95], [52, 95], [30, 340], [-30, 340]); poly(o.tie || '#8c1f2b', [-14, 110], [14, 110], [22, 250], [0, 280], [-22, 250]) }
+  for (const k of [-1, 1]) {
+    if (dog) { g.fillStyle = d; g.beginPath(); g.moveTo(k * 62, -72); g.bezierCurveTo(k * 150, -90, k * 150, 40, k * 112, 74); g.bezierCurveTo(k * 84, 60, k * 78, 0, k * 62, -72); g.fill() }
+    else { poly(f, [k * 26, -78], [k * 78, -168], [k * 104, -30]); poly('#d98f86', [k * 46, -82], [k * 76, -138], [k * 90, -46]) }
+  }
+  const q = g.createRadialGradient(-20, -40, 10, 0, 0, 125); q.addColorStop(0, o.light || f); q.addColorStop(.6, f); q.addColorStop(1, d); oval(0, 0, 108, 94, q)
+  if (o.stripes) for (const k of [-1, 0, 1]) line(d, 9, [k * 24, -88], [k * 17, -48])
+  if (o.patch) oval(o.patch * 48, -22, 46, 50, d)
+  oval(0, 40, 54, 38, b); for (const k of [-1, 1]) oval(k * 24, 38, 30, 26, b)
+  for (const k of [-1, 1]) {
+    if (o.shut) { g.strokeStyle = '#2a1a12'; g.lineWidth = 7; g.beginPath(); g.arc(k * 44, -14, 18, .15 * Math.PI, .85 * Math.PI); g.stroke() }
+    else { oval(k * 44, -12, 24, dog ? 20 : 25, '#fdf6e4'); oval(k * 43, -10, 18, 20, o.eyes || (dog ? '#6b3f1c' : '#8fb23a')); oval(k * 42, -9, dog ? 11 : 8, 15, '#140d0a'); oval(k * 42 - 6, -17, 5, 5, '#fff') }
+  }
+  dog ? oval(0, 22, 21, 15, '#1c1413') : poly('#c9655e', [-12, 18], [12, 18], [0, 31])
+  line('#3a221a', 5, [0, 31], [0, 45], [-16, 55]); line('#3a221a', 5, [0, 45], [16, 55])
+  if (!dog) for (const k of [-1, 1]) for (const j of [-1, 0, 1]) line('rgba(255,255,255,.75)', 2.5, [k * 38, 38 + j * 8], [k * 118, 30 + j * 20])
+  if (o.collar) { g.strokeStyle = o.collar; g.lineWidth = 17; g.beginPath(); g.ellipse(0, 78, 68, 24, 0, .05 * Math.PI, .95 * Math.PI); g.stroke(); oval(0, 106, 12, 12, '#e7b54a') }
+  if (o.specs) for (const k of [-1, 1]) { g.strokeStyle = '#6d4a24'; g.lineWidth = 6; g.beginPath(); g.arc(k * 44, -11, 32, 0, T); g.stroke() }
+  g.restore()
+}
+function fish(x, y, s, c = '#f0a53a', r = 0) { g.save(); g.translate(x, y); g.rotate(r); g.scale(s / 100, s / 100); poly(c, [66, 0], [122, -42], [106, 0], [122, 42]); oval(0, 0, 92, 38, c); oval(-54, -8, 9, 9, '#fff'); oval(-55, -8, 5, 5, '#111'); for (let i = 0; i < 4; i++) { g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; g.beginPath(); g.arc(-18 + i * 22, 0, 22, -1, 1); g.stroke() } g.restore() }
+function rays(w, h, a, b, x = w / 2, y = h / 2, n = 18) { fill(a, 0, 0, w, h); for (let i = 0; i < n; i += 2) poly(b, [x, y], [x + 3 * h * Math.cos(i * T / n), y + 3 * h * Math.sin(i * T / n)], [x + 3 * h * Math.cos((i + 1) * T / n), y + 3 * h * Math.sin((i + 1) * T / n)]) }
+function automobile(x, y, s, c) {
+  g.save(); g.translate(x, y); g.scale(s / 100, s / 100); g.fillStyle = c; g.beginPath(); g.moveTo(-190, 20); g.bezierCurveTo(-200, -22, -120, -34, -86, -34); g.bezierCurveTo(-52, -84, 54, -88, 84, -34); g.bezierCurveTo(140, -34, 196, -20, 192, 22); g.closePath(); g.fill()
+  g.fillStyle = '#bfe0e4'; g.beginPath(); g.moveTo(-70, -34); g.bezierCurveTo(-44, -72, -8, -72, -4, -72); g.lineTo(-4, -34); g.fill(); g.beginPath(); g.moveTo(4, -34); g.lineTo(4, -72); g.bezierCurveTo(44, -70, 58, -56, 68, -34); g.fill()
+  line('#f3ead6', 5, [-186, -4], [188, -4]); for (const k of [-112, 114]) { oval(k, 24, 36, 36, '#17151a'); oval(k, 24, 20, 20, '#d9d6ce'); oval(k, 24, 8, 8, '#8a8a8a') } oval(-184, 2, 8, 11, '#ffe9a0'); g.restore()
+}
+const photo = (tone, f) => (w, h) => { fill('#f3ead8', 0, 0, w, h); g.save(); g.beginPath(); g.rect(26, 26, w - 52, h - 52); g.clip(); f(w, h); g.globalCompositeOperation = 'color'; g.globalAlpha = tone; fill('#b98a52', 0, 0, w, h); g.restore() }
+const poster = (bg, f) => (w, h) => { fill('#efe3c6', 0, 0, w, h); g.save(); g.translate(18, 18); g.beginPath(); g.rect(0, 0, w - 36, h - 36); g.clip(); typeof bg === 'function' ? bg(w - 36, h - 36) : fill(bg, 0, 0, w - 36, h - 36); f(w - 36, h - 36); g.restore() }
+const OLIVE = { fur: '#a79ab8', dark: '#6f6284', light: '#c9bfd6', belly: '#efe9f4', specs: 1, eyes: '#7f9e4a' }, MUN = { fur: '#e9a24c', dark: '#a8611f', stripes: 1, belly: '#fff3de' }, LEO = { fur: '#8f8a86', dark: '#4e4a4a', belly: '#e9e4dc', stripes: 1, eyes: '#c9a23a' }
+
+const sheets = {
+  Art() {
+    size(4096, 4096); fill('#6b5a48', 0, 0, 4096, 4096)
+    const sea = (w, h, a, b, c) => { fill(grad(0, 0, 0, h * .6, a, b), 0, 0, w, h * .62); fill(c, 0, h * .6, w, h); for (let i = 0; i < 40; i++) fill('rgba(255,255,255,.18)', R(w), R(h * .62, h), R(20, 90), 3) }
+    // 0: the wall over Olive's sofa
+    const wall = [
+      photo(.35, (w, h) => { fill(grad(0, 0, 0, h, '#d9b98a', '#a87f55'), 0, 0, w, h); cat(256, 190, 92, OLIVE); cat(140, 340, 62, MUN); cat(370, 344, 62, { ...LEO, shut: 1 }) }),
+      photo(.55, (w, h) => { sea(w, h, '#223247', '#5b6f86', '#26394b'); glow(400, 90, 120, 'rgba(255,240,200,.9)'); fill('#4a3526', 0, 380, w, 140); for (let i = 0; i < 6; i++) fill('#33241a', i * 92, 380, 4, 140); cat(196, 300, 50, MUN); cat(306, 306, 50, LEO); poly('#a5794a', [110, 330], [400, 330], [380, 446], [130, 446]); poly('#86603a', [110, 330], [60, 366], [90, 378], [130, 340]); words('FISH', 256, 392, 46, '#5a3b1f') }),
+      photo(.6, (w, h) => { sea(w, h, '#a8cbd2', '#efe0c2', '#5e94a0'); poly('#f5f0e4', [320, 90], [320, 300], [450, 300]); poly('#b5482f', [230, 312], [500, 312], [450, 372], [270, 372]); fill('#59412c', 316, 80, 7, 240); cat(170, 270, 78, { ...OLIVE, specs: 0, collar: '#b5482f' }) }),
+      photo(.4, (w, h) => { fill(grad(0, 0, 0, h, '#7d5570', '#e09a63'), 0, 0, w, h); for (let i = 0; i < 9; i++) { poly(pick(['#d9503f', '#f2c14e', '#3f9c98', '#f3ead6']), [30 + i * 54, 70 + Math.sin(i) * 12], [80 + i * 54, 70 + Math.sin(i) * 12], [55 + i * 54, 122]) } [['#e9a24c', 90], ['#8f8a86', 190], ['#f0e6da', 300], ['#4a3d44', 410]].forEach(([c, x], i) => cat(x, 270 + (i % 2) * 46, 58, { fur: c, dark: '#5a4238', shut: i % 2, collar: '#b5482f' })) }),
+      (w, h) => { fill('#efe6cf', 0, 0, w, h); for (let y = 8; y < h; y += 8) for (let x = 8; x < w; x += 8) fill('rgba(120,100,70,.20)', x, y, 4, 4); const X = (t, y, s, c) => words(t, 256, y, s, c, { f: 'Georgia', w: 'bold' }); X('HOME IS', 130, 66, '#a63d33'); X('WHERE THE', 205, 54, '#2f6d68'); X('FISH IS', 282, 66, '#a63d33'); fish(256, 372, 74, '#2f6d68'); for (let i = 0; i < 22; i++) { const q = i * 22 + 24; for (const [x, y] of [[q, 36], [q, 476], [36, q], [476, q]]) { oval(x, y, 7, 7, i % 2 ? '#c2574a' : '#5d8a52') } } },
+      photo(.6, (w, h) => { fill(grad(0, 0, w, h, '#5a6672', '#c7a883'), 0, 0, w, h); cat(256, 250, 105, { fur: '#3f4148', dark: '#1f2026', belly: '#e7e0d6', eyes: '#d9b53a' }); words('R. AGED ONE', 256, 452, 40, '#fff6e0', { f: 'Segoe Script, cursive' }) }),
+      (w, h) => { fill('#2b1d14', 0, 0, w, h); oval(256, 256, 246, 246, '#c69a4c'); oval(256, 256, 226, 226, '#f8f0dc'); for (let i = 0; i < 60; i++) { const a = i * T / 60, r = i % 5 ? 208 : 196; line('#2b1d14', i % 5 ? 3 : 8, [256 + 216 * Math.sin(a), 256 - 216 * Math.cos(a)], [256 + r * Math.sin(a), 256 - r * Math.cos(a)]) } for (let i = 1; i < 13; i++) words(String(i), 256 + 164 * Math.sin(i * T / 12), 256 - 164 * Math.cos(i * T / 12), 48, '#2b1d14', { f: 'Georgia', w: 'bold' }); line('#2b1d14', 14, [256, 256], [170, 190]); line('#2b1d14', 9, [256, 256], [330, 120]); oval(256, 256, 16, 16, '#a63d33') },
+      (w, h) => { fill('#f6efdd', 0, 0, w, h); fill('#b5452f', 0, 0, w, 120); words('NOVEMBER', 256, 62, 74, '#fff4dc'); for (let i = 0; i < 30; i++) { const x = 60 + (i % 7) * 65, y = 172 + Math.floor(i / 7) * 68; words(String(i + 1), x, y, 36, '#4b3a2c'); if (i == 16) { g.strokeStyle = '#c0392b'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 28, 0, T); g.stroke() } if (i < 12) line('rgba(180,60,40,.6)', 4, [x - 18, y - 18], [x + 18, y + 18]) } }]
+    wall.forEach((f, i) => cell(i * 512, 0, 512, 512, f, .13))
+    // 1: past chairmen of the bank, in oils, and its notices
+    const chair = (bg, o) => (w, h) => { const q = g.createRadialGradient(200, 160, 20, 256, 256, 400); q.addColorStop(0, bg); q.addColorStop(1, '#15100c'); g.fillStyle = q; g.fillRect(0, 0, w, h); cat(256, 210, 112, { dog: 1, ...o }); for (let i = 0; i < 900; i++) { g.save(); g.translate(R(w), R(h)); g.rotate(R(T)); fill(`rgba(${R() < .5 ? '255,220,160' : '20,10,0'},${R(.05)})`, 0, 0, R(10, 44), R(2, 7)); g.restore() } }
+    const board = (rows, bg = '#143a34', c = '#e8c266') => (w, h) => { fill(bg, 0, 0, w, h); g.strokeStyle = c; g.lineWidth = 8; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 2; g.strokeRect(34, 34, w - 68, h - 68); rows.forEach(([t, y, s]) => words(t, w / 2, y, s, c, { f: 'Georgia', w: 'bold', max: w - 96 })) }
+    const second = [chair('#6b7a52', { fur: '#6a4a34', dark: '#33221a', coat: '#1d2330', tie: '#7c1f2b' }), chair('#7a4f3c', { fur: '#d9cdb8', dark: '#9a8a72', coat: '#3a1f1c', tie: '#1f4a44' }), chair('#4e6478', { fur: '#2f2a2c', dark: '#151214', coat: '#4a3a24', tie: '#c79a3c' }), chair('#7c6a3c', { fur: '#c07a3a', dark: '#6d3c18', coat: '#22282a', tie: '#5a2c5a' }),
+      board([['FIRST FIDELITY', 110, 58], ['FUR', 185, 84], ['EST. 1887', 260, 40], ['PLEASE QUEUE QUIETLY', 340, 36], ['NO BARKING BEFORE TEN', 400, 34]]), board([['SAVINGS', 95, 60], ['LOANS', 175, 60], ['REGRETS', 255, 60], ['VAULT', 335, 60], ['STAFF ONLY', 415, 44]], '#1c1712'),
+      (w, h) => { fill('#cfe0c0', 0, 0, w, h); for (let i = 0; i < 2; i++) { const y = i * 256; fill('#e4ecd2', 8, y + 8, 496, 240); g.strokeStyle = '#3f6b4a'; g.lineWidth = 6; g.strokeRect(20, y + 20, 472, 216); for (let k = 0; k < 14; k++) { g.lineWidth = 1.5; g.beginPath(); g.ellipse(256, y + 128, 90 + k * 9, 60 + k * 3, k * .22, 0, T); g.stroke() } oval(256, y + 128, 74, 84, '#e4ecd2'); cat(256, y + 116, 44, { dog: 1, fur: '#6f8f6a', dark: '#3f6b4a', belly: '#dce8cc', eyes: '#2f4a36' }); words('9', 74, y + 70, 62, '#3f6b4a'); words('9', 438, y + 192, 62, '#3f6b4a') } },
+      (w, h) => { let x = 0; const cs = ['#7a2f2a', '#27514f', '#c79a3c', '#33415f', '#5b3f5f', '#8a5a34', '#e4d6b4', '#3f5a34', '#a8553a']; for (let row = 0; row < 2; row++) { x = 0; while (x < w) { const b = R(22, 46), c = pick(cs), y = row * 256; fill(c, x, y, b, 256); fill(grad(x, 0, x + b, 0, 'rgba(0,0,0,.45)', 'rgba(255,255,255,.16)', 'rgba(0,0,0,.45)'), x, y, b, 256); const d = c === '#e4d6b4' ? '#7a4a2a' : '#e2c27a'; fill(d, x + 3, y + 30, b - 6, 4); fill(d, x + 3, y + 218, b - 6, 4); words(pick(['KNITS', 'STEWS', 'THE SEA', 'PURR', 'NINE', 'FISH, vol. 2', 'TIDES', 'GARDENS', 'WOOL']), x + b / 2, y + 128, Math.min(24, b * .6), d, { r: -Math.PI / 2, f: 'Georgia', w: 'bold' }); x += b } } }]
+    second.forEach((f, i) => cell(i * 512, 512, 512, 512, f, i < 4 ? .22 : .10))
+    // 2 and 3: posters
+    const P = [
+      poster('#d9a13a', (w, h) => { rays(w, h, '#e0ab48', '#cf8f2e', w / 2, 400); automobile(w / 2, 430, 100, '#a8322a'); words('WRENCH', w / 2, 110, 104, '#f8eed6', { st: '#2b1d1a' }); words('AUTO BODY', w / 2, 200, 66, '#2b1d1a'); words('IT WAS LIKE THAT', w / 2, 580, 42, '#2b1d1a'); words('WHEN WE FOUND IT', w / 2, 630, 42, '#2b1d1a') }),
+      poster('#1f4f55', (w, h) => { oval(w / 2, 330, 180, 180, '#e7ddc6'); oval(w / 2, 330, 172, 172, '#191719'); oval(w / 2, 330, 108, 108, '#c9c4ba'); oval(w / 2, 330, 40, 40, '#a8322a'); for (let i = 0; i < 30; i++) { g.save(); g.translate(w / 2, 330); g.rotate(i * T / 30); fill('#3a373a', 120, -6, 48, 9); g.restore() } words('ROLLWELL', w / 2, 90, 92, '#f2c14e'); words('TYRES FOR', w / 2, 570, 50, '#f3ead6'); words('SUDDEN EXITS', w / 2, 630, 60, '#f3ead6') }),
+      poster('#a63327', (w, h) => { poly('#f2c14e', [w * .5, 180], [w * .82, 380], [w * .5, 580], [w * .18, 380]); words('OIL', w / 2, 370, 170, '#1d1614'); words('CAN', w / 2, 96, 110, '#f7ecd2'); words('SMOOTH AS A LANDING', w / 2, 650, 40, '#f7ecd2') }),
+      poster('#efe3c6', (w, h) => { fill(grad(0, 0, 0, h, '#e8875a', '#f3cf8e', '#4e8f96'), 0, 0, w, h); oval(w / 2, 320, 110, 110, '#fff0c4'); poly('#2f6a70', [0, 470], [w * .35, 330], [w * .7, 470]); poly('#23545c', [w * .3, 480], [w * .75, 300], [w, 440], [w, 480]); fill('#2a3b44', 0, 470, w, h); poly('#d8c7a0', [w * .4, h], [w * .6, h], [w * .52, 470], [w * .49, 470]); automobile(w / 2, 560, 66, '#f3ead6'); words('THE COAST ROAD', w / 2, 80, 56, '#2b1d1a'); words('DRIVE IT SIDEWAYS', w / 2, 670, 44, '#f3ead6') }),
+      poster('#22252e', (w, h) => { for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(150,200,230,.25)'; g.lineWidth = 1; g.strokeRect(i * 40, 0, 40, h); g.strokeRect(0, i * 60, w, 60) } automobile(w / 2, 300, 105, 'rgba(150,200,230,.85)'); words('PLAN B', w / 2, 90, 100, '#bfe3f2'); ['NEW PLATES', 'SAME PAINT', 'DENY EVERYTHING'].forEach((t, i) => words(`${i + 1}. ${t}`, 60, 480 + i * 66, 42, '#bfe3f2', { a: 'left' })) }),
+      poster((w, h) => rays(w, h, '#f4b9c4', '#f7cdd3'), (w, h) => { poly('#fbf3e6', [w * .30, 240], [w * .70, 240], [w * .62, 600], [w * .38, 600]); poly('#f08fa6', [w * .32, 290], [w * .68, 290], [w * .62, 590], [w * .38, 590]); for (const [x, y, r] of [[.38, 236, 58], [.6, 230, 62], [.5, 196, 66]]) oval(w * x, y, r, r * .8, '#fffaf0'); oval(w / 2, 136, 20, 20, '#c0322e'); line('#d9483b', 14, [w * .62, 200], [w * .74, 90]); fill('#fbf3e6', w * .38, 600, w * .24, 16); words('THE USUAL', w / 2, 60, 84, '#a82c3e'); words('MILK. SHAKEN. $3', w / 2, 670, 52, '#a82c3e') }),
+      poster('#2c8c88', (w, h) => { oval(w / 2, 350, 190, 150, '#f3ead6'); poly('#e2a24a', [110, 400], [w - 110, 330], [w - 90, 420], [130, 470]); fill('#c86f35', 120, 420, w - 230, 26); oval(w / 2, 330, 140, 50, '#fff4e0'); for (let i = 0; i < 9; i++) oval(R(130, w - 130), R(300, 350), 9, 9, '#c0322e'); words('PIE OF', w / 2, 80, 80, '#fff4dc'); words('THE DAY', w / 2, 160, 80, '#fff4dc'); words('IT IS FISH', w / 2, 610, 72, '#f2c14e'); }),
+      poster('#f2c14e', (w, h) => { cat(w / 2, 350, 130, { fur: '#f7d6de', dark: '#d48fa2', belly: '#fff', collar: '#2c8c88' }); words("MABEL'S", w / 2, 90, 110, '#a82c3e', { st: '#fff4dc' }); fill('#a82c3e', 0, 560, w, 130); words('OPEN TILL THE COW', w / 2, 596, 44, '#fff4dc'); words('COMES HOME', w / 2, 648, 44, '#fff4dc') }),
+      // The arcade
+      poster(w => 0, (w, h) => { fill(grad(0, 0, 0, h, '#160b3a', '#7b1f7a', '#ff7a59'), 0, 0, w, h); for (let i = 0; i < 90; i++) fill('#fff', R(w), R(300), 2, 2); for (let i = 0; i < 16; i++) line('rgba(90,240,255,.8)', 3, [w / 2 + (i - 8) * 26, 460], [w / 2 + (i - 8) * 170, h]); for (let i = 0; i < 9; i++) line('rgba(90,240,255,.8)', 3, [0, 460 + i * i * 4], [w, 460 + i * i * 4]); fish(w / 2, 300, 150, '#ffd257', -.4); words('SARDINE', w / 2, 86, 108, '#fff', { st: '#e0357f' }); words('DROP', w / 2, 630, 130, '#ffe066', { st: '#e0357f' }) }),
+      poster(w => 0, (w, h) => { rays(w, h, '#1c1033', '#2a1850'); oval(w / 2, 360, 176, 176, '#ff3c5f'); glow(w / 2, 360, 260, 'rgba(255,60,95,.6)'); cat(w / 2, 390, 100, { fur: '#2b2238', dark: '#0f0a18', belly: '#4a3d5c', eyes: '#ffe066' }); words('LASER', w / 2, 90, 120, '#ff5c7a', { st: '#fff' }); words('IT CANNOT BE CAUGHT', w / 2, 650, 40, '#fff') }),
+      poster(w => 0, (w, h) => { fill('#0d2c3a', 0, 0, w, h); for (let i = 0; i < 60; i++) fill(pick(['#ffb347', '#59d3c2', '#ff6f91', '#c7a3ff']), Math.floor(R(12)) * 40, 470 + Math.floor(R(5)) * 40, 38, 38); cat(w / 2, 270, 96, { fur: '#c9b7a0', dark: '#7d6a54', stripes: 1 }); poly('#b98a52', [100, 330], [w - 100, 330], [w - 130, 450], [130, 450]); words('BOX', w / 2, 86, 130, '#ffb347', { st: '#401f10' }) ; words('IF I FITS', w / 2, 400, 60, '#fff4dc') }),
+      poster(w => 0, (w, h) => { fill(grad(0, 0, 0, h, '#0a3d3a', '#0f1230'), 0, 0, w, h); for (let i = 0; i < 6; i++) { const a = i * 1.1; g.strokeStyle = pick(['#ff5ca8', '#59f0e0', '#ffe066']); g.lineWidth = 12; g.beginPath(); g.arc(w / 2, 380, 40 + i * 32, a, a + 4.6); g.stroke() } words('YARN', w / 2, 90, 130, '#59f0e0', { st: '#0a1a2a' }); words('SPIRAL', w / 2, 650, 100, '#ff5ca8', { st: '#0a1a2a' }) }),
+      poster(w => 0, (w, h) => { rays(w, h, '#ffcf3f', '#ffb52e'); words('HIGH', w / 2, 100, 120, '#5a1f8a'); words('SCORES', w / 2, 200, 104, '#5a1f8a');['BIT  999,999', 'BIT  999,998', 'BIT  999,997', 'LEO        4'].forEach((t, i) => words(t, w / 2, 320 + i * 80, 56, '#1d1030')) }),
+      poster('#efe3c6', (w, h) => { words('WET PAWS', w / 2, 100, 88, '#1f4f55'); words('BANKRUPT PARTS', w / 2, 200, 60, '#1f4f55'); cat(w / 2, 400, 110, { fur: '#8f8a86', dark: '#4e4a4a', shut: 1 }); words('NO FLOAT, NO FEE', w / 2, 650, 50, '#a63327') }),
+      poster('#efe3c6', (w, h) => { fill('#143a34', 0, 0, w, h); words('SAVE!', w / 2, 100, 150, '#e8c266'); cat(w / 2, 360, 118, { dog: 1, fur: '#b07a45', dark: '#5c3618', coat: '#1d2330' }); words('YOUR MONEY IS', w / 2, 590, 50, '#f3ead6'); words('MOSTLY SAFE', w / 2, 648, 58, '#e8c266') }),
+      poster('#efe3c6', (w, h) => { words('LOST', w / 2, 90, 150, '#a63327'); fill('#cbbd9c', 70, 180, w - 140, 300); fish(w / 2, 330, 130, '#d9a441'); words('SOLID GOLD. UGLY.', w / 2, 540, 50, '#2b1d1a'); words('ASK FOR A. BARKS', w / 2, 610, 48, '#2b1d1a') })]
+    P.forEach((f, i) => cell((i % 8) * 512, 1024 + Math.floor(i / 8) * 768, 512, 768, f, .12))
+    // 4: the sides of the arcade cabinets
+    const names = ['SARDINE DROP', 'LASER POINTER', 'NINE LIVES', 'VACUUM ATTACK', 'YARN SPIRAL', 'BOX INVADERS'], pal = [['#ff8a3c', '#2a1a6b', '#ffe066'], ['#e8264f', '#160b2a', '#fff'], ['#1fa39a', '#0c2340', '#ffd257'], ['#7a35c9', '#1a0f33', '#7ef7e6'], ['#ff5ca8', '#13343b', '#59f0e0'], ['#e0b02e', '#3a1d12', '#fff4dc']]
+    pal.forEach(([a, b, c], i) => cell(i * 512, 2560, 512, 1024, (w, h) => {
+      fill(grad(0, 0, 0, h, b, b, a), 0, 0, w, h)
+      for (let k = 0; k < 7; k++) poly(k % 2 ? a : c, [-60, 560 + k * 74], [w + 60, 300 + k * 74], [w + 60, 336 + k * 74], [-60, 600 + k * 74])
+      for (let k = 0; k < 70; k++) oval(R(w), R(420), R(1, 4), R(1, 4), c)
+      if (i == 0) fish(w / 2, 300, 170, c, -.6); else if (i == 1) { glow(w / 2, 280, 240, a); oval(w / 2, 280, 40, 40, '#fff') } else if (i == 3) { oval(w / 2, 300, 150, 150, a); oval(w / 2, 300, 96, 96, b); oval(w / 2, 300, 46, 46, c) } else cat(w / 2, 300, 120, { fur: a, dark: b, belly: c, eyes: '#fff' })
+      words(names[i].split(' ')[0], w / 2, 760, 110, '#fff', { st: b, r: -.27, max: 480 }); words(names[i].split(' ')[1], w / 2, 870, 100, c, { st: b, r: -.27, max: 440 })
+    }, 0))
+    // Lit signs over the screens
+    names.forEach((n, i) => cell(3072 + (i % 2) * 512, 2560 + Math.floor(i / 2) * 170, 512, 170, (w, h) => { fill(grad(0, 0, 0, h, pal[i][0], pal[i][1]), 0, 0, w, h); for (let k = 0; k < 14; k++) oval(20 + k * 36, 12, 6, 6, '#fff6c8'); words(n, w / 2, 92, 84, '#fff', { st: pal[i][1], max: 470 }) }, 0))
+    // Lit menus behind the milk bar's counter
+    const menu = (head, rows, a, b) => (w, h) => { fill('#fff6e2', 0, 0, w, h); fill(a, 0, 0, w, 104); words(head, w / 2, 54, 80, '#fff6e2'); rows.forEach(([t, p], i) => { const x = i % 2 ? w / 2 + 24 : 40, y = 162 + Math.floor(i / 2) * 82; words(t, x, y, 42, '#3a2320', { a: 'left', max: 330 }); words(p, x + w / 2 - 74, y, 46, b, { a: 'right' }); fill('rgba(60,30,20,.25)', x, y + 30, w / 2 - 74, 3) }) }
+    cell(3072, 3072, 1024, 512, menu('SHAKES', [['Plain', '$2'], ['Very plain', '$2'], ['Strawberry', '$3'], ['Anchovy', '$3'], ['Double cream', '$4'], ['Triple cream', '$5'], ['Cream', '$6'], ['The Olive', '$1'], ['Regret', 'free'], ['Leo Special (nap)', '$2']], '#cf4f63', '#cf4f63'), 0)
+    cell(3072, 3584, 1024, 512, menu('PLATES', [['Tuna melt', '$5'], ['Tuna, unmelted', '$4'], ['Pie', '$3'], ['Somebody else\u2019s pie', '$2'], ['Fish & chips', '$6'], ['Hold the chips', '$6'], ['Toast', '$1'], ['Bacon (theoretical)', '$7'], ['Gravy', '$1'], ['More gravy', '$1']], '#2c8c88', '#2c8c88'), 0)
+    // 5: odds and ends
+    cell(0, 3584, 1024, 512, (w, h) => { fill('#b98d58', 0, 0, w, h); for (let y = 16; y < h; y += 32) for (let x = 16; x < w; x += 32) oval(x, y, 4, 4, '#5e4022') }, .12)
+    const mags = [['PURR', '#c2413b'], ['TIDE', '#2c7f8c'], ['NAP', '#d9a13a'], ['KNIT', '#7a5a9a']]
+    mags.forEach(([t, c], i) => cell(1024 + i * 256, 3584, 256, 340, (w, h) => { fill(c, 0, 0, w, h); cat(w / 2, 200, 62, pick([OLIVE, MUN, LEO])); words(t, w / 2, 46, 78, '#fff6e2') }, .1))
+    cell(2048, 3584, 512, 256, (w, h) => { fill('#f3ecd9', 0, 0, w, h); for (let i = 0; i < 9; i++) line('#5a4a3a', 2, [30, 40 + i * 22], [R(300, 480), 40 + i * 22]); words('LEASE', 410, 200, 50, '#a63327', { r: -.3 }) })
+    cell(2560, 3584, 512, 256, (w, h) => { fill('#f4ecd8', 0, 0, w, h); g.strokeStyle = '#1b1b1b'; g.lineWidth = 8; g.strokeRect(10, 10, w - 20, h - 20); words('MEOW-9', w / 2, 142, 140, '#1c2a4a', { max: 440 }); words('HARBOUR TOWN', w / 2, 46, 34, '#a63327') }, .06)
+    cell(2048, 3840, 512, 256, (w, h) => { fill('#7c1f24', 0, 0, w, h); for (let i = 0; i < 26; i++) for (let j = 0; j < 9; j++) { g.strokeStyle = 'rgba(232,194,102,.55)'; g.lineWidth = 2; g.strokeRect(i * 20 + (j % 2) * 10, j * 30, 10, 14) } }, .1)
+    cell(2560, 3840, 512, 256, (w, h) => { fill('#e9dcc0', 0, 0, w, h); fill('#c64b3c', 0, 0, w, 60); words('CREAM CRACKERS', w / 2, 32, 46, '#fff6e2'); fish(150, 160, 90, '#2c7f8c'); words('SARDINES', 360, 130, 50, '#2c7f8c'); words('in oil', 360, 190, 44, '#8a5a34') })
+    cell(1024, 3924, 1024, 172, (w, h) => { ['#c2413b', '#e8c266', '#2c7f8c', '#f3ecd9', '#5b7f4a', '#d97a3a', '#7a5a9a', '#3a2a24'].forEach((c, i) => { fill(c, i * 128, 0, 128, h); fill('#f8f0dc', i * 128, 50, 128, 76); words(['TEA', 'FLOUR', 'TUNA', 'SALT', 'PEAS', 'JAM', 'TREATS', 'STOCK'][i], i * 128 + 64, 88, 40, c === '#f3ecd9' ? '#a63327' : c, { max: 112 }) }) }, .08)
+  },
+  Screens() {
+    size(2048, 1024)
+    const N = 128, k = 4
+    const px = (c, x, y, w = 1, h = 1) => fill(c, Math.round(x) * k, Math.round(y) * k, w * k, h * k)
+    const F = (c, x, y, d = 1) => { for (const [a, b, w] of [[2, 0, 5], [1, 1, 7], [0, 2, 9], [1, 3, 7], [2, 4, 5]]) px(c, x + (d > 0 ? a : 9 - a - w + 2), y + b, w); px(c, x + (d > 0 ? 9 : -1), y + 1, 2, 3); px('#101010', x + (d > 0 ? 2 : 8), y + 1) }
+    const K = (c, x, y) => { px(c, x, y, 2, 2); px(c, x + 6, y, 2, 2); px(c, x, y + 2, 8, 6); px('#101018', x + 1, y + 4); px('#101018', x + 6, y + 4); px(c, x + 1, y + 8, 6, 5); px(c, x + 8, y + 7, 1, 5) }
+    const hud = (a, t) => { words(a, 12, 26, 34, '#fff', { a: 'left' }); words(t, 500, 26, 34, '#ffe066', { a: 'right' }) }
+    const games = [
+      () => { fill('#120a3a', 0, 0, 512, 512); for (let i = 0; i < 15; i++) F(pick(['#ffd257', '#ff7a59', '#59f0e0']), R(112), R(16, 96)); px('#7b3fe0', 0, 118, 128, 10); K('#fff', 58, 104); px('#c98a3a', 52, 100, 20, 4); hud('SCORE 4210', 'x9') },
+      () => { fill('#071a12', 0, 0, 512, 512); for (let i = 0; i < 16; i++) { px('#0f3a26', i * 8, 0, 1, 128); px('#0f3a26', 0, i * 8, 128, 1) } glow(330, 210, 120, '#ff2a4a'); px('#fff', 80, 50, 5, 5); K('#ffb347', 30, 80); K('#c7c7d7', 96, 92); hud('CATCH IT', '0') },
+      () => { fill('#58b7e8', 0, 0, 512, 512); px('#d97a4a', 0, 104, 128, 24); for (let i = 0; i < 5; i++) { px('#8a4530', i * 28, 60 + (i % 2) * 18, 20, 5); px('#ffd257', i * 28 + 8, 50 + (i % 2) * 18, 4, 4) } K('#f0a53a', 36, 91); px('#7a7a88', 90, 94, 16, 10); px('#ff3a3a', 94, 90, 8, 4); for (let i = 0; i < 9; i++) px('#ff5c7a', 4 + i * 7, 14, 5, 5); hud('', '1-9') },
+      () => { fill('#1a0f33', 0, 0, 512, 512); for (let i = 0; i < 24; i++) px('#2e1d57', (i % 6) * 22, Math.floor(i / 6) * 32, 20, 30); for (const [x, y] of [[20, 30], [60, 24], [98, 34]]) { px('#e8264f', x, y, 18, 12); px('#444', x + 4, y + 12, 10, 4); px('#ffe066', x + 3, y + 3, 4, 4); px('#ffe066', x + 11, y + 3, 4, 4) } K('#7ef7e6', 58, 104); px('#fff', 62, 70, 1, 14); hud('WAVE 3', '12800') },
+      () => { fill('#08202a', 0, 0, 512, 512); for (let a = 0; a < 60; a += .05) px(a < 40 ? '#ff5ca8' : '#59f0e0', 64 + a * Math.cos(a) * .95, 70 + a * Math.sin(a) * .8, 2, 2); K('#ffe066', 60, 62); hud('SPIN', '77') },
+      () => { fill('#1a0d06', 0, 0, 512, 512); for (let j = 0; j < 4; j++) for (let i = 0; i < 8; i++) if (R() < .85) { px(['#e0b02e', '#d97a3a', '#59d3c2', '#ff6f91'][j], 8 + i * 14, 18 + j * 13, 10, 8); px('#1a0d06', 12 + i * 14, 18 + j * 13, 1, 8) } K('#fff', 50, 106); px('#fff', 54, 80, 1, 10); hud('BOXES 26', 'HI 9999') },
+      () => { rays(512, 512, '#e0357f', '#c4246c', 256, 200); words('INSERT', 256, 170, 116, '#fff', { st: '#3a0a3a' }); words('FISH', 256, 300, 150, '#ffe066', { st: '#3a0a3a' }); words('1 PLAYER   9 LIVES', 256, 440, 44, '#fff') },
+      () => { fill('#05070f', 0, 0, 512, 512); ['BIT 999999', 'BIT 999998', 'MUN 031000', 'OLV 020100', 'LEO 000004'].forEach((t, i) => words(`${i + 1}  ${t}`, 256, 150 + i * 70, 50, ['#ffe066', '#ff7a59', '#ff5ca8', '#59f0e0', '#9aa'][i], { f: 'Consolas', w: 'bold' })); words('BEST CATS', 256, 60, 70, '#fff') }]
+    games.forEach((f, i) => cell((i % 4) * 512, Math.floor(i / 4) * 512, 512, 512, () => { f(); for (let y = 0; y < 512; y += 4) fill('rgba(0,0,0,.22)', 0, y, 512, 1.6); const q = g.createRadialGradient(256, 256, 160, 256, 256, 380); q.addColorStop(0, 'transparent'); q.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = q; g.fillRect(0, 0, 512, 512) }, 0))
+  },
+  Wallpaper() { // Rose sprigs and small fish on a faded stripe
+    size(1024, 1024); fill('#d8cfae', 0, 0, 1024, 1024)
+    for (let i = 0; i < 8; i++) { fill('#cfc6a2', i * 128, 0, 64, 1024); fill('rgba(140,120,80,.35)', i * 128, 0, 2, 1024); fill('rgba(140,120,80,.35)', i * 128 + 62, 0, 2, 1024) }
+    const sprig = (x, y, m) => { g.save(); g.translate(x, y); g.scale(m, 1); line('#6d7f52', 5, [0, 60], [10, 20], [-4, -20]); line('#6d7f52', 4, [8, 24], [44, 0]); for (const [a, b, r] of [[-26, 30, .6], [30, 38, -.6], [-24, -6, .9], [26, -26, -.4], [58, 14, .2]]) oval(a, b, 18, 8, pick(['#7d8f5d', '#8b9b69', '#6d7f52']), r); for (const [a, b, r] of [[-4, -34, 25], [46, -8, 17]]) { oval(a, b, r, r, '#b4655a'); oval(a - r * .1, b, r * .75, r * .7, '#c97f70'); oval(a, b - r * .1, r * .48, r * .44, '#dba08e'); oval(a + 1, b - r * .12, r * .2, r * .2, '#a9564c') } g.restore() }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 256 + 32 + (j % 2) * 128, y = j * 256 + 128; for (const q of [0, -1024]) sprig(x + q, y, j % 2 ? 1 : -1); fish((x + 128) % 1024, y, 30, '#8f9f86', .25) }
+    for (let i = 0; i < 9000; i++) fill(`rgba(${R() < .5 ? '255,250,230' : '90,70,40'},${R(.10)})`, R(1024), R(1024), R(1, 3), R(1, 3))
+  },
+  Carpet() { // The kind that only arcades and bowling alleys ever had
+    size(1024, 1024); fill('#14102c', 0, 0, 1024, 1024); const c = ['#28c7d9', '#f0418e', '#ffc13d', '#7d4be0', '#ff7a3c']
+    const nine = f => { for (const a of [-1024, 0, 1024]) for (const b of [-1024, 0, 1024]) { g.save(); g.translate(a, b); f(); g.restore() } }
+    for (let i = 0; i < 46; i++) { const x = R(1024), y = R(1024), q = pick(c), r = R(T), s = R(.7, 1.5), k = i % 6, n = R(5, 9) | 0
+      nine(() => { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s)
+        if (k == 0) { g.strokeStyle = q; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); for (let t = 0; t < 60; t++) g.lineTo(t * 2.6 - 78, Math.sin(t * .42) * 20); g.stroke() }
+        else if (k == 1) { g.strokeStyle = q; g.lineWidth = 8; g.beginPath(); for (let t = 0; t < 70; t++) g.lineTo(t * .75 * Math.cos(t * .28), t * .75 * Math.sin(t * .28)); g.stroke() }
+        else if (k == 2) { oval(0, 0, 26, 21, q); for (const [a, b] of [[-28, -26], [-10, -38], [12, -38], [29, -25]]) oval(a, b, 9, 11, q) }
+        else if (k == 3) { line(q, 7, [-50, 0], [44, 0]); for (let t = 0; t < 5; t++) line(q, 6, [-30 + t * 15, -17 + t], [-30 + t * 15, 17 - t]); poly(q, [-50, 0], [-74, -20], [-74, 20]); oval(52, 0, 17, 15, q); oval(56, -3, 4, 4, '#14102c') }
+        else if (k == 4) { oval(0, 0, 27, 27, q); g.strokeStyle = '#fff3d0'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, 48, 13, -.4, 0, T); g.stroke() }
+        else { g.fillStyle = q; g.beginPath(); for (let t = 0; t < n * 2; t++) g.lineTo((t % 2 ? 14 : 36) * Math.cos(t * Math.PI / n), (t % 2 ? 14 : 36) * Math.sin(t * Math.PI / n)); g.fill() }
+        g.restore() }) }
+    for (let i = 0; i < 60000; i++) fill(`rgba(${R() < .4 ? '255,255,255' : '0,0,0'},${R(.13)})`, R(1024), R(1024), 2, 2)
+  },
+  Crochet() { // Granny squares
+    size(1024, 1024); const rings = ['#e8b04a', '#c4503f', '#3f8f8a', '#d98fa0', '#7f9a55', '#8a6a9f', '#e07f3f']
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = i * 256, y = j * 256; fill('#e9dfc8', x, y, 256, 256); const q = [pick(rings), pick(rings), pick(rings), '#efe6d2']
+      for (let r = 5; r > 0; r--) { const h = r * 22 + 8, c = r > 4 ? '#efe6d2' : q[(r + 2) % 3]; for (let s = 0; s < 4; s++) { g.save(); g.translate(x + 128, y + 128); g.rotate(s * T / 4); for (let k = -r; k <= r; k++) for (let b = -1; b < 2; b++) { const u = k * 22 + b * 6.4; if (Math.abs(u) > h) continue; g.fillStyle = 'rgba(40,20,10,.55)'; g.beginPath(); g.ellipse(u + 1.5, -h + 2, 4.6, 12, b * .16, 0, T); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(u, -h, 3.9, 11.5, b * .16, 0, T); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(u - 1, -h - 1, 1.3, 8, b * .16, 0, T); g.fill() } g.restore() } }
+      oval(x + 128, y + 128, 15, 15, q[0]); for (let k = 0; k < 32; k++) for (const [a, b, r] of [[x + k * 8 + 4, y + 4, 0], [x + 4, y + k * 8 + 4, 1.57]]) { oval(a, b, 5, 3, '#c9b896', r + .5) } }
+  },
+  Rug() { // A worn Turkish carpet with one mistake in it, which is a fish
+    size(2048, 1366); const W = 2048, H = 1366; fill('#7a2a26', 0, 0, W, H)
+    const band = (m, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(m, m, W - 2 * m, H - 2 * m) }
+    band(34, 68, '#23364a'); band(76, 12, '#e2c890'); band(140, 104, '#8f3a2c'); band(200, 12, '#e2c890'); band(222, 26, '#23364a')
+    const lozenge = (x, y, a, b, c) => poly(c, [x - a, y], [x, y - b], [x + a, y], [x, y + b])
+    const side = (n, f) => { for (let i = 0; i < n; i++) f(i) }
+    side(25, i => { const x = 140 + i * (W - 280) / 24; for (const y of [140, H - 140]) { lozenge(x, y, 32, 40, i % 2 ? '#e2c890' : '#2f6a66'); lozenge(x, y, 18, 23, i % 2 ? '#a8432f' : '#e2c890'); lozenge(x, y, 7, 9, '#23364a') } }); side(16, i => { const y = 190 + i * (H - 380) / 15; for (const x of [140, W - 140]) { lozenge(x, y, 40, 30, i % 2 ? '#e2c890' : '#2f6a66'); lozenge(x, y, 23, 17, i % 2 ? '#a8432f' : '#e2c890') } })
+    side(60, i => { for (const y of [34, H - 34]) poly('#e2c890', [i * 35 - 10, y - 14], [i * 35 + 6, y], [i * 35 - 10, y + 14]) })
+    for (let i = 0; i < 190; i++) { const x = R(270, W - 270), y = R(270, H - 270), c = pick(['#e2c890', '#2f6a66', '#c9793f', '#23364a']); for (let k = 0; k < 6; k++) oval(x + 13 * Math.cos(k * T / 6), y + 13 * Math.sin(k * T / 6), 7, 7, c); oval(x, y, 6, 6, '#7a2a26') }
+    for (const [a, b, c] of [[430, 330, '#23364a'], [395, 300, '#e2c890'], [375, 282, '#2f6a66'], [290, 214, '#e2c890'], [272, 198, '#a8432f'], [170, 120, '#e2c890'], [150, 104, '#23364a']]) lozenge(W / 2, H / 2, a, b, c)
+    side(16, i => { const a = i * T / 16; oval(W / 2 + 235 * Math.cos(a), H / 2 + 172 * Math.sin(a), 13, 13, '#e2c890') }); fish(W / 2, H / 2, 74, '#e2c890')
+    for (let y = 0; y < H; y += 4) fill(`rgba(0,0,0,${R(.05, .17)})`, 0, y, W, 2); for (let i = 0; i < 26; i++) glow(R(W), R(H), R(90, 260), `rgba(235,215,180,${R(.10)})`); for (let i = 0; i < 90000; i++) fill(`rgba(${R() < .5 ? '255,235,200' : '20,5,0'},${R(.14)})`, R(W), R(H), 2, 3)
+  },
+  Floor() { // The whole floor of the garage: 16 m wide and 13 m deep, with the door at the bottom. Multiplied over the concrete
+    size(2048, 1664); fill('#b9b7b0', 0, 0, 2048, 1664); const M = 128
+    for (let i = 1; i < 4; i++) line('rgba(40,38,36,.5)', 5, [i * 4 * M, 0], [i * 4 * M, 1664]); for (let i = 1; i < 3; i++) line('rgba(40,38,36,.5)', 5, [0, i * 4.4 * M], [2048, i * 4.4 * M])
+    for (let i = 0; i < 260; i++) glow(R(2048), R(1664), R(50, 320), `rgba(${R() < .7 ? '40,36,32' : '225,220,205'},${R(.12)})`)
+    for (const [x, w] of [[3.6, .1], [7.1, .1], [9, .1], [12.5, .1]]) { fill('rgba(214,160,40,.85)', x * M, 2.2 * M, w * M, 6 * M) } for (let i = 0; i < 26; i++) poly(i % 2 ? '#d9a42c' : '#26241f', [(i * .62) * M, 1664], [(i * .62 + .62) * M, 1664], [(i * .62 + .92) * M, 1612], [(i * .62 + .30) * M, 1612])
+    for (const x of [7.15, 8.75]) for (let k = 0; k < 40; k++) line(`rgba(20,18,18,${R(.04, .14)})`, R(8, 24), [x * M + R(-18, 18), 1664], [x * M + R(-30, 30), R(300, 1100)])
+    for (let i = 0; i < 26; i++) { const x = R(2048), y = R(1400), s = R(14, 88); g.save(); g.filter = 'blur(3px)'; for (let k = 0; k < 9; k++) oval(x + R(-s, s) * .8, y + R(-s, s) * .6, s * R(.3, .9), s * R(.3, .8), `rgba(18,14,12,${R(.10, .4)})`); g.restore() }
+    for (let i = 0; i < 60000; i++) fill(`rgba(${R() < .5 ? '255,255,255' : '0,0,0'},${R(.10)})`, R(2048), R(1664), R(1, 3), R(1, 3)); for (let i = 0; i < 30; i++) line('rgba(30,28,26,.45)', R(1, 2.5), ...(() => { let x = R(2048), y = R(1664); return Array.from({ length: 9 }, () => [x += R(-60, 60), y += R(-60, 60)]) })())
+    for (let k = 0; k < 14; k++) { g.save(); g.translate(1100 + k * 44 + R(-6, 6), 1250 - k * 58 + (k % 2) * 26); g.rotate(.55); const c = 'rgba(190,70,40,.55)'; oval(0, 0, 11, 9, c); for (const [a, b] of [[-11, -11], [-4, -16], [5, -16], [12, -10]]) oval(a, b, 3.6, 4.6, c); g.restore() }
+  },
+  Outside() { // What a window shows: the street, far out of focus
+    size(1024, 1024); g.filter = 'blur(14px)'; fill(grad(0, 0, 0, 1024, '#9cc7dc', '#f6e6c4', '#f0cf9a'), -40, -40, 1100, 1100)
+    for (let i = 0; i < 9; i++) { const x = i * 124 - 40, h = R(330, 600), c = pick(['#d98f6a', '#e6c79a', '#c9705a', '#8fb3ae', '#e9d6b4']); fill(c, x, 1024 - h, 118, h); fill('rgba(120,60,40,.6)', x - 6, 1024 - h - 20, 130, 34); for (let a = 0; a < 3; a++) for (let b = 0; b < 5; b++) fill('rgba(70,90,110,.65)', x + 14 + a * 34, 1024 - h + 40 + b * 84, 20, 46) }
+    for (let i = 0; i < 9; i++) oval(R(1024), R(760, 1000), R(60, 130), R(50, 110), pick(['#6f8f52', '#88a562', '#557a48'])); fill('#cbb592', -20, 960, 1100, 100)
+  }
+}
+document.fonts.load('60px Lilita').then(() => { sheets[S](); document.title = 'done' })
+</script>

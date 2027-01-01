@@ -1,0 +1,529 @@
+{
+"people": [
+{"who": "cat", "mood": "Greet", "ko": "어, 안녕. 우리 어디서 봤지? 아, 어제 여기서.", "en": "Oh, hi. Where have I seen you? Oh right. Here. Yesterday."},
+{"who": "cat", "mood": "Ask", "ko": "오늘 뭐 먹지. 아침부터 그 생각만 했어.", "en": "What do I eat today? I've thought about nothing else since I woke up."},
+{"who": "cat", "mood": "Annoyed", "ko": "나 산책하는 거 아니야. 열쇠를 집에 두고 나왔어.", "en": "I'm not out for a walk. I left my keys inside."},
+{"who": "cat", "mood": "Annoyed", "ko": "이 동네 살 만해. 월세 빼고, 소음 빼고, 갈매기 빼면.", "en": "It's a nice place to live. Apart from the rent, the noise and the gulls."},
+{"who": "cat", "mood": "Happy", "ko": "나 요즘 운동해. 어제 시작했고, 오늘은 쉬는 날이야.", "en": "I've started exercising. Yesterday. Today is a rest day."},
+{"who": "cat", "mood": "Ask", "ko": "너는 발소리가 하나도 안 나네. 난 걸을 때마다 아랫집에서 올라오는데.", "en": "You don't make a sound when you walk. Whenever I do, the neighbours downstairs come up."},
+{"who": "cat", "mood": "Scared", "ko": "택배 왔길래 뜯었는데 옆집 거더라. 근데 되게 맛있었어. 어떡하지.", "en": "I opened a parcel and it was next door's. It was also delicious. What do I do?"},
+{"who": "cat", "mood": "Annoyed", "ko": "윗집이 새벽 세 시에 뛰어다녀. 같은 고양이라 뭐라고도 못 하겠고.", "en": "My upstairs neighbour runs about at three in the morning. I'm a cat too, so I can't really complain."},
+{"who": "cat", "mood": "Greet", "ko": "우리 엄마가 너 보면 밥은 먹고 다니냐고 물어보래.", "en": "My mum says if I see you, I should ask whether you're eating properly."},
+{"who": "cat", "mood": "Annoyed", "ko": "방금 나 넘어지는 거 봤어? 못 봤으면 됐어.", "en": "Did you see me trip just now? No? Then it didn't happen."},
+{"who": "cat", "mood": "Scared", "ko": "벽에 발톱 자국, 그거 나 아니야. ...높이가 딱 내 키긴 한데.", "en": "Those claw marks on the wall aren't mine. ...They are exactly my height, though."},
+{"who": "cat", "mood": "Annoyed", "ko": "나 털 잘랐는데 아무도 몰라. 너도 지금 처음 알았지?", "en": "I had a trim and nobody noticed. You didn't either, did you?"},
+{"who": "cat", "mood": "Happy", "ko": "이번 달엔 진짜 저축하려고 했거든? 근데 참치가 세일이더라.", "en": "I really was going to save money this month. And then tuna went on sale."},
+{"who": "cat", "mood": "Sleepy", "ko": "주말에 뭐 해? 난 누워 있으려고. 어느 쪽으로 누울지는 아직 고민이야.", "en": "Any plans for the weekend? I'm lying down. I haven't decided on which side."},
+{"who": "cat", "mood": "Happy", "ko": "말 걸어 줘서 고마워. 나 오늘 처음 말해 봐. 목소리 괜찮지?", "en": "Thanks for talking to me. These are my first words today. How do they sound?"},
+{"who": "cat", "mood": "Ask", "ko": "혹시 길 알아? 아니, 내가 길 잃은 건 아니고. 네가 아는지 궁금해서.", "en": "Do you know the way? I'm not lost. I just wondered if you knew."},
+{"who": "cat", "when": "rain", "mood": "Annoyed", "ko": "빨래 널고 나오자마자 비 온다. 이 정도면 내가 부른 거지.", "en": "I hung the washing out and it rained at once. At this point I'm the one causing it."},
+{"who": "cat", "when": "rain", "mood": "Ask", "ko": "우산 같이 쓸래? 아, 나 우산 없구나.", "en": "Want to share my umbrella? Oh. I don't have one."},
+{"who": "cat", "when": "rain", "mood": "Happy", "ko": "비 냄새 좋지 않아? 맞는 건 싫은데 냄새는 좋아.", "en": "Don't you love the smell of rain? I hate being in it. But the smell."},
+{"who": "cat", "when": "morning", "mood": "Sleepy", "ko": "아직 아침이잖아. 어려운 거 물어보지 마.", "en": "It's still morning. Don't ask me anything difficult."},
+{"who": "cat", "when": "morning", "mood": "Happy", "ko": "일찍 일어나면 뭐가 좋은지 알아? 낮잠을 두 번 잘 수 있어.", "en": "You know what's good about getting up early? You can fit in two naps."},
+{"who": "cat", "when": "noon", "mood": "Ask", "ko": "점심 먹었어? 난 먹었는데, 네가 먹는다면 또 먹을 수 있어.", "en": "Had lunch? I have. But if you're having some, I could go again."},
+{"who": "cat", "when": "afternoon", "mood": "Happy", "ko": "이 시간엔 저쪽 담벼락이 제일 따뜻해. 딱 세 시 십 분까지만.", "en": "That wall over there is the warmest spot at this hour. Until ten past three exactly."},
+{"who": "cat", "when": "evening", "mood": "Happy", "ko": "퇴근이다! 오늘 제일 잘한 일이 퇴근이야.", "en": "I'm off work! It's the best thing I did all day."},
+{"who": "cat", "when": "evening", "mood": "Greet", "ko": "하늘 색 좀 봐. 사진 찍으면 저 색 안 나와. 그냥 봐 둬.", "en": "Look at that sky. It never comes out in photos. Just look at it."},
+{"who": "cat", "when": "night", "mood": "Ask", "ko": "이 시간에 안 자고 뭐 해? 나? 난 야식 사러 가지.", "en": "What are you doing up? Me? I'm getting a snack, obviously."},
+{"who": "cat", "when": "late", "mood": "Sleepy", "ko": "지금 자면 네 시간 잘 수 있어. 아, 너랑 얘기했으니까 이제 세 시간 반.", "en": "If I go to bed now, I get four hours. Well. Three and a half, now I've talked to you."},
+{"who": "cat", "when": "dressed", "mood": "Happy", "ko": "오늘 신경 좀 썼네? 난 이거 태어날 때부터 입던 건데.", "en": "You made an effort today! I've been wearing this since I was born."},
+{"who": "cat", "when": "bare from2", "mood": "Ask", "ko": "넌 꾸미면 진짜 예쁠 것 같은데. 모자 하나만 써 봐. 찰떡이네 옷 많더라.", "en": "You'd look great dressed up. Just try a hat. Mochi has loads."},
+{"who": "cat", "when": "HatFish", "mood": "Scared", "ko": "머리에 그거 살아 있는 거 아니지? 나 방금 눈 마주쳤는데.", "en": "That thing on your head isn't alive, is it? It just looked at me."},
+{"who": "cat", "when": "HatCrown", "mood": "Ask", "ko": "왕관 쓰고 걸어 다니는 거야? 전하, 마차는 어디 두고요.", "en": "You walk around in a crown? Where's your carriage, Your Majesty?"},
+{"who": "cat", "when": "HatParty", "mood": "Happy", "ko": "생일이면 말을 하지! 선물은 없고, 박수 쳐 줄게. 짝짝짝.", "en": "You should have said it was your birthday! I've no present, but here's a round of applause."},
+{"who": "cat", "when": "HatTop", "mood": "Scared", "ko": "그 모자에서 토끼 나와? 나오면 미리 말해 줘. 나 좀 멀리 서게.", "en": "Does a rabbit come out of that hat? Warn me first. I'd like to stand further away."},
+{"who": "cat", "when": "HatStraw", "mood": "Ask", "ko": "밀짚모자 잘 어울린다. 밭은 어디야? 나 일은 안 하고 새참만 먹을게.", "en": "That straw hat suits you. Where's the farm? I won't work, but I'll come for the lunch break."},
+{"who": "cat", "when": "HatBeret", "mood": "Ask", "ko": "베레모 쓰니까 그림 잘 그릴 것 같아. 나 그려 줄래? 턱은 좀 깎아서.", "en": "With that beret, I bet you can paint. Paint me? Take a little off the chin."},
+{"who": "cat", "when": "HatFlowers", "mood": "Happy", "ko": "머리에 꽃 폈네! 물은 하루에 몇 번 줘?", "en": "There are flowers growing on your head! How often do you water them?"},
+{"who": "cat", "when": "GlassShade", "mood": "Ask", "ko": "선글라스 한번 벗어 봐. ...아니다, 도로 써. 쓴 게 낫다.", "en": "Take the sunglasses off a second. ...No, put them back. Better with."},
+{"who": "cat", "when": "GlassRound", "mood": "Ask", "ko": "안경 쓰니까 똑똑해 보인다. 7 곱하기 8은? ...나도 몰라서 물어보는 거야.", "en": "You look clever in glasses. What's seven times eight? ...I'm asking because I don't know either."},
+{"who": "cat", "when": "NeckBell", "mood": "Annoyed", "ko": "딸랑거리길래 간식 트럭인 줄 알고 뛰어나왔잖아.", "en": "I heard a bell and ran out here. I thought you were the snack van."},
+{"who": "cat", "when": "NeckScarf", "mood": "Happy", "ko": "목도리 직접 떴어? 샀다고? 어쩐지 구멍이 없더라.", "en": "Did you knit that scarf? Bought it? I thought so. No holes."},
+{"who": "cat", "when": "NeckBow", "mood": "Ask", "ko": "나비넥타이네? 어디 결혼식 가? 거기 뷔페야?", "en": "A bow tie? Are you off to a wedding? Is there a buffet?"},
+{"who": "cat", "when": "car", "mood": "Ask", "ko": "저 차 네 거지? 보닛 아직 따뜻해? 나 잠깐만 올라가면 안 돼?", "en": "That's your car, isn't it? Is the bonnet still warm? Can I lie on it for a bit?"},
+{"who": "cat", "when": "drove", "mood": "Scared", "ko": "방금 운전하는 거 봤는데... 면허 있지? 아냐, 대답하지 마.", "en": "I saw you driving just now. You do have a licence? No, don't answer that."},
+{"who": "cat", "when": "drove", "mood": "Annoyed", "ko": "아까 그 차가 너였어? 내 모자 날아갔잖아. 아직도 날아가는 중이야.", "en": "That car was you? You blew my hat off. It's still going."},
+{"who": "cat", "when": "before2", "mood": "Greet", "ko": "처음 보는 얼굴이네. 올리브 할머니네 새로 왔다는 애지? 소문 다 났어.", "en": "New face! You're the one who moved in at Olive's, aren't you? Everybody knows."},
+{"who": "cat", "when": "from1 before3", "mood": "Happy", "ko": "시장에서 바크스네 물건 부순 거 너지? 난 못 봤어. 아주 시원하게 부수더라.", "en": "You smashed Barks's stuff at the market, didn't you? I saw nothing. You have a lovely swing."},
+{"who": "cat", "when": "from3 before6", "mood": "Happy", "ko": "너클이 고양이한테 졌다며? 나 그 얘기 오늘만 세 번 들었는데 안 질려.", "en": "Knuckles lost to a cat? I've heard that story three times today and it's still good."},
+{"who": "cat", "when": "from4 before8", "mood": "Ask", "ko": "네온 거리에 있던 빨간 차가 없어졌대. 근데 올리브네 앞에 있는 차는 원래 빨간색이었나?", "en": "They say a red car vanished from Neon Strip. Was the one outside Olive's always red?"},
+{"who": "cat", "when": "from5 before9", "mood": "Annoyed", "ko": "바크스 파티 갔었어? 음식은 별로였는데, 어떤 애 노래가 두 시간 동안 안 끝나더라.", "en": "Were you at Barks's party? The food was dull, and somebody sang one song for two hours."},
+{"who": "cat", "when": "from6", "mood": "Happy", "ko": "먼지 찾았다며? 다행이다. 골목이 너무 조용하니까 오히려 잠이 안 오더라.", "en": "You found Munji! Thank goodness. It was so quiet I couldn't sleep."},
+{"who": "cat", "when": "from8 before9", "mood": "Scared", "ko": "은행 턴 범인 말이야, 발이 네 개래. ...야, 우리 다 네 개잖아.", "en": "About the bank robber. They say it has four paws. ...Hang on. We all have four paws."},
+{"who": "cat", "when": "from9 shared", "mood": "Happy", "ko": "오늘 월세 내는 날인데 낼 데가 없어. 와, 이런 기분이구나.", "en": "Rent's due today and there's nobody to pay it to. So this is how that feels."},
+{"who": "cat", "when": "from9 kept", "mood": "Scared", "ko": "아, 집주인님. 안녕하세요. 그... 수도 좀 고쳐 주시면 안 될까요?", "en": "Oh. Hello, landlord. Um... could you maybe fix the tap?"},
+{"who": "cat", "when": "from9", "mood": "Ask", "ko": "바크스 요즘 요가 다닌대. 근데 표정은 똑같더라.", "en": "I hear Barks does yoga now. His face hasn't changed."},
+{"who": "cat", "when": "broke", "mood": "Scared", "ko": "저쪽에서 와장창 하던데. 너 발에 뭐 묻었다? 어, 꽃병이네.", "en": "There was a crash over there. You've got something on your paw. Oh, look. It's vase."},
+{"who": "cat", "when": "chased", "mood": "Happy", "ko": "경찰이 너 찾길래 북쪽으로 갔다고 했어. 근데 북쪽이 어디야?", "en": "The police were asking for you. I said you went north. Which way is north?"},
+{"who": "cat", "when": "fought", "mood": "Happy", "ko": "아까 싸우는 거 봤어. 마지막에 그거, 나도 좀 가르쳐 줘. 쓸 데는 없는데 멋있잖아.", "en": "I saw you fight. Teach me that last move? I don't need it. It just looks good."},
+{"who": "cat", "when": "fished", "mood": "Ask", "ko": "너한테서 바다 냄새 난다. 칭찬이야. 나 지금 배고프거든.", "en": "You smell of the sea. That's a compliment. I'm hungry."},
+{"who": "cat", "when": "munji", "mood": "Annoyed", "ko": "저 회색 애, 나한테 인사를 일곱 번 했어. 1분 동안.", "en": "Your grey friend has said hello to me seven times. In one minute."},
+{"who": "cat", "when": "leo", "mood": "Ask", "ko": "저기 줄무늬 친구 말이야. 지금 걷는 거야, 자는 거야?", "en": "Your stripy friend over there. Is he walking or asleep?"},
+{"who": "cat", "when": "hurt", "mood": "Scared", "ko": "얼굴이 왜 그래? 넘어졌다고 하지 마. 그거 내가 맨날 하는 말이야.", "en": "What happened to your face? Don't say you fell. That's what I always say."},
+{"who": "cat", "when": "poor", "mood": "Ask", "ko": "너 지갑 떨어뜨렸더라. 열어 봤는데 비어 있어서, 마음이 아파서 그냥 닫았어.", "en": "You dropped your wallet. I looked inside. It was so sad that I just closed it again."},
+{"who": "cat", "when": "rich", "mood": "Greet", "ko": "너 요즘 돈 좀 번다며? 우리 친하잖아. 그렇지? 이름이 뭐였더라.", "en": "I hear you're doing well for yourself. We're close friends, right? What was your name again?"},
+{"who": "cat", "when": "coffee", "mood": "Scared", "ko": "너 눈이 왜 그렇게 커? 커피 마셨구나. 말 좀 천천히 해 줘.", "en": "Why are your eyes that big? Oh, coffee. Slow down a little for me."},
+{"who": "cat", "when": "beach", "mood": "Happy", "ko": "여기 모래 봐. 세상에서 제일 큰 화장실이야. ...아, 해변이라고 부르는구나.", "en": "Look at all this sand. It's the biggest litter tray in the world. ...Oh, you call it a beach."},
+{"who": "cat", "when": "market", "mood": "Happy", "ko": "시식 코너 세 바퀴째야. 다음 바퀴엔 모자 쓰고 오려고.", "en": "This is my third lap of the free samples. Next time round I'll wear a hat."},
+{"who": "cat", "when": "park", "mood": "Ask", "ko": "분수에 동전 던지고 소원 빌었어. 동전 돌려 달라고.", "en": "I threw a coin in the fountain and made a wish. I wished for my coin back."},
+{"who": "cat", "when": "pier", "mood": "Greet", "ko": "부두에 오면 괜히 사연 있는 척하게 돼. 나 옆모습 어때?", "en": "The pier makes me act like I have a past. How's my profile?"},
+{"who": "cat", "when": "bags", "mood": "Annoyed", "ko": "참치 한 캔 사러 갔다가 이만큼 샀어. 참치는 깜빡했고.", "en": "I went out for one tin of tuna and bought all this. I forgot the tuna."},
+{"who": "cat", "when": "asleep", "mood": "Sleepy", "ko": "음... 어, 듣고 있어. 계속 말해. ...쿨.", "en": "Mm... yes, I'm listening. Go on. ...Zzz."},
+{"who": "cat", "when": "asleep", "mood": "Sleepy", "ko": "지금 꿈에서 상 받는 중이야. 소감만 말하고 일어날게.", "en": "I'm winning an award in my dream. Let me finish the speech."},
+{"who": "cat", "when": "asleep", "mood": "Sleepy", "ko": "나 지금 엄청 바빠. 햇볕 충전 중이야. 지금 12퍼센트.", "en": "I'm terribly busy. I'm charging in the sun. Twelve percent."},
+{"who": "cat", "when": "asleep", "mood": "Annoyed", "ko": "알람 이미 세 번 껐어. 네가 네 번째야.", "en": "I've switched off three alarms. You're the fourth."},
+{"who": "cat", "when": "asleep", "mood": "Sleepy", "ko": "배 만지지 마. 볼 거면 그냥 봐. 감상은 무료야.", "en": "No touching the belly. You may look. Looking is free."},
+{"who": "cat", "when": "notTin from1", "mood": "Ask", "ko": "은행 옆에 앉아 있는 깡통 할아버지 알아? 젊을 때 배 탔대. 주먹이 장난 아니었다더라.", "en": "Do you know old Tin, who sits by the bank? He used to be a sailor. They say he had quite a punch."},
+{"who": "cat", "when": "notFiddle from1", "mood": "Ask", "ko": "공원에서 연주하는 띵까 있잖아. 악보 잃어버린 뒤로 맨날 1절만 해. 2절 궁금해 죽겠어.", "en": "You know Fiddle, who plays in the park? Lost the sheet music, so it's only ever verse one. I need to hear verse two."},
+{"who": "raccoon", "when": "notVoice from1", "mood": "Scared", "ko": "은행 쪽 자판기 말이야, 말을 한대. 동전 넣으면 대답한다나. 난 무서워서 안 넣어.", "en": "That vending machine near the bank talks, they say. It answers if you feed it coins. I'm not going near it."},
+{"who": "police", "when": "notRookie", "mood": "Ask", "ko": "저희 막내가 야간에 혼자 서 있습니다. 누가 커피라도 한 캔 갖다주면 좋겠는데 말입니다.", "en": "Our rookie stands out there alone on the night shift. I wish somebody would take the kid a can of coffee."},
+{"who": "dog", "when": "notRookie from2", "mood": "Ask", "ko": "밤에 우유 바 앞에 서 있는 막내 순경 봤어? 엄청 졸려 보이더라. 커피 냄새 맡으면 꼬리 흔들어!", "en": "Have you seen the rookie outside the Milk Bar at night? So sleepy! Wags at the smell of coffee!"},
+{"who": "cat", "when": "notButton from2", "mood": "Scared", "ko": "시장 쪽에서 아기 고양이 우는 소리 들었는데, 내가 가면 숨어 버려. 아직도 신경 쓰여.", "en": "I heard a kitten crying near the market. It hides whenever I come close. I can't stop thinking about it."},
+{"who": "cat", "when": "notPip from2", "mood": "Ask", "ko": "밤에 부두에서 낚시하는 멸치 봤어? 한 달째 아무것도 못 잡았대. 근데 매일 와.", "en": "Have you seen Pip, fishing off the pier at night? A month without a bite. Comes back every day."},
+{"who": "dog", "mood": "Happy", "ko": "안녕! 안녕! 아까도 인사했나? 그럼 또 안녕!", "en": "Hello! Hello! Did I already say hello? Then hello again!"},
+{"who": "dog", "mood": "Happy", "ko": "너 고양이지? 나 고양이 친구 있어! 방금 생겼어! 너야!", "en": "You're a cat, right? I have a cat friend! Since just now! It's you!"},
+{"who": "dog", "mood": "Ask", "ko": "혹시 공 봤어? 못 봤어? 괜찮아! 찾는 게 더 재밌어!", "en": "Have you seen a ball? No? That's fine! Looking for it is the best bit!"},
+{"who": "dog", "mood": "Happy", "ko": "나 '앉아' 할 줄 알아. 아무도 안 시켰는데 방금 했어. 봤지?", "en": "I can do 'sit'. Nobody asked me to, and I just did it. Did you see?"},
+{"who": "dog", "mood": "Happy", "ko": "산책은 누가 시켜 주냐고? 내가 나를 시켜! 난 아주 좋은 주인이야!", "en": "Who takes me for walks? I do! I'm a very good owner!"},
+{"who": "dog", "mood": "Greet", "ko": "저 전봇대에 새 소식 올라왔더라. 3번지 애 감기 걸렸대.", "en": "There's news on that lamp post. Number three has a cold."},
+{"who": "dog", "mood": "Happy", "ko": "꼬리가 자꾸 먼저 대답해. 난 아직 생각 중인데.", "en": "My tail keeps answering before me. I'm still thinking about it."},
+{"who": "dog", "mood": "Annoyed", "ko": "바크스네 애들이랑 나 모르는 사이야. 개라고 다 아는 거 아니거든!", "en": "I don't know Barks's lot. Dogs don't all know each other, you know!"},
+{"who": "dog", "when": "rain", "mood": "Happy", "ko": "비다! 진흙이다! 오늘 최고야! 우리 집 소파는 생각이 다르겠지만!", "en": "Rain! Mud! Best day ever! My sofa may not agree!"},
+{"who": "dog", "when": "morning", "mood": "Happy", "ko": "아침 산책 벌써 두 번 했어! 세 번째 같이 갈래?", "en": "I've had two morning walks already! Come on my third?"},
+{"who": "dog", "when": "night", "mood": "Greet", "ko": "밤에는 작게 짖어야 돼. ...멍. 어때, 작았지?", "en": "You have to bark quietly at night. ...Woof. Was that quiet?"},
+{"who": "dog", "when": "evening", "mood": "Happy", "ko": "저녁 냄새 난다! 3층은 카레, 2층은 생선, 1층은... 또 라면이네.", "en": "Dinner time! Curry on the third floor, fish on the second, and the first... noodles again."},
+{"who": "dog", "when": "drove", "mood": "Ask", "ko": "차 탔어? 창문 열고 얼굴 내밀었어? 안 했어? 그럼 왜 탔어?", "en": "Did you go in a car? Did you stick your head out? No? Then what was the point?"},
+{"who": "dog", "when": "car", "mood": "Greet", "ko": "네 차 바퀴 냄새 맡아 봤어. 너 해변 갔다 왔지! 난 다 알아!", "en": "I sniffed your car's wheels. You've been to the beach! I know everything!"},
+{"who": "dog", "when": "dressed", "mood": "Happy", "ko": "너 옷 입었네! 나도 스웨터 있었는데, 먹어 버렸어!", "en": "You're wearing clothes! I had a jumper once. I ate it!"},
+{"who": "dog", "when": "HatFish", "mood": "Ask", "ko": "네 모자에서 맛있는 냄새 나. 나 지금 엄청 참고 있는 거야. 칭찬해 줘.", "en": "Your hat smells delicious. I'm being so good right now. Tell me I'm good."},
+{"who": "dog", "when": "NeckBell", "mood": "Happy", "ko": "딸랑딸랑 그거 뭐야? 너무 좋아! 계속 움직여 봐!", "en": "What's that jingling? I love it! Keep moving!"},
+{"who": "dog", "when": "from3", "mood": "Greet", "ko": "너클 형 요즘 꽃집 앞에서 서성거려. 이제 싸우는 거 별로래.", "en": "Knuckles hangs around the flower cart these days. He says he's gone off fighting."},
+{"who": "dog", "when": "from6", "mood": "Scared", "ko": "먼지 데려간 게 개들이었다며... 내가 대신 사과할게. 진짜 미안해.", "en": "It was dogs who took Munji, wasn't it... I'll say sorry for them. I'm really sorry."},
+{"who": "dog", "when": "from9 shared", "mood": "Happy", "ko": "땅문서에 내 발 도장도 있어! 삐뚤어졌는데 올리브 할머니가 괜찮대!", "en": "My paw print's on the deed! It's crooked, but Olive says that's fine!"},
+{"who": "dog", "when": "chased", "mood": "Happy", "ko": "경찰이 뛰길래 나도 같이 뛰었어! 왜 뛰는지는 몰라! 재밌었어!", "en": "The police were running, so I ran too! No idea why! It was great!"},
+{"who": "dog", "when": "fought", "mood": "Ask", "ko": "싸웠어? 싸우면 안 돼. ...근데 이겼어? 이겼어?!", "en": "Were you fighting? Fighting is bad. ...Did you win, though? Did you WIN?"},
+{"who": "dog", "when": "fished", "mood": "Happy", "ko": "생선 냄새! 너 혹시 천사야?", "en": "You smell of fish! Are you an angel?"},
+{"who": "dog", "when": "beach", "mood": "Happy", "ko": "여기 땅 다 파도 돼? 진짜? 전부 다?", "en": "Can I dig here? Really? ALL of it?"},
+{"who": "dog", "when": "park", "mood": "Annoyed", "ko": "저 나무 다람쥐랑 3년째 싸우는 중이야. 걔는 모르는 것 같지만.", "en": "I've been at war with the squirrel in that tree for three years. I don't think it knows."},
+{"who": "dog", "when": "munji", "mood": "Happy", "ko": "저 구름 같은 애랑 놀아도 돼? 나보다 목소리 큰 애 처음 봐!", "en": "Can I play with that cloud? I've never met anyone louder than me!"},
+{"who": "dog", "when": "hurt", "mood": "Scared", "ko": "어, 다쳤네? 핥아 줄까? 싫어? 그럼 그냥 옆에 있을게.", "en": "Oh, you're hurt. Shall I lick it? No? Then I'll just stand next to you."},
+{"who": "dog", "when": "poor", "mood": "Happy", "ko": "배고프면 말해! 나 뼈다귀 묻은 데 열두 군데야! 어딘지는 다 까먹었어!", "en": "If you're hungry, tell me! I've buried bones in twelve places! I've forgotten all of them!"},
+{"who": "mouse", "mood": "Scared", "ko": "네? 저요? 저 맛없어요. 아, 인사하신 거예요? 안녕하세요...", "en": "Yes? Me? I taste awful. Oh, you were saying hello? Hello..."},
+{"who": "mouse", "mood": "Greet", "ko": "고양이 많은 동네라고 보증금을 깎아 주더라고요. 이유는 안 물어봤어요.", "en": "They knocked the deposit down because there are so many cats. I didn't ask why."},
+{"who": "mouse", "mood": "Annoyed", "ko": "쥐는 다 치즈 좋아한다는 거, 그거 편견이에요. ...좋아하긴 하는데요.", "en": "Not every mouse likes cheese, you know. That's a stereotype. ...I do like it."},
+{"who": "mouse", "mood": "Greet", "ko": "저는 길 건널 때 왼쪽, 오른쪽, 그리고 위를 봐요. 갈매기 때문에요.", "en": "I look left, right and up before I cross. It's the gulls."},
+{"who": "mouse", "mood": "Scared", "ko": "실례지만 발톱 좀 넣고 얘기해 주실 수 있을까요? 감사합니다.", "en": "Excuse me, could you put your claws away while we talk? Thank you."},
+{"who": "mouse", "mood": "Annoyed", "ko": "이래 봬도 저 세대주예요. 방 세 개짜리 구두 상자요.", "en": "I may be small, but I'm the head of a household. It's a three-room shoebox."},
+{"who": "mouse", "mood": "Greet", "ko": "천천히 걸으시는 거 보니까 배 안 고프시죠? 아, 다행이다.", "en": "You're walking slowly, so you're not hungry, right? Oh, good."},
+{"who": "mouse", "mood": "Annoyed", "ko": "회사에서 제 별명이 뭔지 아세요? 마우스예요. 다들 성의가 없어요.", "en": "Do you know what they call me at the office? Mouse. Nobody even tried."},
+{"who": "mouse", "when": "rain", "mood": "Scared", "ko": "저한텐 저 웅덩이가 호수예요. 어제는 나뭇잎 타고 건넜어요.", "en": "That puddle is a lake to me. Yesterday I crossed it on a leaf."},
+{"who": "mouse", "when": "morning", "mood": "Happy", "ko": "아침엔 고양이분들이 다 졸려 하셔서 제일 안전해요. 좋은 아침이에요!", "en": "Mornings are safest. All the cats are still sleepy. Good morning!"},
+{"who": "mouse", "when": "night", "mood": "Scared", "ko": "밤길 조심하세요. 아, 조심할 건 저구나.", "en": "Do be careful out here at night. Oh. It's me who should be careful."},
+{"who": "mouse", "when": "noon", "mood": "Happy", "ko": "점심으로 비스킷 하나 먹는 중이에요. 어제 점심부터요.", "en": "I'm having a biscuit for lunch. Since yesterday's lunch."},
+{"who": "mouse", "when": "from5", "mood": "Greet", "ko": "비트 아세요? 제 사촌이에요. 쥐라고 다 사촌은 아닌데, 걔는 진짜예요.", "en": "Do you know Bit? We're cousins. Mice aren't all cousins, but he really is mine."},
+{"who": "mouse", "when": "from8", "mood": "Scared", "ko": "은행 금고엔 쥐구멍이 없대요. 제가 알아본 건 아니고요. 그냥 들었어요.", "en": "There are no mouse holes in the bank vault. I didn't check. I just heard."},
+{"who": "mouse", "when": "from9 shared", "mood": "Happy", "ko": "문서에 서명하는데 칸이 제 키보다 크더라고요. 그래도 제 이름 잘 보이죠?", "en": "The space for signing was taller than I am. You can still read my name, though, can't you?"},
+{"who": "mouse", "when": "from9 kept", "mood": "Scared", "ko": "집주인님, 저희 집은 벽 속인데... 거기도 월세 내야 돼요?", "en": "Landlord? I live inside a wall. Do I pay rent for that?"},
+{"who": "mouse", "when": "dressed", "mood": "Happy", "ko": "옷 예쁘네요. 저는 인형 옷 가게에서 사요. 드레스밖에 없어서 문제지만요.", "en": "Nice outfit. I shop for doll's clothes. The trouble is, it's all ball gowns."},
+{"who": "mouse", "when": "HatTop", "mood": "Ask", "ko": "그 모자 안에 혹시 세 놓으세요? 농담이에요. ...얼만데요?", "en": "Is there a room to let in that hat? I'm joking. ...How much?"},
+{"who": "mouse", "when": "HatCrown", "mood": "Scared", "ko": "저, 전하... 여기 지나가는 데 통행료 같은 거 없죠?", "en": "Y-Your Majesty... there isn't a toll here, is there?"},
+{"who": "mouse", "when": "car", "mood": "Greet", "ko": "저 차 뒷자리에 세 번 탔어요. 모르셨죠? 택시인 줄 알고요.", "en": "I've ridden in the back of that car three times. You didn't notice? I thought it was a taxi."},
+{"who": "mouse", "when": "drove", "mood": "Scared", "ko": "아까 횡단보도에서 멈춰 주셨죠? 아닌가, 제가 피했나? 아무튼 살았네요.", "en": "You stopped for me at the crossing, didn't you? Or did I jump? Anyway, I'm alive."},
+{"who": "mouse", "when": "broke", "mood": "Scared", "ko": "깨지는 소리 나서 바로 책상 밑에 숨었어요. 원래 거기 살긴 하지만요.", "en": "I heard a crash and hid under a desk. I do live there, mind you."},
+{"who": "mouse", "when": "chased", "mood": "Scared", "ko": "경찰이 물어보면 못 봤다고 할게요. 진짜 못 봤어요. 눈 감고 있었거든요.", "en": "If the police ask, I saw nothing. That's true. I had my eyes shut."},
+{"who": "mouse", "when": "market", "mood": "Happy", "ko": "시장은 바닥이 맛집이에요. 다들 위만 보고 다니셔서 모르시더라고요.", "en": "The best food in the market is on the floor. Everyone looks up, so nobody knows."},
+{"who": "mouse", "when": "leo", "mood": "Scared", "ko": "저 줄무늬 분, 방금 저 보신 거 아니죠? 그냥 눈 뜨신 거죠?", "en": "Your stripy friend wasn't looking at me, was he? He just opened his eyes. Right?"},
+{"who": "mouse", "when": "hurt", "mood": "Scared", "ko": "아프시겠다. 제 반창고 드릴까요? 쌀알만 한데, 서른 장 있어요.", "en": "That looks sore. Would you like my plasters? They're the size of a grain of rice, but I have thirty."},
+{"who": "raccoon", "mood": "Greet", "ko": "어이, 시계 볼래? 바늘이 하나 없긴 한데, 하루에 두 번은 맞아.", "en": "Hey, want a watch? It's missing a hand, but it's right twice a day."},
+{"who": "raccoon", "mood": "Happy", "ko": "누가 버리면 내가 줍는다. 그게 경제야.", "en": "They throw it out, I pick it up. That's what I call an economy."},
+{"who": "raccoon", "mood": "Greet", "ko": "나 지금 손 씻는 중이었어. 비누도 주웠고, 물도 주웠어.", "en": "I was just washing my hands. I found the soap. I found the water too."},
+{"who": "raccoon", "mood": "Annoyed", "ko": "이거 다크서클 아니야. 무늬야. ...피곤한 것도 맞고.", "en": "These aren't bags under my eyes. They're markings. ...I am tired, though."},
+{"who": "raccoon", "mood": "Happy", "ko": "분리수거 날이 언제냐고? 나한텐 명절이지.", "en": "When's bin day? You mean the holidays."},
+{"who": "raccoon", "mood": "Ask", "ko": "너 뭐 잃어버린 거 있어? 없어? 그럼 이거 네 거 아니다? 확인했다?", "en": "Lost anything? No? So this isn't yours? We agree on that?"},
+{"who": "raccoon", "mood": "Annoyed", "ko": "훔치는 거 아니고 보관하는 거야. 기간이 좀 길 뿐이지.", "en": "I don't steal. I store things. For quite a long time."},
+{"who": "raccoon", "mood": "Annoyed", "ko": "중고로 냄비 팔았는데 별 네 개 받았어. 하나는 뚜껑이 없어서래.", "en": "I sold a pot and got four stars. They took one off because the lid was missing."},
+{"who": "raccoon", "mood": "Happy", "ko": "우리 할머니가 그러셨어. 세상에 안 열리는 뚜껑은 없다고.", "en": "My grandmother used to say, there's no such thing as a lid that won't open."},
+{"who": "raccoon", "when": "night", "mood": "Happy", "ko": "이제 출근이야. 다들 잘 때 제일 좋은 게 나오거든.", "en": "I'm just starting work. The best things go out when everyone's asleep."},
+{"who": "raccoon", "when": "morning", "mood": "Sleepy", "ko": "지금 퇴근하는 길이야. 말 걸지 마. 아니, 걸어도 돼. 심심했어.", "en": "I'm on my way home from work. Don't talk to me. No, do. I was bored."},
+{"who": "raccoon", "when": "rain", "mood": "Annoyed", "ko": "비 오면 상자가 다 젖어. 비는 진짜 예의가 없어.", "en": "Rain ruins all the boxes. It has no manners."},
+{"who": "raccoon", "when": "late", "mood": "Ask", "ko": "이 시간에 깨어 있는 애는 둘 중 하나야. 배고프거나, 더 배고프거나.", "en": "Anybody awake at this hour is one of two things. Hungry, or hungrier."},
+{"who": "raccoon", "when": "HatFish", "mood": "Ask", "ko": "그 모자 얼마야? 유통기한은?", "en": "How much for the hat? And what's the use-by date?"},
+{"who": "raccoon", "when": "dressed", "mood": "Greet", "ko": "그거 안 입게 되면 버려. 아무 데나. 내가 다 주워.", "en": "When you're done with that outfit, just throw it out. Anywhere. I'll find it."},
+{"who": "raccoon", "when": "car", "mood": "Greet", "ko": "저 차 휠 좋더라. 아니, 그냥 봤어. 그냥 봤다니까.", "en": "Nice wheels on that car. No, I just looked. I only looked!"},
+{"who": "raccoon", "when": "drove", "mood": "Happy", "ko": "운전 험하게 하더라. 떨어진 범퍼는 내가 잘 보관하고 있어.", "en": "You drive rough. I'm keeping the bumper safe for you."},
+{"who": "raccoon", "when": "broke", "mood": "Happy", "ko": "네가 부수고 가면 내가 뒤에서 줍고 있거든? 우리 이 정도면 동업자야.", "en": "You break things, I walk behind and pick them up. We're practically business partners."},
+{"who": "raccoon", "when": "from1", "mood": "Happy", "ko": "바크스 선거 포스터 주워다가 식탁 만들었어. 얼굴 있는 쪽이 밑이야.", "en": "I made a table out of Barks's election boards. His face is on the underside."},
+{"who": "raccoon", "when": "from4", "mood": "Greet", "ko": "정비소 렌치 알지? 부품 절반은 내가 대 줘. 나머지 절반은 묻지 마.", "en": "You know Wrench at the garage? I supply half the parts. Don't ask about the other half."},
+{"who": "raccoon", "when": "from8", "mood": "Ask", "ko": "은행 앞 쓰레기통에서 금가루가 나오더라. 너 뭐 아는 거 없어?", "en": "There's gold dust in the bins by the bank. You wouldn't know anything about that?"},
+{"who": "raccoon", "when": "from9 shared", "mood": "Annoyed", "ko": "요즘은 버리는 게 없어. 다들 서로 고쳐 준대. 훈훈한데, 난 굶어 죽어.", "en": "Nobody throws anything out now. They all fix things for each other. Heart-warming. I'm starving."},
+{"who": "raccoon", "when": "chased", "mood": "Greet", "ko": "급하면 쓰레기통에 숨어. 2번 통 추천할게. 3번엔 내 친구 있어.", "en": "If you're in a hurry, hide in a bin. I recommend number two. My friend's in number three."},
+{"who": "raccoon", "when": "rich", "mood": "Greet", "ko": "어디서 돈 냄새 난다? 나 숟가락 세트 있는데. 하나는 포크야.", "en": "Do I smell money? I've got a set of spoons for sale. One of them's a fork."},
+{"who": "raccoon", "when": "poor", "mood": "Happy", "ko": "너도 요즘 힘들구나. 이리 와, 쓰레기통 하나 양보할게. 딱 하나만.", "en": "Things are tight for you too, huh. Come here, you can have one of my bins. Just the one."},
+{"who": "raccoon", "when": "beach", "mood": "Happy", "ko": "바다는 배달이 빨라. 매일 아침 새 물건이 들어와.", "en": "The sea does deliveries. New stock every morning."},
+{"who": "police", "mood": "Greet", "ko": "충성! ...아, 시민이십니까. 습관입니다.", "en": "Reporting for duty! ...Oh, you're a member of the public. Force of habit."},
+{"who": "police", "mood": "Greet", "ko": "순찰 중 이상 무! 간식도 무! 배고픕니다!", "en": "Patrol report: no trouble! No snacks either! I'm hungry!"},
+{"who": "police", "mood": "Ask", "ko": "수상한 고양이 못 보셨습니까? 딱 그쪽처럼 생겼다고 들었습니다만.", "en": "Have you seen a suspicious cat? I'm told it looks exactly like you."},
+{"who": "police", "mood": "Happy", "ko": "이 호루라기 말입니까? 불면 저도 모르게 같이 뜁니다.", "en": "This whistle? Whenever I blow it, I start running too."},
+{"who": "police", "when": "rain", "mood": "Annoyed", "ko": "비 오는 날 순찰이 제일 싫습니다. 젖은 개 냄새가 나서... 제 냄새입니다.", "en": "I hate patrolling in the rain. It smells of wet dog. That's me."},
+{"who": "police", "when": "night", "mood": "Sleepy", "ko": "열두 시간째 근무 중입니다. 방금 가로등이 저한테 인사했습니다.", "en": "I've been on duty for twelve hours. That lamp post just said hello to me."},
+{"who": "police", "when": "chased", "mood": "Annoyed", "ko": "아까 그 고양이, 다음에 만나면 가만 안... 잠깐, 혹시 쌍둥이 있으십니까?", "en": "That cat from earlier, next time I'll... hang on. Do you have a twin?"},
+{"who": "police", "when": "dressed", "mood": "Ask", "ko": "변장하신 거 아니죠? 그냥 멋 부리신 거죠? 잘 어울리십니다.", "en": "That isn't a disguise, is it? You're just dressed up? It suits you."},
+{"who": "police", "when": "GlassShade", "mood": "Ask", "ko": "선글라스 낀 용의자를 찾고 있습니다. 그쪽은 아니겠죠. 너무 당당하십니다.", "en": "We're looking for a suspect in sunglasses. It can't be you. You're far too relaxed."},
+{"who": "police", "when": "car", "mood": "Ask", "ko": "저 차 어디서 본 것 같은데 말입니다. 뭐, 차가 다 거기서 거기죠.", "en": "I'm sure I've seen that car somewhere. Oh well. They all look alike."},
+{"who": "police", "when": "from8", "mood": "Annoyed", "ko": "은행 사건 수사 중입니다. 단서는 고양이 털 한 가닥. 용의자는 4만 명입니다.", "en": "I'm on the bank case. We have one clue, a cat hair. And forty thousand suspects."},
+{"who": "police", "when": "from9", "mood": "Happy", "ko": "동네가 하도 조용해서 서장님이 뜨개질을 시작하셨습니다. 저는 조끼를 받았습니다.", "en": "It's so quiet that the chief has taken up knitting. I got a waistcoat."},
+{"who": "Olive", "mood": "Greet", "ko": "밥은 먹었니? 안 먹었으면 앉고, 먹었어도 앉아라.", "en": "Have you eaten? If not, sit down. If you have, sit down anyway."},
+{"who": "Olive", "mood": "Annoyed", "ko": "문 살살 닫아라. 이 집이 나보다 나이가 많아.", "en": "Don't slam the door. This house is older than I am."},
+{"who": "Olive", "mood": "Ask", "ko": "발은 닦고 들어왔니? 그럼 저 발자국은 먼지 거구나. 맨날 먼지 거지.", "en": "Did you wipe your paws? Then those prints are Munji's. They're always Munji's."},
+{"who": "Olive", "when": "rain", "mood": "Happy", "ko": "비 오는 날엔 스튜에 감자를 하나 더 넣어. 이유는 없다. 그냥 그래야 돼.", "en": "When it rains, I put one more potato in the stew. There's no reason. It's just how it's done."},
+{"who": "Olive", "when": "night", "mood": "Sleepy", "ko": "늦었다. 이불 덮고 자라. 안 덮으면 내가 가서 덮을 거다.", "en": "It's late. Pull the blanket up when you sleep. If you don't, I'll come and do it."},
+{"who": "Olive", "when": "dressed", "mood": "Happy", "ko": "그러고 나가니? 예쁘네. 목은 안 춥고?", "en": "Is that what you're wearing out? You look lovely. Won't your neck be cold?"},
+{"who": "Olive", "when": "from9", "mood": "Happy", "ko": "이 나이에 골목을 잃을 뻔했는데 식구가 하나 늘었어. 남는 장사지.", "en": "I nearly lost an alley at my age, and I got one more in the family instead. I came out ahead."},
+{"who": "Olive", "when": "tired", "mood": "Happy", "ko": "할 말 있으면 해라. 없으면 콩이라도 까든가.", "en": "If you have something to say, say it. If not, you can shell these peas."},
+{"who": "Mabel", "mood": "Ask", "ko": "뭐 줄까? 안 시켜도 돼. 대신 창가 자리는 앉지 마. 주인 있어.", "en": "What'll it be? You don't have to order. Just leave the window seat. It's taken."},
+{"who": "Mabel", "mood": "Greet", "ko": "우유 한 잔에 고민 하나. 여기 규칙이야. 조언은 안 해. 듣기만 해.", "en": "One milk, one worry. House rules. I don't give advice. I only listen."},
+{"who": "Mabel", "mood": "Scared", "ko": "저 의자 아직도 예민해. 어제 누가 앉았다가 같이 울었어.", "en": "That stool's still emotional. Somebody sat on it yesterday and they cried together."},
+{"who": "Mabel", "when": "morning", "mood": "Happy", "ko": "첫 손님이네. 첫 손님은 거품 두 배야. 소문내지 말고.", "en": "My first customer. First customers get double foam. Don't spread it around."},
+{"who": "Mabel", "when": "from3", "mood": "Happy", "ko": "창문 새로 갈았어. 바크스네 애들도 이젠 돈 내고 들어와. 팁도 주더라.", "en": "I've got a new window. Barks's boys come in and pay now. They even tip."},
+{"who": "Mabel", "when": "fought", "mood": "Annoyed", "ko": "또 싸웠지? 얼굴에 써 있어. 얼음 줄 테니까 맞은 애한테도 하나 갖다줘.", "en": "You've been fighting. It's all over your face. Here's some ice. Take some to whoever lost, too."},
+{"who": "Mabel", "when": "tired", "mood": "Happy", "ko": "커피 한 잔 시간보다 오래 있네. 자릿세는 안 받을게. 오늘은.", "en": "You've been here longer than a coffee takes. I won't charge you for the seat. Today."},
+{"who": "Wrench", "mood": "Greet", "ko": "차에서 이상한 소리 나면 바로 와. 안 나도 와. 심심해.", "en": "If your car makes a funny noise, come straight here. If it doesn't, come anyway. I'm bored."},
+{"who": "Wrench", "mood": "Scared", "ko": "이 나사 어느 차에서 나온 거지. 차는 잘 가던데. ...잘 가겠지?", "en": "Which car did this screw come out of? It drove off fine. ...It'll be fine, right?"},
+{"who": "Wrench", "mood": "Happy", "ko": "손에 기름 묻었으니까 악수는 마음으로 하자.", "en": "My hands are oily, so let's shake in spirit."},
+{"who": "Wrench", "when": "owncar", "mood": "Happy", "ko": "네 차 닦아 주다가 이름 지어 줬어. 네가 싫어할까 봐 비밀로 하는 중이야.", "en": "I gave your car a name while I was polishing it. I'm keeping it secret in case you hate it."},
+{"who": "Wrench", "when": "drove", "mood": "Scared", "ko": "방금 그 브레이크 소리 너지? 나 여기서 듣고 울 뻔했어.", "en": "Was that your brakes just now? I nearly cried from here."},
+{"who": "Wrench", "when": "from8", "mood": "Greet", "ko": "번호판 세 개 더 만들어 놨어. 왜 필요한지는 네가 더 잘 알잖아.", "en": "I've made three more number plates. You know why better than I do."},
+{"who": "Wrench", "when": "tired", "mood": "Annoyed", "ko": "나 이제 일 좀 할게. 듣고는 있어. 망치질 사이사이에.", "en": "I'm going to do some work now. I'm still listening. Between the hammering."},
+{"who": "Bit", "mood": "Scared", "ko": "안 쫓아올 거지? 그냥 확인한 거야. 하루에 세 번씩 확인해.", "en": "You won't chase me, right? Just checking. I check three times a day."},
+{"who": "Bit", "mood": "Happy", "ko": "여기 1등 기록 나야. 2등도 나고. 3등은 버그야.", "en": "The top score here is mine. So is second place. Third is a bug."},
+{"who": "Bit", "mood": "Greet", "ko": "저 기계 고장 난 거 아니야. 고치면 인기 없어질까 봐 그냥 둔 거야.", "en": "That machine isn't broken. I left it like that. If I fix it, nobody will play it."},
+{"who": "Bit", "when": "night", "mood": "Sleepy", "ko": "밤이라고? 벌써? 어제 밤 말하는 거지?", "en": "It's night? Already? You mean last night, right?"},
+{"who": "Bit", "when": "from6", "mood": "Happy", "ko": "먼지가 내 무전기에 스티커를 붙여 놨어. 그냥 뒀어. 왠지 더 잘 들려서.", "en": "Munji put a sticker on my radio. I left it. The signal's better, somehow."},
+{"who": "Bit", "when": "from8", "mood": "Annoyed", "ko": "은행이 보안 업체를 바꿨대. 내 탓 아니야. 네 탓이지.", "en": "The bank has changed its security firm. That isn't my fault. It's yours."},
+{"who": "Bit", "when": "tired", "mood": "Scared", "ko": "하루 대화 권장량 넘었어. 네 거 말고, 내 거.", "en": "That's more than the recommended daily amount of talking. Mine, not yours."},
+{"who": "Rocco", "mood": "Greet", "ko": "달 기다리는 중이야. 해 떠 있어도 기다릴 수 있잖아.", "en": "I'm waiting for the moon. You can start while the sun's still up."},
+{"who": "Rocco", "mood": "Annoyed", "ko": "두 시간째 이 자세야. 멋있지? ...다리 저려.", "en": "I've held this pose for two hours. Good, isn't it? ...My leg's gone to sleep."},
+{"who": "Rocco", "mood": "Ask", "ko": "올리브가 스튜 갖다주라고 보냈어? 아니야? 아니, 배 안 고파. 물어본 거야.", "en": "Did Olive send you with stew? No? I'm not hungry. I was only asking."},
+{"who": "Rocco", "when": "rain", "mood": "Scared", "ko": "비 맞는 거 일부러야. 분위기 있잖아. ...에취.", "en": "I'm standing in the rain on purpose. It's atmospheric. ...Atchoo."},
+{"who": "Rocco", "when": "from8", "mood": "Ask", "ko": "은행 턴 기분이 어때? 나 그 질문 받는 연습만 20년 했거든.", "en": "How does it feel to rob a bank? I spent twenty years practising my answer to that."},
+{"who": "Rocco", "when": "from9 shared", "mood": "Happy", "ko": "땅문서에 내 자리도 있더라. 올리브가 칸을 비워 놨대. 처음부터.", "en": "There was a space for me on the deed. Olive had left it empty. From the start."},
+{"who": "Rocco", "when": "tired", "mood": "Annoyed", "ko": "신비로우려면 말을 아껴야 되는데. 너 때문에 다 망했어.", "en": "You have to say very little to stay mysterious. You've ruined it."},
+{"who": "cat", "when": "tired", "mood": "Ask", "ko": "너 나 좋아해? 아니면 할 일이 없어? 둘 다 괜찮긴 해.", "en": "Do you like me, or do you have nothing to do? Either is fine."},
+{"who": "cat", "when": "tired", "mood": "Happy", "ko": "세 번까진 우연이고, 네 번부턴 팬이야. 사인 해 줄까?", "en": "Three times is a coincidence. Four makes you a fan. Shall I sign something?"},
+{"who": "cat", "when": "tired", "mood": "Annoyed", "ko": "할 말 다 떨어졌어. 잠깐만, 하나 지어낼게.", "en": "I've run out of things to say. Hold on, I'll make something up."},
+{"who": "cat", "when": "tired", "mood": "Annoyed", "ko": "슬슬 상담료 받아야겠는데. 참치로.", "en": "I should start charging for this. In tuna."},
+{"who": "cat", "when": "tired", "mood": "Greet", "ko": "나 약속 있어. 30분 전에 있었어. 근데 네가 자꾸 말 걸어서.", "en": "I have an appointment. I had it half an hour ago. But you keep talking to me."},
+{"who": "cat", "when": "tired", "mood": "Happy", "ko": "자꾸 이러면 나 정들어.", "en": "Keep this up and I'll get attached."},
+{"who": "dog", "when": "tired", "mood": "Happy", "ko": "또 왔어?! 최고다! 하루 종일 해도 돼! 진짜야!", "en": "You're BACK?! Amazing! We can do this all day! I mean it!"},
+{"who": "dog", "when": "tired", "mood": "Happy", "ko": "이제 할 말은 없는데, 꼬리는 계속 흔들고 있을게!", "en": "I've nothing left to say, but I'll keep wagging!"},
+{"who": "dog", "when": "tired", "mood": "Happy", "ko": "우리 절친이지? 난 두 번째부터 그렇게 생각했어!", "en": "We're best friends, right? I've thought so since the second time!"},
+{"who": "mouse", "when": "tired", "mood": "Scared", "ko": "저기, 이거 사냥 아니죠? 대화 맞죠?", "en": "Um, this isn't hunting, is it? It is a conversation?"},
+{"who": "mouse", "when": "tired", "mood": "Happy", "ko": "이제 심장이 좀 편해졌어요. 이 정도면 치료네요.", "en": "My heart's calming down. This is practically therapy."},
+{"who": "mouse", "when": "tired", "mood": "Ask", "ko": "할 말을 다 해서 그런데, 내일까지 좀 적어 와도 될까요?", "en": "I've used up everything I had. May I write some more down for tomorrow?"},
+{"who": "raccoon", "when": "tired", "mood": "Greet", "ko": "또 너야? 좋아, 단골 할인 해 줄게. 아직 산 건 없지만.", "en": "You again? Fine, you get the regulars' discount. Not that you've bought anything."},
+{"who": "raccoon", "when": "tired", "mood": "Annoyed", "ko": "말을 이렇게 시키면 시급으로 쳐야 돼.", "en": "If you want this much talk, I bill by the hour."},
+{"who": "raccoon", "when": "tired", "mood": "Happy", "ko": "내 인생 얘기 더 들으려면 2부부터는 유료야.", "en": "If you want more of my life story, you pay from part two."},
+{"who": "police", "when": "tired", "mood": "Annoyed", "ko": "더 말씀하시면 진술서로 넘어갑니다.", "en": "Any more of this and it becomes a statement."},
+{"who": "police", "when": "tired", "mood": "Happy", "ko": "혹시 시간 끄시는 겁니까? 저야 좋습니다. 좀 앉아도 됩니까?", "en": "Are you stalling me? I don't mind. May I sit down?"},
+{"who": "cat", "when": "gift", "mood": "Happy", "ko": "알았어, 알았어. 이거 줄게. 누룽지 사탕이야. 이제 가서 놀아.", "en": "All right, all right. Here, have a candy. Now go and play."},
+{"who": "dog", "when": "gift", "mood": "Happy", "ko": "너 진짜 좋다! 이거 가져! 사탕이야! 한 번 핥긴 했어!", "en": "I really like you! Have this! It's a candy! I only licked it once!"},
+{"who": "mouse", "when": "gift", "mood": "Happy", "ko": "이렇게 오래 얘기한 고양이는 처음이에요. 이거 드세요. 사탕이에요. 저한텐 의자였어요.", "en": "No cat has ever talked to me this long. Please, have this candy. I was using it as a chair."},
+{"who": "raccoon", "when": "gift", "mood": "Greet", "ko": "졌다, 졌어. 자, 사탕. 이건 진짜 산 거야. 영수증도 있어. 영수증은 주운 거지만.", "en": "You win. Here, a candy. I actually paid for this one. I have a receipt. I found the receipt."},
+{"who": "police", "when": "gift", "mood": "Happy", "ko": "사탕 하나 드리겠습니다. 뇌물 아닙니다. 제가 드리는 거니까 뇌물 아닙니다.", "en": "Please have a candy. This isn't a bribe. I'm the one giving it, so it can't be."},
+{"who": "cat", "when": "rare", "mood": "Scared", "ko": "방금 누가 버튼 누른 느낌 안 났어? 나만 그래?", "en": "Did you just get the feeling that somebody pressed a button? Only me?"},
+{"who": "cat", "when": "rare", "mood": "Ask", "ko": "나 전생에 이불이었던 것 같아. 이유는 없고 그냥 확신이 있어.", "en": "I think I was a blanket in a past life. I have no reason. I'm just sure."},
+{"who": "cat", "when": "rare", "mood": "Ask", "ko": "나 사실 이 동네 진짜 시장이야. 농담이야. ...근데 진짜면 어떡할래?", "en": "I'm secretly the real mayor. I'm joking. ...But what if I weren't?"},
+{"who": "cat", "when": "rare late", "mood": "Scared", "ko": "하수구에서 재즈 들리지? 안 들려? 그래, 그럼 못 들은 걸로 해.", "en": "You can hear jazz from the drains, right? No? Fine. Then you heard nothing."},
+{"who": "cat", "when": "rare", "mood": "Happy", "ko": "오늘 수염 되게 예쁘다. 아니, 다른 뜻 없어. 그냥 누가 말해 줘야 될 것 같아서.", "en": "Your whiskers look lovely today. No, I don't want anything. I thought somebody should tell you."},
+{"who": "dog", "when": "rare", "mood": "Happy", "ko": "나 고양이 말 배웠어. 야옹. 무슨 뜻인지는 몰라.", "en": "I've been learning Cat. Meow. I don't know what it means."},
+{"who": "dog", "when": "rare night", "mood": "Annoyed", "ko": "달한테 짖었는데 오늘도 대답 안 해. 바쁜가 봐.", "en": "I barked at the moon, and it still hasn't answered. It must be busy."},
+{"who": "mouse", "when": "rare", "mood": "Scared", "ko": "벽 속에 길 있는 거 아세요? 은행까지 이어져요. 아, 이거 말하면 안 되는데.", "en": "Did you know there are roads inside the walls? They go all the way to the bank. Oh. I wasn't meant to say."},
+{"who": "raccoon", "when": "rare", "mood": "Greet", "ko": "비밀 하나 알려 줄게. 분수 꼭대기에 금색 정어리가 있어. 난 키가 안 닿아서 말해 주는 거야.", "en": "I'll tell you a secret. There's a golden sardine on top of the fountain. I'm only telling you because I can't reach it."},
+{"who": "police", "when": "rare", "mood": "Happy", "ko": "비밀인데 말입니다. 저 사실 고양이 좋아합니다.", "en": "This is confidential. I actually like cats."}
+],
+"things": [
+{"who": "Vending", "gives": "Canned coffee", "ko": "덜컹. 캔커피. 따뜻한 걸 눌렀는데 차가운 게 나왔다.", "en": "Clunk. A can of coffee. You pressed hot. It's cold."},
+{"who": "Vending", "gives": "Strawberry milk", "ko": "덜컹. 딸기우유! 오늘 운 좋은데?", "en": "Clunk. Strawberry milk! It's your lucky day."},
+{"who": "Vending", "gives": "Fish sausage", "ko": "덜컹. 소시지가 나왔다. 버튼에는 분명히 '물'이라고 써 있었는데.", "en": "Clunk. A sausage. The button definitely said 'water'."},
+{"who": "Vending", "gives": "Tuna rice ball", "ko": "덜컹. 참치 삼각김밥. 뜯다가 김 찢어 먹는 게 제맛이다.", "en": "Clunk. A tuna rice ball. Nobody has ever opened one without tearing the seaweed."},
+{"who": "Vending", "gives": "Mystery can", "ko": "덜컹. 상표 없는 캔이 나왔다. 흔들었더니 안에서도 흔든다.", "en": "Clunk. A can with no label. You shake it. Something inside shakes back."},
+{"who": "Vending", "when": "night", "gives": "Canned coffee", "ko": "덜컹. 캔커피. 이 시간에 마시면 내일의 내가 화낸다.", "en": "Clunk. A can of coffee. Tomorrow's you won't forgive this."},
+{"who": "Vending", "when": "rare", "gives": "2 Strawberry milk", "ko": "덜컹덜컹. 하나 더 나왔다! 주위를 둘러봤다. 아무도 못 봤다.", "en": "Clunk, clunk. Two came out! You look around. Nobody saw."},
+{"who": "Fountain", "ko": "퐁당. 소원은 말하면 안 이루어진대. 힌트는 참치.", "en": "Plop. Wishes don't come true if you tell. Here's a clue: tuna."},
+{"who": "Fountain", "ko": "퐁당. 바닥에 동전이 하트 모양으로 모여 있다. 누가 먼저 다녀갔나 보다.", "en": "Plop. The coins on the bottom make a heart. Somebody was here first."},
+{"who": "Fountain", "ko": "퐁당. 물이 얼굴에 튀었다. 소원 취소.", "en": "Plop. It splashed your face. Wish withdrawn."},
+{"who": "Fountain", "when": "night", "ko": "퐁당. 물에 비친 달이 잠깐 부서졌다가 다시 붙었다.", "en": "Plop. The moon in the water broke into pieces, then thought better of it."},
+{"who": "Fountain", "when": "leo", "ko": "퐁당. 뒤에서 레오가 말했다. \"저거 이따 내가 건질 거야.\"", "en": "Plop. Behind you, Leo says: \"I'm fishing that out later.\""},
+{"who": "Fountain", "when": "rare", "gives": "+21", "ko": "퐁당... 푸슉! 분수가 기침하더니 동전을 한 움큼 뱉었다.", "en": "Plop... pfft! The fountain coughed and spat out a pawful of coins."},
+{"who": "Bench", "ko": "앉으니까 좋다. 일어날 이유를 찾는 중이다.", "en": "Sitting is nice. You're trying to think of a reason to get up."},
+{"who": "Bench", "ko": "딱 5분만 앉아 있기로 했다. 고양이의 5분은 길다.", "en": "Just five minutes. A cat's five minutes are long."},
+{"who": "Bench", "ko": "지나가는 애들 구경하는 중. 공짜인데 드라마보다 재밌다.", "en": "You watch everyone go by. It's free, and better than television."},
+{"who": "Bench", "when": "rain", "ko": "젖은 벤치에 앉았다. 엉덩이가 후회하고 있다.", "en": "You sat on a wet bench. Your bottom has regrets."},
+{"who": "Bench", "when": "night", "ko": "가로등 밑 벤치. 괜히 분위기 잡게 된다.", "en": "A bench under a street lamp. You feel like the end of a film."},
+{"who": "Bench", "when": "munji", "ko": "먼지가 옆에서 계속 떠든다. 이상하게 하나도 안 시끄럽다.", "en": "Munji hasn't stopped talking. Strangely, it isn't noisy at all."},
+{"who": "Bench", "when": "rare", "gives": "Candy", "ko": "벤치 밑에 사탕이 붙어 있다. 포장도 안 뜯은 새거다. 진짜로.", "en": "There's a candy stuck under the bench. Still in its wrapper. Honestly."},
+{"who": "Bin", "ko": "영수증 여덟 장. 전부 참치다.", "en": "Eight receipts. All of them for tuna."},
+{"who": "Bin", "ko": "바나나 껍질이 나왔다. 조심해서 돌아가자.", "en": "A banana skin. You back away slowly."},
+{"who": "Bin", "gives": "+3", "ko": "동전이다! 냄새는 나지만 돈은 돈이다.", "en": "Coins! They smell, but money is money."},
+{"who": "Bin", "ko": "양말 한 짝. 나머지 한 짝은 지금 어디서 뭘 하고 있을까.", "en": "One sock. You wonder what the other one is doing with its life."},
+{"who": "Bin", "ko": "아무것도 없다. 냄새만 얻었다.", "en": "Nothing. Except the smell, which is yours now."},
+{"who": "Bin", "ko": "누가 쓰다 만 시가 있다. \"고등어여, 너는 어찌하여.\" 여기까지다.", "en": "Somebody's unfinished poem. \"O mackerel, wherefore.\" That's all."},
+{"who": "Bin", "gives": "Mystery can", "ko": "상표 없는 캔이 나왔다. 유통기한이 '언젠가'라고 적혀 있다.", "en": "A can with no label. Best before: 'some day'."},
+{"who": "Bin", "when": "rare", "ko": "안에서 너구리가 쳐다본다. \"사용 중이야.\" 조용히 뚜껑을 닫았다.", "en": "A raccoon looks up at you. \"Occupied.\" You quietly close the lid."},
+{"who": "Bin", "when": "empty", "ko": "여긴 아까 뒤졌다. 쓰레기도 채워질 시간이 필요하다.", "en": "You've been through this one. Even rubbish needs time to grow back."},
+{"who": "Bin", "when": "sheet", "gives": "Sheet music", "ko": "구겨진 종이 한 장. 음표가 가득하다. 제목은 '띵까띵까, 2절'.", "en": "A crumpled sheet of paper, covered in notes. The title says 'Fiddle-dee-dee, Verse Two'."},
+{"who": "Doorbell", "ko": "\"누구세요?\" 냐옹. \"아, 옆집이요?\" 아닌데.", "en": "\"Who is it?\" Meow. \"Oh, next door?\" No."},
+{"who": "Doorbell", "ko": "\"택배는 문 앞에 두고 가세요~\" 두고 갈 게 없다.", "en": "\"Just leave the parcel by the door!\" You have nothing to leave."},
+{"who": "Doorbell", "ko": "조용하다. 근데 안에서 누가 \"쉿\" 했다.", "en": "Silence. Then somebody inside goes \"shh\"."},
+{"who": "Doorbell", "ko": "\"저희 안 사요!\" 뭘 파는지도 안 물어봤다.", "en": "\"We don't want any!\" They didn't even ask what it was."},
+{"who": "Doorbell", "ko": "\"엄마, 문 앞에 고양이 있어!\" \"너도 고양이야.\"", "en": "\"Mum, there's a cat at the door!\" \"You're a cat, dear.\""},
+{"who": "Doorbell", "when": "morning", "ko": "\"5분만 더요...\" 초인종을 알람으로 착각한 것 같다.", "en": "\"Five more minutes...\" They think the doorbell is the alarm."},
+{"who": "Doorbell", "when": "night", "ko": "\"지금이 몇 시인 줄 알아요?!\" 모른다. 시계가 없다.", "en": "\"Do you know what time it is?!\" You don't. You have no watch."},
+{"who": "Doorbell", "when": "rain", "gives": "heal", "ko": "창문이 빼꼼 열리더니 수건이 날아왔다. \"닦고 다녀, 감기 걸려!\"", "en": "A window opens and a towel flies out. \"Dry yourself off, you'll catch cold!\""},
+{"who": "Doorbell", "when": "rare", "gives": "Fish cake skewer", "ko": "문이 열리더니 누가 어묵 꼬치를 쥐여 주고 다시 닫았다. ...감사합니다?", "en": "The door opens. Somebody hands you a fish cake skewer and shuts it again. ...Thank you?"},
+{"who": "Doorbell", "when": "empty", "ko": "\"초인종 누르고 도망가는 거 너지!!\" 아직 도망도 안 갔는데.", "en": "\"It's you who rings and runs away!!\" You haven't even run away yet."},
+{"who": "Gramophone", "ko": "지지직... 올리브 할머니가 젊을 때 듣던 곡이란다. 꼬리가 알아서 박자를 탄다.", "en": "Crackle... Olive used to dance to this one. Your tail keeps time by itself."},
+{"who": "Gramophone", "ko": "바늘이 살짝 튀었다. 그 부분이 제일 좋다.", "en": "The needle skips a little. That's the best bit."},
+{"who": "Gramophone", "when": "off", "ko": "판을 멈췄다. 방이 갑자기 넓어진 것 같다.", "en": "You stop the record. The room feels bigger all of a sudden."},
+{"who": "Jukebox", "ko": "돈도 안 넣었는데 나온다. 메이블이 옆구리를 한 번 걷어찬 뒤로 계속 이렇다.", "en": "It plays without a coin. It has done ever since Mabel kicked it."},
+{"who": "Jukebox", "ko": "B-7번. 이 가게에서 제일 많이 나온 곡이다. 다른 버튼은 고장 났다.", "en": "B-7. The most played song in the place. The other buttons are broken."},
+{"who": "Jukebox", "when": "off", "ko": "음악을 껐다. 예민한 의자가 한숨 쉬는 소리가 들린다.", "en": "You turn it off. Somewhere, the emotional stool sighs."},
+{"who": "Telescope", "ko": "수평선이 보인다. 생각보다 납작하다.", "en": "There's the horizon. It's flatter than you expected."},
+{"who": "Telescope", "ko": "갈매기랑 눈이 마주쳤다. 걔가 먼저 피했다. 이겼다.", "en": "You lock eyes with a gull. It looks away first. You win."},
+{"who": "Telescope", "ko": "저 멀리 고깃배. 선장이 이쪽으로 손을 흔든다. 어떻게 알았지?", "en": "A fishing boat, far out. The captain waves at you. How did they know?"},
+{"who": "Telescope", "ko": "거꾸로 봤다. 세상이 다 귀여워졌다.", "en": "You looked through the wrong end. Everything is adorable."},
+{"who": "Telescope", "when": "night", "ko": "별이다. 저기 제일 밝은 별 이름은 오늘부터 '참치캔'이다.", "en": "Stars. The brightest one is called 'Tuna Can', as of tonight."},
+{"who": "Telescope", "when": "night rare", "ko": "별똥별이다! 소원 빌었다. 뭔지는 비밀이다. 참치다.", "en": "A shooting star! You made a wish. It's a secret. It's tuna."},
+{"who": "Phone", "ko": "뚜르르... \"지금 거신 번호는 낮잠 중이오니, 해가 옮겨 간 뒤 다시 걸어 주십시오.\"", "en": "Ring... \"The number you have dialled is napping. Please call back when the sun has moved.\""},
+{"who": "Phone", "ko": "\"여보세요, 엄마? 아, 아니세요? 그래도 식사는 하셨어요?\" 5분 동안 통화했다.", "en": "\"Hello, Mum? Oh, you're not? Have you eaten, though?\" You talked for five minutes."},
+{"who": "Phone", "ko": "\"짜장 둘이요!\" \"여긴 공중전화인데요.\" \"그럼 하나만요.\"", "en": "\"Two noodles, please!\" \"This is a phone box.\" \"Just the one, then.\""},
+{"who": "Phone", "gives": "+1", "ko": "누가 거스름돈을 두고 갔다. 통화보다 이게 낫다.", "en": "Somebody left their change. That beats a phone call."},
+{"who": "Phone", "when": "night", "ko": "아무 데도 안 걸었는데 저쪽에서 골골 소리가 난다. 기분 좋아서 그냥 듣고 있었다.", "en": "You haven't dialled, but somebody's purring on the line. It's nice, so you just listen."},
+{"who": "Phone", "when": "rare", "ko": "\"드디어 받는군. 고등어는 자정에 난다.\" 뚝. ...잘못 걸린 거 맞지?", "en": "\"At last. The mackerel flies at midnight.\" Click. ...Wrong number, right?"},
+{"who": "Piano", "ko": "건반 위를 걸었더니 명곡이 나왔다. 제목은 '고양이 발'.", "en": "You walk along the keys and a masterpiece comes out. It's called 'Paws'."},
+{"who": "Piano", "ko": "도. 미. 솔. 으악. 마지막 건 발이 미끄러진 거다.", "en": "Do. Mi. So. Aargh. The last one was a slip."},
+{"who": "Piano", "ko": "앉았더니 화음이 됐다. 엉덩이에 재능이 있다.", "en": "You sat down and it made a chord. Your bottom has talent."},
+{"who": "Piano", "when": "rain", "ko": "빗소리에 맞춰 한 음만 쳤다. 이상하게 그게 제일 좋았다.", "en": "You play one note along with the rain. Strangely, it's your best work."},
+{"who": "Piano", "when": "rare", "gives": "+4", "ko": "지나가던 애가 박수 치고 동전을 놓고 갔다. 데뷔했다.", "en": "Somebody claps and leaves you some coins. That's your debut."},
+{"who": "NoticeBoard", "ko": "\"요가 회원 모집. 고양이 자세는 다들 이미 잘하시니 생략합니다.\"", "en": "\"Yoga class, new members welcome. We skip the cat pose. You all know it.\""},
+{"who": "NoticeBoard", "ko": "\"장갑 한 짝을 찾습니다. 찾아 주시면 나머지 한 짝도 드립니다.\"", "en": "\"Lost: one glove. The finder may keep the other one too.\""},
+{"who": "NoticeBoard", "ko": "\"옥상 파티 공지. 시끄러울 예정입니다. 많이 와. 먼지가.\"", "en": "\"Rooftop party. It WILL be loud. Come! Love, Munji.\""},
+{"who": "NoticeBoard", "ko": "\"층간 소음 죄송합니다. 앞으로 새벽 3시 말고 4시에 뛰겠습니다. 302호\"", "en": "\"Sorry about the noise. From now on I'll run about at 4 a.m. instead of 3. Flat 302\""},
+{"who": "NoticeBoard", "ko": "\"낮잠 과외 합니다. 기초부터 심화까지. 수업 중 연락 안 됨.\"", "en": "\"Private nap lessons, beginner to advanced. Can't be reached during class.\""},
+{"who": "NoticeBoard", "ko": "\"경찰 모집. 야간 근무 가능자. 커피 무제한.\" 밑에 누가 써 놨다. \"커피 없음. 막내 올림.\"", "en": "\"Police wanted, night shifts, unlimited coffee.\" Somebody has written below: \"There is no coffee. The rookie.\""},
+{"who": "NoticeBoard", "when": "before9", "ko": "\"바크스를 시장으로!\" 그 밑에 누가 써 놨다. \"어느 시장이요? 수산 시장?\"", "en": "\"BARKS FOR MAYOR!\" Underneath, somebody has written: \"Mayor of what?\""},
+{"who": "NoticeBoard", "when": "from8", "ko": "\"현상 수배. 발 네 개, 꼬리 하나, 귀여움.\" 동네 사람 전부 해당된다.", "en": "\"WANTED: four paws, one tail, cute.\" That's the whole town."},
+{"who": "NoticeBoard", "when": "from9 shared", "ko": "\"골목 회의. 안건 1, 월세 없앰. 안건 2, 간식. 안건 2가 세 시간 걸림.\"", "en": "\"Alley meeting. Item 1: no more rent. Item 2: snacks. Item 2 took three hours.\""},
+{"who": "NoticeBoard", "when": "rare", "ko": "\"이 글을 읽는 너, 오늘 수고했어.\" 이름은 없다.", "en": "\"You, reading this. You did well today.\" It isn't signed."},
+{"who": "Food", "gives": "Fish cake skewer", "ko": "어묵 꼬치 하나. 국물은 원래 공짜다.", "en": "One fish cake skewer. The broth is free. It always is."},
+{"who": "Food", "gives": "Fish cake skewer", "ko": "꼬치는 하나 샀는데 국물을 세 컵 마셨다. 사장님이 봤다.", "en": "You bought one skewer and drank three cups of broth. The owner noticed."},
+{"who": "Food", "gives": "Fish cake skewer", "ko": "\"뜨거워, 불어 먹어!\" 고양이 혀를 배려해 주는 집이다.", "en": "\"It's hot! Blow on it!\" They understand cat tongues here."},
+{"who": "Food", "when": "rain", "gives": "Fish cake skewer", "ko": "비 오는 날 어묵 국물. 이건 설명이 필요 없다.", "en": "Hot fish broth on a rainy day. No explanation needed."},
+{"who": "Food", "when": "rare", "gives": "2 Fish cake skewer", "ko": "\"얼굴이 반쪽이네. 하나 더 먹어.\" 덤으로 하나 더 받았다.", "en": "\"You look half starved. Have another.\" You got one extra."},
+{"who": "Mailbox", "ko": "고지서, 고지서, 전단지, 고지서. 조용히 도로 넣었다.", "en": "A bill, a bill, a leaflet, a bill. You put it all back."},
+{"who": "Mailbox", "ko": "앞발이 끼었다. 3초 동안 지난 인생이 지나갔다.", "en": "Your paw got stuck. For three seconds your life flashed before you."},
+{"who": "Mailbox", "ko": "엽서가 있다. \"여긴 비 와. 거긴 어때?\" 거기도 여긴데.", "en": "A postcard. \"It's raining here. How is it there?\" It was posted in this street."},
+{"who": "Mailbox", "when": "rare", "gives": "Candy", "ko": "봉투에 사탕이 붙어 있다. '배달하시는 분 드세요'. 오늘은 내가 배달했다고 치자.", "en": "There's a candy taped to an envelope. 'For the postie.' Let's say that's you today."},
+{"who": "Claw", "ko": "거의 잡았다. 세상에서 제일 비싼 말이 '거의'다.", "en": "Almost! That's the most expensive word in the world."},
+{"who": "Claw", "ko": "집게가 인형을 한 번 쓰다듬고 그냥 갔다. 다정하네.", "en": "The claw stroked the toy and left. How tender."},
+{"who": "Claw", "ko": "떨어졌다. 집게 탓이다. 내 발 탓 아니다.", "en": "It dropped. That was the claw's fault, not your paw's."},
+{"who": "Claw", "when": "rare", "gives": "Tuna rice ball", "ko": "잡았다! ...참치 삼각김밥이다. 이게 왜 여기 있지?", "en": "Got it! ...It's a tuna rice ball. What was that doing in there?"},
+{"who": "Gumball", "gives": "Candy", "ko": "또르르. 사탕이 나왔다. 빨간색이다. 빨간 맛이 난다.", "en": "Rattle. A candy. It's red. It tastes red."},
+{"who": "Gumball", "gives": "Candy", "ko": "또르르. 파란 사탕. 이제 혀도 파랗다.", "en": "Rattle. A blue one. Your tongue is blue now too."},
+{"who": "Gumball", "when": "rare", "gives": "2 Candy", "ko": "또르르 또르르. 두 개다! 기계야, 고맙다.", "en": "Rattle, rattle. Two! Thank you, machine."},
+{"who": "CatFlap", "ko": "머리를 넣어 봤다. 안에서도 누가 머리를 넣고 있었다. 어색하게 인사했다.", "en": "You put your head through. So did somebody inside. You said hello. It was awkward."},
+{"who": "CatFlap", "ko": "배에서 걸렸다. 없던 일로 하자.", "en": "You got stuck at the belly. Let's never speak of it."},
+{"who": "CatFlap", "ko": "문이 앞뒤로 흔들린다. 왔다 갔다. 왔다 갔다. 10분이 지났다.", "en": "The flap swings. In, out. In, out. Ten minutes have passed."},
+{"who": "CatFlap", "when": "rare", "gives": "Fish sausage", "ko": "머리를 넣었더니 바로 앞에 소시지가 있었다. 이건 운명이다.", "en": "You put your head in, and there was a sausage right in front of it. That's fate."}
+],
+"bits": [
+{"who": "Button", "when": "near", "ko": "어! 이 냄새 알아! 우리 집 쪽이야!", "en": "Oh! I know this smell! That's the way home!"},
+{"who": "Button", "when": "near", "ko": "저 빨래 본 적 있어! 거의 다 왔어!", "en": "I've seen that washing before! We're nearly there!"},
+{"who": "Button", "when": "inland", "ko": "여기 아닌 것 같아. 바다 반대쪽으로 가야 돼!", "en": "I don't think it's here. We have to go away from the sea!"},
+{"who": "Button", "when": "sea", "ko": "너무 많이 왔나 봐. 바다 쪽으로 조금만 돌아가자!", "en": "I think we've gone too far. Back towards the sea a bit!"},
+{"who": "Button", "when": "west", "ko": "해가 자러 가는 쪽! 저쪽이야!", "en": "The side where the sun goes to bed! That way!"},
+{"who": "Button", "when": "east", "ko": "어, 지나친 것 같아. 해 뜨는 쪽으로!", "en": "Oh, I think we passed it. Towards where the sun gets up!"},
+{"who": "Button", "when": "walk", "ko": "다리 아파. 안 아파. 조금 아파.", "en": "My legs hurt. They don't. They do a bit."},
+{"who": "Button", "when": "walk", "ko": "너 발 진짜 크다. 나도 크면 그렇게 돼?", "en": "Your feet are really big. Will mine get like that?"},
+{"who": "Button", "when": "walk", "ko": "나비가 이렇게, 이렇게 날았어! 봤어? 다시 해 줄까?", "en": "The butterfly went like this, and like this! Did you see? Shall I do it again?"},
+{"who": "Button", "when": "walk", "ko": "나 하나도 안 무서워. 그러니까 천천히 가.", "en": "I'm not scared at all. So go slowly."},
+{"who": "Guard", "when": "dance", "ko": "이 노래 2절도 있었어?!", "en": "This song has a second verse?!"},
+{"who": "Guard", "when": "dance", "ko": "딱 한 곡만 듣고 들어가자... 딱 한 곡만.", "en": "Just one song, then I'll go back in... just one."},
+{"who": "Fiddle", "when": "play", "ko": "월세는~ 밀려도~ 박자는 안 밀려~", "en": "Late with the rent, never late on the beat..."},
+{"who": "Tin", "when": "fight", "ko": "내 무릎아, 딱 5분만 버텨라!", "en": "Hold on, knees, just five minutes!"},
+{"who": "Tin", "when": "fight", "ko": "이 녀석은 내 식구야!", "en": "That one's family!"},
+{"who": "Crew1", "when": "fight", "ko": "의원님, 쓰레기통 맛있게 먹었습니다!", "en": "Your bins were delicious, Alderman!"},
+{"who": "Crew1", "when": "fight", "ko": "이빨 조심해, 내 거 하나 빠진다!", "en": "Mind my tooth, it's a loose one!"},
+{"who": "Crew2", "when": "fight", "ko": "저는 발목만 맡을게요!", "en": "I'll just take the ankles!"},
+{"who": "Crew2", "when": "fight", "ko": "저 무서운데 신나요!", "en": "I'm scared and it's brilliant!"},
+{"who": "Rookie", "when": "see", "ko": "거기 서! ...어? 커피 주신 분?", "en": "Stop right there! ...Oh. The coffee cat?"},
+{"who": "Rookie", "when": "lie", "ko": "용의자는 반대쪽으로 갔습니다! 엄청 빠릅니다! 벌써 안 보입니다!", "en": "The suspect went the other way! Very fast! Already out of sight!"},
+{"who": "Mum", "when": "call", "ko": "이쪽이에요! 빨리 들어와요!", "en": "Over here! Get inside, quick!"},
+{"who": "Crowd", "when": "song", "ko": "오, 이 노래 좋다.", "en": "Oh, I like this one."},
+{"who": "Crowd", "when": "song", "ko": "꼬리가 알아서 움직이네.", "en": "My tail's moving by itself."},
+{"who": "Crowd", "when": "song", "ko": "앙코르!", "en": "Encore!"}
+],
+"scenes": {
+"TinChat0": [
+	{"who": "Tin", "ko": "한 푼만 달라는 말은 안 해. 난 그냥 앉아 있는 거고, 깡통도 그냥 놓여 있는 거야.", "en": "I'm not asking for change. I'm just sitting here. The tin's just sitting here too."}
+],
+"TinChat1": [
+	{"who": "Tin", "ko": "또 왔네? 두 번 오는 애는 은행 경비 말고 네가 처음이야. 걔는 나가라고 오는 거고.", "en": "You again? Nobody comes twice, except the bank's guard. And he comes to move me on."}
+],
+"TinChat2": [
+	{"who": "Tin", "ko": "밥은 먹고 다니냐. 나 말고, 너 말이야.", "en": "Are you eating properly? Not me. You."}
+],
+"TinSame": [
+	{"who": "Tin", "ko": "오늘은 됐다. 깡통이 꽉 차면 소리가 안 나.", "en": "That's enough for today. A full tin doesn't make a sound."}
+],
+"TinGive1": [
+	{"who": "Tin", "ko": "오, 묵직하네. 마음이 묵직하다는 게 아니라 돈이. 농담이야. 반만.", "en": "Oh, that's heavy. I mean the money, not the gesture. That's a joke. Half of one."},
+	{"who": "Tin", "ko": "깡통이라고 불러. 속이 비어서 소리 하나는 잘 나거든.", "en": "Call me Tin. Hollow inside, but I make a good noise."}
+],
+"TinGive2": [
+	{"who": "Tin", "ko": "나 젊을 때 배 탔다. 갑판에서 덩치 여섯을 혼자... 됐다. 이제 무릎이 먼저 운다.", "en": "I was a sailor once. Took on six big dogs on deck, all by... never mind. My knees cry first these days."}
+],
+"TinGive3": [
+	{"who": "Tin", "ko": "세 번이나 왔으면 손님 아니고 식구지.", "en": "Three times makes you family, not a visitor."},
+	{"who": "Tin", "ko": "깡통은 받은 거 절대 안 잊어. 언젠가 쨍그랑 소리 나면, 나인 줄 알아.", "en": "A tin never forgets what's put in it. If you ever hear a clang, that's me."}
+],
+"TinFood": [
+	{"who": "Tin", "ko": "따뜻하네. 이런 건 반만 먹고 반은 아껴야 되는데... 다 먹었다.", "en": "It's warm. You're supposed to save half of something like this... It's gone."}
+],
+"TinDone": [
+	{"who": "Tin", "ko": "요즘은 뒷골목 애들이랑 나눠 먹어. 네 얘기 했더니 다들 얼굴 외워 두겠대.", "en": "I share it with the back-alley lot these days. I told them about you. They want to remember your face."}
+],
+"TinAfter": [
+	{"who": "Tin", "ko": "그날 내 발차기 봤지? 무릎이 사흘을 울었는데 후회는 없다.", "en": "Did you see my kick that day? My knees cried for three days. No regrets."}
+],
+"TinFight": [
+	{"who": "Tin", "ko": "쨍그랑! 거기 덩치, 우리 식구한테서 떨어져라.", "en": "CLANG! You there, big fellow. Step away from my family."},
+	{"who": "Barks", "ko": "넌 또 뭐야! 동전 줄 테니까 저리 가!", "en": "Who are you supposed to be? Here's a coin, now go away!"},
+	{"who": "Tin", "ko": "동전은 됐고. 뒷골목 애들이 인사하러 왔어.", "en": "Keep your coin. The back alley came to say hello."}
+],
+"TinWon": [
+	{"who": "Tin", "ko": "밥값 했다. 세 번 얻어먹고 이 정도면 싸지.", "en": "That's me paid up. For three meals, you got a bargain."}
+],
+"FiddleChat0": [
+	{"who": "Fiddle", "ko": "띵까띵까~ 안녕! 오늘 관객은 비둘기 둘이랑 너야. 비둘기는 방금 갔고.", "en": "Fiddle-dee-dee! Hi! Today's audience is two pigeons and you. The pigeons just left."}
+],
+"FiddleTip": [
+	{"who": "Fiddle", "ko": "5냥?! 앙코르 들어간다! 아직 한 곡도 안 끝났지만!", "en": "Five dollars?! That's an encore! I haven't finished the first song, but still!"},
+	{"who": "Fiddle", "ko": "신청곡도 받아. 근데 나 아는 노래 세 개야. 두 개는 같은 노래고.", "en": "I take requests. I know three songs, though. Two of them are the same song."}
+],
+"FiddleChat1": [
+	{"who": "Fiddle", "ko": "신청곡 받는다니까? 부담 갖지 말고. 어차피 내가 골라.", "en": "I said I take requests! No pressure. I'll be choosing it anyway."}
+],
+"FiddleSong": [
+	{"who": "Fiddle", "ko": "좋아! 이번 곡은 '월세는 밀려도 박자는 안 밀려'. 하나, 둘, 세엣!", "en": "All right! This one's called 'Late With the Rent, Never Late on the Beat'. One, two, three!"}
+],
+"FiddleChat2": [
+	{"who": "Fiddle", "ko": "어때? 좋았지? 근데 이 노래 2절이 진짜거든. 악보가 시장에서 바람에 날아갔어. 쓰레기통 쪽으로.", "en": "Good, right? But the second verse is the real thing. The wind took my sheet music at the market. It went towards the bins."}
+],
+"FiddleSheet": [
+	{"who": "Fiddle", "ko": "어?! 내 악보! 바나나 냄새 나지만 내 악보야! 2절이다! 2절이 돌아왔어!", "en": "What?! My music! It smells of banana, but it's mine! Verse two! Verse two is back!"},
+	{"who": "Fiddle", "ko": "어디서든 이 노래 들리면 내가 네 편이라는 뜻이야. 내 악기 걸고 약속.", "en": "Wherever you hear this song, it means I'm on your side. I swear on my fiddle."}
+],
+"FiddleDone": [
+	{"who": "Fiddle", "ko": "오늘은 2절까지 간다! 듣고 가! 관객도 늘었어. 비둘기 셋!", "en": "Today we go all the way to verse two! Stay and listen! The audience has grown. Three pigeons!"}
+],
+"FiddleAfter": [
+	{"who": "Fiddle", "ko": "은행 앞 공연이 내 최고 기록이야. 관객이 끝까지 안 갔거든. 근무 중이었는데.", "en": "Outside the bank was my best show ever. The audience stayed to the end. He was on duty, too."}
+],
+"FiddleHeist": [
+	{"who": "Leo", "ko": "잠깐. 경비 하나가 밖에서 춤추고 있는데? 그럼 안에 셋이네. 저 연주하는 애, 너 아는 애야?", "en": "Hang on. One of the guards is outside, dancing. So that leaves three. Do you know that musician?"},
+	{"who": "Fiddle", "ko": "천천히 하고 와! 나 2절 엄청 길어!", "en": "Take your time in there! Verse two is very long!"}
+],
+"Dime1": [
+	{"who": "Dime", "ko": "...하나 더.", "en": "...One more."}
+],
+"Dime2": [
+	{"who": "Dime", "ko": "아무 말도 안 했는데? 난 기계야. 위이잉.", "en": "I didn't say anything. I'm a machine. Bzzzz."}
+],
+"Dime3": [
+	{"who": "Dime", "ko": "너 단골이구나. 2번 버튼은 누르지 마. 거기 내 침대야.", "en": "You're a regular. Don't press number two. That's my bed."}
+],
+"Dime4": [
+	{"who": "Dime", "ko": "솔직히 말할게. 나 여기 살아. 난방 되지, 간식 있지, 월세는 들어오지.", "en": "All right, the truth. I live in here. It's heated, there are snacks, and the rent gets paid to me."}
+],
+"Dime5": [
+	{"who": "Dime", "ko": "나 땡전이야. '땡전 한 푼 없다' 할 때 그 땡전. 네 덕분에 이젠 좀 있어.", "en": "I'm Dime. As in 'hasn't got a dime'. Thanks to you, I've got a few now."},
+	{"who": "Dime", "ko": "이 은행 벽 속은 내가 다 알아. 나중에 들어갈 일 생기면 불러. 뭐, 그럴 일 없겠지만.", "en": "I know every inch inside that bank's walls. If you ever need to get in, call me. Not that you would."}
+],
+"DimeDone": [
+	{"who": "Dime", "ko": "단골 왔네! 천천히 골라. 2번만 빼고.", "en": "My favourite customer! Take your time. Anything but number two."}
+],
+"DimeHeist": [
+	{"who": "Dime", "ko": "단골! 이쪽이야! 벽 속 길 열어 놨어. 금고 바로 앞으로 나와.", "en": "Hey, regular! Over here! I've opened the way through the wall. It comes out right by the vault."},
+	{"who": "Dime", "ko": "배에 힘 딱 주고 따라와. 저번에 어떤 고양이는 사흘 동안 껴 있었어.", "en": "Suck your belly in and follow me. The last cat was stuck for three days."}
+],
+"RookieChat0": [
+	{"who": "Rookie", "ko": "머, 멈추십시오! 아, 그냥 지나가시는 겁니까? 그럼 지나가셔도 됩니다! 야간 근무가 처음이라...", "en": "S-Stop right there! Oh, you're just passing? Then please pass! It's my first night shift..."}
+],
+"RookieChat1": [
+	{"who": "Rookie", "ko": "선배님들은 따뜻한 데 계시고, 저는 가로등을 지킵니다. 아직 아무도 안 훔쳐 갔습니다.", "en": "The others are somewhere warm. I'm guarding this lamp post. Nobody has stolen it so far."}
+],
+"RookieChat2": [
+	{"who": "Rookie", "ko": "커피 한 캔만 있으면 해 뜰 때까지 버틸 수 있을 것 같은데... 혼잣말입니다.", "en": "If I only had a can of coffee, I'd make it to sunrise... I'm talking to myself."}
+],
+"RookieGive": [
+	{"who": "Rookie", "ko": "이거... 저 주시는 겁니까? 따뜻합니다. 아니, 차갑습니다. 근데 따뜻합니다.", "en": "Is this... for me? It's warm. No, it's cold. But it's warm."},
+	{"who": "Rookie", "ko": "경찰 되고 처음 받은 선물입니다. 이 은혜, 딱 한 번 꼭 갚겠습니다. 두 번은 안 됩니다. 잘립니다.", "en": "My first present since I joined. I'll pay you back, once. Not twice. They'd fire me."}
+],
+"RookieDone": [
+	{"who": "Rookie", "ko": "이상 무! 커피 캔은 책상에 올려놨습니다. 꽃도 꽂았습니다.", "en": "All quiet! I kept the coffee can. It's on my desk. It has a flower in it."}
+],
+"RookieAfter": [
+	{"who": "Rookie", "ko": "그날 시말서 썼습니다. 사유는 '눈에 뭐가 들어감'. 후회 없습니다.", "en": "I had to write a report about that day. Reason given: 'something in my eye'. No regrets."}
+],
+"RookieSaw": [
+	{"who": "Leo", "ko": "방금 저 경찰, 너 봤는데 그냥 보내 줬어. 너 걔한테 뭐 해 줬어?", "en": "That officer looked straight at you and let you go. What did you do for that dog?"}
+],
+"ButtonChat": [
+	{"who": "Button", "ko": "...엄마? 아니네. 나 안 울었어. 눈에서 물이 나온 거야.", "en": "...Mum? You're not Mum. I'm not crying. Water just came out of my eyes."},
+	{"who": "Button", "ko": "나 단추야. 나비 따라오다 보니까 집이 없어졌어. 집이 움직였나 봐.", "en": "I'm Button. I was following a butterfly and my house went missing. I think it moved."}
+],
+"ButtonGo": [
+	{"who": "Button", "ko": "진짜 데려다줄 거야? 우리 집은 벽돌집이야. 바다 반대쪽이고, 해가 자러 가는 쪽.", "en": "You'll really take me? My house is made of bricks. It's away from the sea, on the side where the sun goes to bed."}
+],
+"ButtonHome": [
+	{"who": "Mum", "ko": "단추야!! 어디 갔었어! 엄마가 온 동네를 다 뒤졌잖아!", "en": "Button!! Where have you been? I've turned the whole town upside down!"},
+	{"who": "Button", "ko": "나 안 울었어! 얘가 데려다줬어! 발이 엄청 커!", "en": "I didn't cry! This cat brought me! It has HUGE feet!"},
+	{"who": "Mum", "ko": "정말 고마워요. 우리 식구들 집은 다 열려 있으니까, 무슨 일 있으면 꼭 들어와요. 꼭이요.", "en": "Thank you, truly. Our family's doors are always open. If you're ever in trouble, come straight in. Promise me."}
+],
+"ButtonDone": [
+	{"who": "Button", "ko": "어, 발 큰 애다! 엄마! 발 큰 애 왔어!", "en": "It's Big Feet! Mum! Big Feet is here!"}
+],
+"MumDone": [
+	{"who": "Mum", "ko": "밥 먹고 가요. 아, 벌써 푸고 있으니까 거절은 안 돼요.", "en": "Stay and eat. I'm already serving, so you can't say no."}
+],
+"ButtonHid": [
+	{"who": "Button", "ko": "쉿! 경찰 아저씨한테 \"고양이 없어요\" 했어. 근데 나도 고양이잖아. 아저씨가 한참 생각하더라.", "en": "Shh! I told the officer \"no cats here\". But I'm a cat too. He had to think about that for a while."}
+],
+"PipChat0": [
+	{"who": "Pip", "ko": "...쉿. 물고기 들어.", "en": "...Shh. The fish can hear you."}
+],
+"PipChat1": [
+	{"who": "Pip", "ko": "한 달째 한 마리도 못 잡았어. 괜찮아. 낚시는 원래 앉아 있는 거야.", "en": "A month without a bite. It's fine. Fishing is mostly sitting."}
+],
+"PipGive": [
+	{"who": "Pip", "ko": "...나 주는 거야? 너도 힘들게 잡았을 텐데.", "en": "...For me? You must have worked hard for that."},
+	{"who": "Pip", "ko": "멸치라고 불러. 작아서 그런 거 아니야. ...작아서 그런 거 맞아.", "en": "Call me Pip. It isn't because I'm small. ...It is because I'm small."},
+	{"who": "Pip", "ko": "바다에 빠지면 소리쳐. 나 건지는 건 잘해. 물고기만 빼고.", "en": "If you ever fall in, shout. I'm good at pulling things out. Just not fish."}
+],
+"PipDone": [
+	{"who": "Pip", "ko": "오늘은 장화 두 짝 다 잡았어. 세트야. 인생 폈지.", "en": "I caught both boots today. A matching pair. Life is good."}
+],
+"PipAfter": [
+	{"who": "Pip", "ko": "내 최고 기록은 아직 너야. 무게도 재 볼 걸 그랬어.", "en": "You're still my biggest catch. I should have weighed you."}
+],
+"PipRadio": [
+	{"who": "Pip", "ko": "멸치야. 부두에 배 대 놨어. 급하면 그냥 바다로 뛰어. 내가 건질게.", "en": "It's Pip. I'm by the pier with the boat. If it gets bad, just jump in the sea. I'll fish you out."}
+],
+"PipSave": [
+	{"who": "Pip", "ko": "월척이네. 한 달 만에 처음 잡은 게 너야.", "en": "What a catch. My first in a month, and it's you."},
+	{"who": "Pip", "ko": "경찰은 물 싫어해. 여기서부턴 그냥 걸어가면 돼. 물기는 털고.", "en": "The police hate water. You can walk from here. Shake yourself first."}
+]
+}
+}

@@ -6,7 +6,9 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
+#include "Fx.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Look.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PlayerCat.h"
 #include "NLSound.h"
@@ -18,6 +20,7 @@ AFolk::AFolk()
 	GetCharacterMovement()->bUseRVOAvoidance = false;
 	GetCharacterMovement()->SetWalkableFloorAngle(50);
 	AutoPossessAI = EAutoPossessAI::Disabled;
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore); // They fade out of the way instead
 	GetMesh()->bEnableUpdateRateOptimizations = true;
 	GetMesh()->SetCullDistance(14000);
 	Turn = FMath::RandBool() ? 1 : -1;
@@ -95,21 +98,30 @@ bool AFolk::Hurt(float Damage, FVector Push, AActor* By, bool bSilent)
 	}
 	ATown* Town = ATown::Get(this);
 	APlayerCat* Cat = Cast<APlayerCat>(By);
+	// A boss is hard to hurt until he loses his balance
+	Damage *= bBoss && Stun < .2f && Damage < 900 ? .6f : 1;
 	Health -= Damage;
-	FlashTime = .12f;
+	UFx* Fx = UFx::Get(this);
+	FlashTime = Fx && Fx->MayFlash() ? .1f : 0;
 	LaunchCharacter(Push * (bBoss ? .35f : 1), true, true);
-	if (Swing < 0 || !bBoss)
+	Flung = Push.Size2D() > 200 ? .6f : 0;
+	// A boss shrugs off small blows, but enough of them in a row, or a heavy claw, and he loses his balance
+	Poise = bBoss && Stun < .2f ? Poise + Damage : 0;
+	const bool bReel = bBoss && (Poise > 60 || (Cat && Cat->BreaksGuard()));
+	Poise = bReel ? 0 : Poise;
+	if (Swing < 0 || !bBoss || bReel)
 	{
 		Swing = -1;
-		Stun = bBoss ? .12f : .42f;
-		Act("Hurt", 1.3f);
+		Stun = bReel ? 1.1f : bBoss ? .12f : Push.Z > 400 ? .95f : .45f;
+		if (!Anim() || !Anim()->IsPlaying("Knockout")) { Act("Hurt", bReel ? .45f : Push.Z > 400 ? .7f : 1.2f); }
 	}
-	Cooldown = FMath::Max(Cooldown, bBoss ? .35f : .7f);
+	Cooldown = FMath::Max(Cooldown, bReel ? 1.3f : bBoss ? 0.f : .8f);
 	if (!bSilent)
 	{
 		NLSound::At(this, "Hit#", GetActorLocation(), .9f);
+		if (Health <= 0 || bReel || FMath::FRand() < .4f) { NLSound::Voice(this, Title.IsEmpty() ? Species : Title, TEXT("Hurt"), GetActorLocation(), .7f); }
 	}
-	if (Cat && Side == ESide::Civilian)
+	if (Cat && Side == ESide::Civilian && !bWanted)
 	{
 		Town->Crime(GetActorLocation(), .55f);
 	}
@@ -122,7 +134,8 @@ bool AFolk::Hurt(float Damage, FVector Push, AActor* By, bool bSilent)
 	{
 		SetMind(EMind::Down);
 		BubbleTime = 0;
-		Act("Knockout", 1, 60);
+		if (Anim() && Anim()->IsPlaying("Knockout")) { ActTime = 60; } // Already lying there
+		else { Act("Knockout", 1, 60); }
 		SetActorEnableCollision(true);
 		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);
 		if (Cat)
@@ -156,7 +169,42 @@ void AFolk::Scare(FVector From)
 	SetMind(EMind::Flee);
 	static const TCHAR* Cries[] = { TEXT("Not the face!"), TEXT("My lunch!"), TEXT("I'm calling somebody!"), TEXT("Hisss!"), TEXT("Run!"), TEXT("Not again!") };
 	Say(Cries[FMath::RandHelper(UE_ARRAY_COUNT(Cries))]);
-	NLSound::At(this, Species == "TownCat" ? "Meow#" : "Bark1", GetActorLocation(), .5f, 1.25f);
+	NLSound::Voice(this, Species, TEXT("Scared"), GetActorLocation(), .7f);
+}
+
+void AFolk::StepAside(const APlayerCat* Cat, FVector Way)
+{
+	if (Mind == EMind::Flee || bLounge)
+	{
+		return;
+	}
+	const FVector D = GetActorLocation() - Cat->GetActorLocation();
+	FVector Off = FVector::VectorPlaneProject(D, Way).GetSafeNormal2D();
+	Off = Off.IsNearlyZero() ? FVector(-Way.Y, Way.X, 0) * Turn : Off;
+	ShoveTo = GetActorLocation() + Off * 120 + Way * 40;
+	ActTime = 0; // Nobody stays sitting down for this
+	static double Quiet = 0;
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (ShoveTime <= 0 && Side == ESide::Civilian && BubbleTime <= 0 && (Now > Quiet || Quiet > Now + 20) && FMath::FRand() < .7f)
+	{
+		Quiet = Now + 9;
+		static const TCHAR* Calm[] = { TEXT("Oh! After you."), TEXT("Whoa. Personal space."), TEXT("Sorry! Why am I sorry?"), TEXT("Mind the fur. I just did it."), TEXT("Coming through, are we?"), TEXT("Excuse YOU.") };
+		static const TCHAR* Rushed[] = { TEXT("Where's the fire?"), TEXT("My tail! MY TAIL!"), TEXT("Slow down! This isn't the racetrack!"), TEXT("Somebody's late.") };
+		const bool bRun = Cat->GetVelocity().Size2D() > 500;
+		Say(bRun ? Rushed[FMath::RandHelper(UE_ARRAY_COUNT(Rushed))] : Calm[FMath::RandHelper(UE_ARRAY_COUNT(Calm))], 2.2f);
+		NLSound::Voice(this, Species, bRun ? TEXT("Scared") : TEXT("Annoyed"), GetActorLocation(), .7f);
+	}
+	ShoveTime = .5f;
+}
+
+void AFolk::HopOver(FVector To)
+{
+	HopTime = .7f;
+	ShoveTime = 0;
+	const FVector D = To - GetActorLocation();
+	LaunchCharacter(FVector(D.X, D.Y, 0) / .6f + FVector(0, 0, 520), true, true);
+	Act("Jump");
+	NLSound::At(this, "Jump", GetActorLocation(), .5f, 1.2f);
 }
 
 /** Walks towards a point, feeling for obstacles. With bRoute it follows the pavements when it cannot see the goal. */
@@ -167,17 +215,18 @@ void AFolk::Go(FVector To, float Speed, bool bRoute)
 	{
 		FHitResult Hit;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FolkRoute), false, this);
+		const FCollisionObjectQueryParams Walls(ECC_WorldStatic); // Not other animals, or whoever is being chased hides behind themselves
 		if (RouteTime <= 0 || FVector::DistSquared2D(RouteTo, To) > FMath::Square(900))
 		{
 			RouteTime = FMath::FRandRange(1.2f, 1.8f);
 			RouteTo = To;
 			Route.Reset();
 			const FVector A = P + FVector(0, 0, 10);
-			if (FVector::Dist2D(P, To) > 350 && GetWorld()->LineTraceSingleByChannel(Hit, A, FVector(To.X, To.Y, A.Z), ECC_WorldStatic, Q))
+			if (FVector::Dist2D(P, To) > 350 && GetWorld()->LineTraceSingleByObjectType(Hit, A, FVector(To.X, To.Y, A.Z), Walls, Q))
 			{
 				Route = ATown::Get(this)->FindRoute(P, To);
 				// The route starts at the nearest corner, which may be behind. Head for the furthest point in plain view
-				while (Route.Num() > 1 && !GetWorld()->LineTraceSingleByChannel(Hit, A, FVector(Route[1].X, Route[1].Y, A.Z), ECC_WorldStatic, Q))
+				while (Route.Num() > 1 && !GetWorld()->LineTraceSingleByObjectType(Hit, A, FVector(Route[1].X, Route[1].Y, A.Z), Walls, Q))
 				{
 					Route.RemoveAt(0);
 				}
@@ -203,7 +252,10 @@ void AFolk::Go(FVector To, float Speed, bool bRoute)
 		// Try straight on first, then wider and wider angles on the side already chosen
 		FeelerTime = .12f;
 		FCollisionQueryParams Q(SCENE_QUERY_STAT(FolkFeel), false, this);
-		Q.AddIgnoredActor(ATown::Get(this)->Cat);
+		if (IsFoe())
+		{
+			Q.AddIgnoredActor(ATown::Get(this)->Cat); // Everybody else walks round the player
+		}
 		const float Reach = FMath::Min(FMath::Max(110.f, Speed * .32f), FVector::Dist2D(P, To));
 		StepTime = 0;
 		for (const float A : { 0.f, 32.f, 62.f, 95.f, -32.f, -62.f, -95.f, 140.f })
@@ -304,6 +356,33 @@ void AFolk::Tick(float DeltaSeconds)
 	RouteTime -= DeltaSeconds;
 	LureTime -= DeltaSeconds;
 	CalmTime -= DeltaSeconds;
+	ShoveTime -= DeltaSeconds;
+	SinceSwing = Swing >= 0 ? 0 : SinceSwing + DeltaSeconds;
+	Poise = FMath::Max(0.f, Poise - DeltaSeconds * 5);
+	if ((Flung -= DeltaSeconds) > 0)
+	{
+		// Off a wall they come back, a little worse for it
+		FHitResult Wall;
+		const FVector V = GetVelocity(), P = GetActorLocation();
+		FCollisionQueryParams Q(SCENE_QUERY_STAT(FolkFlung), false, this);
+		if (V.Size2D() > 260 && GetWorld()->SweepSingleByChannel(Wall, P, P + V.GetSafeNormal2D() * (40 + V.Size2D() * .03f), FQuat::Identity, ECC_WorldStatic, FCollisionShape::MakeSphere(24), Q)
+			&& FMath::Abs(Wall.ImpactNormal.Z) < .4f && (Wall.ImpactNormal | V.GetSafeNormal2D()) < -.4f)
+		{
+			Flung = 0;
+			LaunchCharacter(Wall.ImpactNormal.GetSafeNormal2D() * V.Size2D() * .55f + FVector(0, 0, 230), true, true);
+			Squash(-.35f);
+			Stun = FMath::Max(Stun, .7f);
+			if (!IsDown()) { Health = FMath::Max(1.f, Health - 5); }
+			NLSound::At(this, "Hit#", P, .8f, .7f);
+			if (UFx* Fx = UFx::Get(this); Fx && IsFoe())
+			{
+				Fx->Star(Wall.ImpactPoint, 70, Hue::Cream);
+				Fx->Word(TEXT("THUD!"), Wall.ImpactPoint + FVector(0, 0, 50), 46, Hue::Cream, .55f);
+			}
+			ACity::Get(this)->Puff(Wall.ImpactPoint, FLinearColor(.8f, .76f, .68f), .7f);
+		}
+	}
+	TalkTime -= DeltaSeconds;
 	BubbleTime -= DeltaSeconds;
 	if (FlashTime > 0)
 	{
@@ -319,7 +398,7 @@ void AFolk::Tick(float DeltaSeconds)
 	// Everyone in the story holds still while a scene plays
 	const ATown* Town = ATown::Get(this);
 	const bool bHush = bKeep && Town && Town->Cat && Town->Cat->bFrozen;
-	if (!IsDown() && Stun <= 0 && !bHush)
+	if (!IsDown() && Stun <= 0 && !bHush && !Ride && HopTime <= 0)
 	{
 		Think(DeltaSeconds);
 	}
@@ -330,6 +409,70 @@ void AFolk::Tick(float DeltaSeconds)
 		SetMind(EMind::Down);
 		MindTime = 99;
 	}
+}
+
+/** Now and then somebody stops for a chat with a passer-by, or just to look at the day. Returns whether they are standing still. */
+bool AFolk::TickPause(float DeltaSeconds)
+{
+	static const TCHAR* const Talks[][2] = {
+		{ TEXT("You look tired."), TEXT("This is my face.") },
+		{ TEXT("Did you hear about the bank?"), TEXT("Everybody heard about the bank.") },
+		{ TEXT("We should eat together some time."), TEXT("You've said that for three years.") },
+		{ TEXT("I started running."), TEXT("From what?") },
+		{ TEXT("Is it going to rain?"), TEXT("My knee says yes.") },
+		{ TEXT("New haircut?"), TEXT("I fell in a hedge.") },
+		{ TEXT("How's the diet?"), TEXT("We're not speaking.") },
+		{ TEXT("Did you see that orange cat on the roof?"), TEXT("Which one? There's always one.") } };
+	NextPause -= DeltaSeconds;
+	if (PauseTime <= 0)
+	{
+		if (NextPause > 0 || !GetCharacterMovement()->IsMovingOnGround())
+		{
+			return false;
+		}
+		NextPause = FMath::FRandRange(14.f, 34.f);
+		PauseTime = FMath::FRandRange(3.f, 6.f);
+		Pal = nullptr;
+		for (AFolk* F : ATown::Get(this)->Folk)
+		{
+			if (IsValid(F) && F != this && F->Mind == EMind::Stroll && F->Side == ESide::Civilian && F->PauseTime <= 0 && !F->bKeep && FVector::Dist(F->GetActorLocation(), GetActorLocation()) < 420)
+			{
+				// The two of them share one conversation
+				Pal = F;
+				F->Pal = this;
+				PauseTime = F->PauseTime = 7;
+				F->NextPause = FMath::FRandRange(20.f, 40.f);
+				Topic = F->Topic = FMath::RandHelper(UE_ARRAY_COUNT(Talks));
+				bFirst = true;
+				F->bFirst = false;
+				break;
+			}
+		}
+		if (!Pal.IsValid() && FMath::RandBool())
+		{
+			Act("Sit", 1, PauseTime);
+		}
+	}
+	const float Was = PauseTime;
+	PauseTime -= DeltaSeconds;
+	if (!Pal.IsValid())
+	{
+		return PauseTime > 0;
+	}
+	const FVector D = Pal->GetActorLocation() - GetActorLocation();
+	if (D.Size2D() > 150 && PauseTime > 4.6f)
+	{
+		Go(Pal->GetActorLocation(), 110); // A few steps closer first
+		return true;
+	}
+	SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, D.Rotation().Yaw, 0), DeltaSeconds, 6));
+	const float Cue = bFirst ? 5 : 2.6f;
+	if (Was > Cue && PauseTime <= Cue)
+	{
+		Act("Talk", 1, 1.8f);
+		if (FVector::Dist(GetActorLocation(), ATown::Get(this)->Cat->Spot()) < 1100) { Say(Talks[Topic][bFirst ? 0 : 1], 2.4f); }
+	}
+	return PauseTime > 0;
 }
 
 void AFolk::Think(float DeltaSeconds)
@@ -355,6 +498,22 @@ void AFolk::Think(float DeltaSeconds)
 		Swing = -1;
 		return;
 	}
+	if (ShoveTime > 0 && Mind != EMind::Fight)
+	{
+		if (FVector::Dist2D(P, ShoveTo) > 30)
+		{
+			Go(ShoveTo, 260);
+		}
+		return;
+	}
+	if (TalkTime > 0 && (Mind == EMind::Stand || Mind == EMind::Stroll || Mind == EMind::Patrol))
+	{
+		if (!bLounge && !(IsActing() && Anim() && Anim()->IsPlaying("Dance")))
+		{
+			SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, (Cat->Spot() - P).Rotation().Yaw, 0), DeltaSeconds, 7));
+		}
+		return;
+	}
 	SeeTime -= DeltaSeconds;
 	LastSeen += DeltaSeconds;
 	if (IsFoe() && SeeTime <= 0)
@@ -377,6 +536,43 @@ void AFolk::Think(float DeltaSeconds)
 	{
 	case EMind::Stand:
 	case EMind::Patrol:
+		if (bLounge)
+		{
+			if (MindTime > 30 && FVector::Dist(P, Cat->Spot()) < 420)
+			{
+				static const TCHAR* Mumbles[] = { TEXT("Five more minutes."), TEXT("This is my spot. I licked it."), TEXT("I'm not asleep. I'm listening with my eyes shut."), TEXT("You're in my sun."), TEXT("Busy day. Very busy."), TEXT("Zzz... no, you pay the bill...") };
+				Say(Mumbles[FMath::RandHelper(UE_ARRAY_COUNT(Mumbles))], 3);
+				MindTime = 0;
+			}
+			break;
+		}
+		if (bFollow && !Dash.IsZero())
+		{
+			if (FVector::Dist2D(P, Dash) > 300) { Go(Dash, 560, true); }
+			return;
+		}
+		if (bFollow)
+		{
+			if (const AFolk* Foe = Town->NearestFoe(Cat->Spot(), 700); Foe && Foe->Mind == EMind::Fight && FVector::Dist2D(P, Cat->Spot()) < 420)
+			{
+				// Out of the way of a fight, and out of the picture: to the side, because the camera is behind the player
+				const FVector Off = (P - Cat->Spot()).GetSafeNormal2D(), Right = FRotator(0, Cat->CameraYaw + 90, 0).Vector();
+				Go(P + (Off * .4f + Right * ((Off | Right) < 0 ? -1 : 1)) * 220, 560);
+				return;
+			}
+			const float Away = FVector::Dist2D(P, Cat->Spot());
+			if (Away > 380 || (Away > 230 && Cat->GetVelocity().Size2D() > 60))
+			{
+				Go(Cat->Spot(), Away > 900 ? 1050 : Away > 380 ? FMath::Max(420.f, float(Cat->GetVelocity().Size2D()) * 1.05f) : 260, true);
+				MindTime = 0;
+			}
+			else if (MindTime > 9 && !IsActing())
+			{
+				Act("Sit", 1, 5);
+				MindTime = 0;
+			}
+			return;
+		}
 		if (bWary || Side == ESide::Gang)
 		{
 			if (bSees && !Cat->IsKnockedOut())
@@ -392,7 +588,7 @@ void AFolk::Think(float DeltaSeconds)
 				{
 					SetMind(EMind::Fight);
 					Say(Side == ESide::Guard ? TEXT("Intruder!") : TEXT("Get that cat!"));
-					NLSound::At(this, "Bark1", P, 1);
+					NLSound::Voice(this, Title.IsEmpty() ? Species : Title, TEXT("Angry"), P, 1);
 					NLSound::Play(this, "Alert", .7f);
 				}
 				return;
@@ -416,13 +612,17 @@ void AFolk::Think(float DeltaSeconds)
 		{
 			Go(Post, 200);
 		}
-		else if (Side == ESide::Friend && FVector::Dist2D(P, Cat->Spot()) < 600)
+		else if (Side == ESide::Friend && BaseMove != "Sleep" && FVector::Dist2D(P, Cat->Spot()) < 600)
 		{
 			SetActorRotation(FMath::RInterpTo(GetActorRotation(), FRotator(0, (Cat->Spot() - P).Rotation().Yaw, 0), DeltaSeconds, 4));
 		}
 		break;
 
 	case EMind::Stroll:
+		if (TickPause(DeltaSeconds))
+		{
+			break;
+		}
 		if (StrollTo.IsZero() || FVector::Dist2D(P, StrollTo) < 110)
 		{
 			NextCorner();
@@ -431,9 +631,15 @@ void AFolk::Think(float DeltaSeconds)
 		Go(StrollTo, 95 + (GetUniqueID() % 7) * 14);
 		if (MindTime > 25 && FMath::FRand() < DeltaSeconds * .05f && FVector::Dist2D(P, Cat->Spot()) < 700)
 		{
-			static const TCHAR* Chat[] = { TEXT("Nice whiskers."), TEXT("Rent's up again."), TEXT("Barks for mayor? Ha."), TEXT("Smells like tuna."), TEXT("Watch the paint!"),
-				TEXT("My nap is in ten minutes."), TEXT("They closed the last fishmonger."), TEXT("I had nine once.") };
-			Say(Chat[FMath::RandHelper(UE_ARRAY_COUNT(Chat))], 3);
+			static const TCHAR* Day[] = { TEXT("Nice whiskers."), TEXT("Rent's up again."), TEXT("Barks for mayor? Ha."), TEXT("Smells like tuna."), TEXT("Watch the paint!"),
+				TEXT("My nap is in ten minutes."), TEXT("They closed the last fishmonger."), TEXT("I had nine once."), TEXT("Did I lock the door? I locked the door. Did I?"), TEXT("One coffee. Then I'm a person."),
+				TEXT("I only came out for milk."), TEXT("Ten thousand steps. That was four hundred.") };
+			static const TCHAR* Night[] = { TEXT("Just one more lap, then bed."), TEXT("The sea is loud tonight."), TEXT("Who's cooking at this hour? Can I come?"), TEXT("The lamps are on. I love this bit."), TEXT("I said I'd be home at seven. It's a feeling, not a time."), TEXT("Tomorrow I diet.") };
+			const bool bLate = ACity::Get(this)->Night() > .5f;
+			const TCHAR* const* Chat = bLate ? Night : Day;
+			const int32 Lines = bLate ? UE_ARRAY_COUNT(Night) : UE_ARRAY_COUNT(Day);
+			Say(Chat[FMath::RandHelper(Lines)], 3);
+			NLSound::Voice(this, Species, bLate ? TEXT("Sleepy") : TEXT("Greet"), P, .45f);
 			MindTime = 0;
 		}
 		break;
@@ -475,7 +681,7 @@ void AFolk::Think(float DeltaSeconds)
 			SetMind(EMind::Fight);
 			static const TCHAR* Orders[] = { TEXT("Drop the fish!"), TEXT("Paws in the air!"), TEXT("Bad kitty!"), TEXT("Stop, or I'll fetch!") };
 			Say(Orders[FMath::RandHelper(UE_ARRAY_COUNT(Orders))]);
-			NLSound::At(this, "Bark2", P, .9f);
+			NLSound::Voice(this, Species, TEXT("Angry"), P, .9f);
 			break;
 		}
 		{
@@ -522,21 +728,43 @@ void AFolk::TickFight(APlayerCat* Cat, float DeltaSeconds)
 		return;
 	}
 	const FRotator Face(0, D.Rotation().Yaw, 0);
+	const bool bBig = bBoss && Combo % 3 == 2;
 	if (Swing >= 0)
 	{
-		// Wind up, then strike. The pause is what makes a dodge possible
-		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Face, DeltaSeconds, 5));
+		// Wind up, hold it, then strike. The paw stays in the air long enough to be seen, and glints
+		const float Hit = bBig ? .95f : bBoss ? .60f : .55f, Peak = bBig ? .21f : .075f;
+		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Face, DeltaSeconds, Swing < Hit - .15f ? 5 : 1.5f));
+		const float Was = Swing;
 		Swing += DeltaSeconds;
-		const float Hit = bBoss && Combo % 3 == 2 ? .62f : .40f;
+		if (UAnimalAnim* A = Anim(); A && A->Tracks.Num())
+		{
+			FAnimalTrack& T = A->Tracks.Last();
+			T.Rate = Swing > Hit - .07f ? 1.35f : T.Time < Peak ? (bBig ? .7f : .45f) : .03f;
+		}
+		if (Was < Hit - .07f && Swing >= Hit - .07f)
+		{
+			// A step into the blow
+			LaunchCharacter(GetActorForwardVector() * FMath::Clamp((Dist - 130) * 6, 80.f, bBig ? 620.f : 380.f), true, false);
+			Squash(.2f);
+			SmearPaw(Combo % 2 ? -1 : 1);
+			if (UFx* Fx = UFx::Get(this); Fx && !bBig) { Fx->Slash(this, Combo % 2 ? "fpaw_l" : "fpaw_r", .16f, Hue::Coral, bBoss ? 1.3f : .9f); }
+		}
 		if (Swing > Hit)
 		{
 			Swing = -1;
-			Cooldown = FMath::FRandRange(.9f, 1.7f) * (bBoss ? .85f : 1);
+			Cooldown = FMath::FRandRange(1.2f, 2.1f) * (bBoss ? (bBig ? 1.25f : .8f) : 1);
 			++Combo;
-			const float Reach = bBoss ? 175 : 125;
-			if (FVector::Dist(P, Foe) < Reach && !Cat->Car && (D.GetSafeNormal2D() | GetActorForwardVector()) > .3f)
+			// Somebody who is only just dodging out of reach was still in time, so that counts as well
+			const float Reach = (bBig ? 265 : bBoss ? 230 : 185) + (Cat->IsDodging() ? 330 : 0);
+			if (bBig)
 			{
-				Cat->Hurt(Power * (Hit > .5f ? 1.6f : 1), D.GetSafeNormal2D() * (bBoss ? 640 : 330) + FVector(0, 0, 210), this);
+				NLSound::At(this, "Boom", P, .5f, 1.4f);
+				for (int32 i = 0; i < 9; ++i) { ACity::Get(this)->Puff(P - FVector(0, 0, 40), FLinearColor(.8f, .74f, .62f), .8f, FRotator(0, i * 40, 0).Vector() * 420); }
+				Cat->Shake(FMath::GetMappedRangeValueClamped(FVector2D(200, 700), FVector2D(.3f, 0), Dist));
+			}
+			if (FVector::Dist(P, Foe) < Reach && !Cat->Car && (Cat->IsDodging() || (D.GetSafeNormal2D() | GetActorForwardVector()) > .3f))
+			{
+				Cat->Hurt(Power * (bBig ? 1.5f : 1), D.GetSafeNormal2D() * (bBoss ? 560 : 330) + FVector(0, 0, 210), this);
 			}
 			else
 			{
@@ -565,17 +793,30 @@ void AFolk::TickFight(APlayerCat* Cat, float DeltaSeconds)
 		}
 		return;
 	}
-	const bool bTurn = Town->Attackers() < 2 || bBoss;
-	if (Dist < (bBoss ? 140 : 100) && FMath::Abs(D.Z) < 110)
+	// One at a time, with a breath in between, and the boss goes first
+	bool bTurn = Cat->HurtTime > .5f && !Cat->IsFinishing();
+	for (const AFolk* F : Town->Folk)
+	{
+		if (IsValid(F) && F != this && F->Mind == EMind::Fight && FVector::DistSquared(F->GetActorLocation(), P) < FMath::Square(1500))
+		{
+			bTurn &= F->SinceSwing > .65f && (bBoss || !F->bBoss || F->Cooldown > .7f);
+		}
+	}
+	if (Dist < (bBoss ? 205 : 165) && FMath::Abs(D.Z) < 110)
 	{
 		SetActorRotation(FMath::RInterpTo(GetActorRotation(), Face, DeltaSeconds, 12));
 		if (Cooldown <= 0 && bTurn && !Cat->IsVaulting())
 		{
+			const FName Paw = Combo % 2 ? "fpaw_l" : "fpaw_r";
 			Swing = 0;
-			Act(bBoss && Combo % 3 == 2 ? "Slam" : Combo % 2 ? "SwipeL" : "SwipeR", .62f);
+			Act(bBig ? FName("Slam") : Combo % 2 ? FName("SwipeL") : FName("SwipeR"), .5f, bBig ? 1.3f : .85f);
+			Squash(-.12f);
+			if (UFx* Fx = UFx::Get(this)) { Fx->Glint(this, Paw, bBig ? .95f : .55f, bBig); }
+			NLSound::At(this, "Blip", P, bBig ? .7f : .35f, bBig ? .6f : 1.5f);
+			if (bBig || FMath::FRand() < .3f) { NLSound::Voice(this, Title.IsEmpty() ? Species : Title, TEXT("Angry"), P, bBig ? .9f : .6f); }
 		}
 	}
-	else if (Dist > 240 || bTurn)
+	else if (Dist > 330 || bTurn)
 	{
 		Go(Foe, Dist > 420 ? Hustle : 330, true);
 	}

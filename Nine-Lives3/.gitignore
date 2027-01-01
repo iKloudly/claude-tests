@@ -13,5 +13,19 @@ __pycache__/
 Content/Animals/
 Content/City/
 Content/Audio/
+
+# Free packs from Fab. Their licence allows them in the game, but not in a public repo. See ASSETS.md
+Content/Downtown_West/
+Content/VehicleVarietyPack/
+Content/ModularBuildingSet/
+Content/SKYLINE/
+Content/StylizedKitchen/
+Content/Animal-Cat-FreeBundle/
+Content/Deko_MatrixDemo/
+Content/PN_IvyPack/
+Content/Diner/
+Content/PN_MeadowFlowers/
+Content/__ExternalActors__/
+Content/__ExternalObjects__/
 Content/Collections/
 Content/Developers/

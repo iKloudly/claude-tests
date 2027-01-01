@@ -1,208 +1,259 @@
 #include "NLHud.h"
 
-#include "CanvasItem.h"
 #include "Cats.h"
 #include "City.h"
 #include "Engine/Canvas.h"
-#include "Engine/Font.h"
-#include "Fonts/CompositeFont.h"
-#include "Fonts/FontMeasure.h"
-#include "Fonts/SlateFontInfo.h"
-#include "Framework/Application/SlateApplication.h"
+#include "Fx.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
-#include "Misc/Paths.h"
 #include "NLGame.h"
 #include "PlayerCat.h"
-#include "Rendering/SlateRenderer.h"
 #include "Story.h"
-#include "Styling/CoreStyle.h"
 #include "Tongue.h"
 #include "Town.h"
 
-namespace
-{
-	const FLinearColor Cream(1, .92f, .78f), Gold(1, .60f, .12f), Coral(1, .20f, .14f), Teal(.10f, .62f, .56f), Ink(.018f, .010f, .040f), White(1, 1, 1);
-
-	FLinearColor Dim(FLinearColor C, float A)
-	{
-		C.A = A;
-		return C;
-	}
-}
-
-int32 ANLHud::WordsDrawn = 0;
-int32 ANLHud::WordsLost = 0;
-
-const FSlateFontInfo ANLHud::Font(float Size, bool bTitle, bool bKorean) const
-{
-	const float Px = FMath::Max(4.f, FMath::RoundToFloat(Size * S * .75f));
-	if (bKorean) // Neither of the other fonts has Korean letters
-	{
-		return FSlateFontInfo(bTitle ? TitleKo : PlainKo, Px);
-	}
-	return bTitle ? FSlateFontInfo(Title, Px) : FCoreStyle::GetDefaultFontStyle("Bold", Px);
-}
-
-FVector2D ANLHud::Measure(const FString& English, float Size, bool bTitle) const
-{
-	const FString T = Tongue::Tr(English);
-	return FVector2D(FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(T, Font(Size, bTitle, Tongue::HasHangul(T)))) / S;
-}
-
-float ANLHud::Words(const FString& English, float X, float Y, float Size, FLinearColor C, EAlign A, bool bTitle, bool bShadow)
-{
-	const FString T = Tongue::Tr(English);
-	const float Wide = Measure(T, Size, bTitle).X;
-	X -= A == EAlign::Centre ? Wide / 2 : A == EAlign::Right ? Wide : 0;
-	FCanvasTextItem Item(FVector2D(X * S, Y * S), FText::FromString(T), Font(Size, bTitle, Tongue::HasHangul(T)), C);
-	// The canvas skips text without a font object, even though the size and face come from Font() above
-	if (!Carrier)
-	{
-		Carrier = NewObject<UFont>(this);
-		Carrier->FontCacheType = EFontCacheType::Runtime;
-	}
-	Item.Font = Carrier;
-	if (bShadow)
-	{
-		Item.EnableShadow(FLinearColor(0, 0, 0, .75f * C.A), FVector2D(FMath::Max(1.f, 2 * S)));
-	}
-	Canvas->DrawItem(Item);
-	(Item.DrawnSize.X > 0 || T.IsEmpty() ? WordsDrawn : WordsLost)++;
-	return Wide;
-}
-
-TArray<FString> ANLHud::Wrap(const FString& English, float Size, float Width) const
-{
-	TArray<FString> Parts, Out;
-	Tongue::Tr(English).ParseIntoArray(Parts, TEXT(" "));
-	FString Row;
-	for (const FString& P : Parts)
-	{
-		const FString Try = Row.IsEmpty() ? P : Row + TEXT(" ") + P;
-		if (!Row.IsEmpty() && Measure(Try, Size).X > Width)
-		{
-			Out.Add(Row);
-			Row = P;
-		}
-		else
-		{
-			Row = Try;
-		}
-	}
-	if (!Row.IsEmpty())
-	{
-		Out.Add(Row);
-	}
-	return Out;
-}
-
-void ANLHud::Panel(float X, float Y, float PW, float PH, FLinearColor C)
-{
-	FCanvasTileItem Item(FVector2D(X, Y) * S, FVector2D(PW, PH) * S, C);
-	Item.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(Item);
-}
-
-void ANLHud::Bar(float X, float Y, float BW, float BH, float Part, FLinearColor C)
-{
-	Panel(X - 3, Y - 3, BW + 6, BH + 6, Dim(Ink, .7f));
-	Panel(X, Y, BW * FMath::Clamp(Part, 0.f, 1.f), BH, C);
-}
-
-void ANLHud::Disc(float X, float Y, float R, FLinearColor C, float From, float To)
-{
-	const int32 N = FMath::Max(3, FMath::CeilToInt((To - From) / 15));
-	TArray<FCanvasUVTri> Tris;
-	auto P = [&](float A) { return FVector2D(X + FMath::Sin(FMath::DegreesToRadians(A)) * R, Y - FMath::Cos(FMath::DegreesToRadians(A)) * R) * S; };
-	for (int32 i = 0; i < N; ++i)
-	{
-		FCanvasUVTri T;
-		T.V0_Pos = FVector2D(X, Y) * S;
-		T.V1_Pos = P(From + (To - From) * i / N);
-		T.V2_Pos = P(From + (To - From) * (i + 1) / N);
-		T.V0_Color = T.V1_Color = T.V2_Color = C;
-		Tris.Add(T);
-	}
-	FCanvasTriangleItem Item(Tris, GWhiteTexture);
-	Item.BlendMode = SE_BLEND_Translucent;
-	Canvas->DrawItem(Item);
-}
-
-void ANLHud::Paw(float X, float Y, float R, FLinearColor C)
-{
-	Disc(X, Y + R * .30f, R * .55f, C);
-	Disc(X - R * .62f, Y - R * .22f, R * .24f, C);
-	Disc(X - R * .23f, Y - R * .58f, R * .26f, C);
-	Disc(X + R * .23f, Y - R * .58f, R * .26f, C);
-	Disc(X + R * .62f, Y - R * .22f, R * .24f, C);
-}
+using namespace Hue;
 
 void ANLHud::DrawHUD()
 {
 	Super::DrawHUD();
 	Game = ANLGame::Get(this);
-	if (!Canvas || !Game || !Game->Cat || !Game->Story || FParse::Param(FCommandLine::Get(), TEXT("NLTour")))
+	if (!Canvas || !Game || !Game->Cat || !Game->Story || FParse::Param(FCommandLine::Get(), TEXT("NLTour")) || FParse::Param(FCommandLine::Get(), TEXT("NLFaces")))
 	{
 		return;
 	}
 	if (!Title)
 	{
-		Title = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/LilitaOne-Regular.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
-		TitleKo = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/Jua-Regular.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
-		PlainKo = MakeShared<FStandaloneCompositeFont>("Regular", FPaths::ProjectContentDir() / TEXT("Data/Fonts/NanumGothic-Bold.ttf"), EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+		LoadLook();
 	}
 	S = Canvas->SizeY / 1080.f;
 	W = Canvas->SizeX / S;
 	H = 1080;
+	const double Now = FPlatformTime::Seconds();
+	Dt = FMath::Min(float(Now - LastTime), .1f);
+	LastTime = Now;
+	Age += Dt;
+	LineAge += Dt;
+	if (Game->Screen != Was)
+	{
+		Was = Game->Screen;
+		Age = 0;
+		PickY = -1;
+		FirstRow = 0;
+	}
+	Caps.Reset();
+	for (const FKeyBind& B : KeyBinds()) { Caps.Add(Tongue::Tr(KeyName(B.Action))); }
+	for (const TCHAR* K : { TEXT("Esc"), TEXT("Enter"), TEXT("A"), TEXT("B"), TEXT("Menu") }) { Caps.Add(K); }
+	Alpha = 1;
+	Shift = FVector2D::ZeroVector;
 	if (Game->Story->InScene())
 	{
 		DrawScene();
 	}
 	else if (Game->Screen == EScreen::Play)
 	{
+		SeenLine = -1;
 		DrawPlay();
 	}
-	if (Game->Screen != EScreen::Play)
+	if (Game->Shutter > 0)
+	{
+		return;
+	}
+	if (Game->Screen == EScreen::Photo)
+	{
+		if (!Game->bPhotoBare)
+		{
+			// The corners of a viewfinder
+			for (const float X : { 90.f, W - 90 })
+			{
+				for (const float Y : { 90.f, H - 150 })
+				{
+					Round(X < W / 2 ? X : X - 70, Y - 2, 70, 5, 2, Dim(Cream, .8f));
+					Round(X - 2, Y < H / 2 ? Y : Y - 70, 5, 70, 2, Dim(Cream, .8f));
+				}
+			}
+			const TCHAR* Styles[] = { TEXT("Natural"), TEXT("Warm film"), TEXT("Old print"), TEXT("Black and white"), TEXT("Winter"), TEXT("Neon") };
+			const TArray<FKeyHint> Keys = bPadLast
+				? TArray<FKeyHint>{ { TEXT("A"), TEXT("Take the photo") }, { TEXT("Left stick"), TEXT("Move") }, { TEXT("RT"), TEXT("Zoom") }, { TEXT("X"), Styles[Game->PhotoStyle] }, { TEXT("Y"), TEXT("Hide this") }, { TEXT("B"), TEXT("Done") } }
+				: TArray<FKeyHint>{ { TEXT("Left click"), TEXT("Take the photo") }, { TEXT("W A S D"), TEXT("Move") }, { TEXT("Q E"), TEXT("Down and up") }, { TEXT("Wheel"), TEXT("Zoom") }, { TEXT("F"), Styles[Game->PhotoStyle] }, { TEXT("H"), TEXT("Hide this") }, { TEXT("Esc"), TEXT("Done") } };
+			const float Wide = [&] { Alpha = 0; const float V = Hints(Keys, 0, 0, EAlign::Left, 22); Alpha = 1; return V; }();
+			Glass(W / 2 - Wide / 2 - 34, H - 104, Wide + 68, 62, 31);
+			Hints(Keys, W / 2, H - 87, EAlign::Centre, 22);
+		}
+	}
+	else if (Game->Screen == EScreen::Arcade)
+	{
+		DrawArcade();
+	}
+	else if (Game->Screen != EScreen::Play)
 	{
 		DrawMenu();
 	}
+	Alpha = 1;
+	Shift = FVector2D::ZeroVector;
 	if (Game->BannerTime > 0 && Game->Screen == EScreen::Play && !Game->Story->InScene())
 	{
-		const float T = 4.2f - Game->BannerTime;
-		const float A = FMath::Min(1.f, T * 3) * FMath::Min(1.f, Game->BannerTime * 2);
-		const float Slide = 60 * FMath::Pow(1 - FMath::Min(1.f, T * 2.5f), 3);
-		Panel(0, 300, W, 170, Dim(Ink, .62f * A));
-		Panel(0, 300, W * FMath::Min(1.f, T * 2), 5, Dim(Game->bBannerGood ? Gold : Coral, A));
-		Panel(W - W * FMath::Min(1.f, T * 2), 465, W, 5, Dim(Game->bBannerGood ? Gold : Coral, A));
-		Words(Game->BannerTitle, W / 2 - Slide, 318, 84, Dim(Game->bBannerGood ? Gold : Coral, A), EAlign::Centre, true);
-		Words(Game->BannerLine, W / 2 + Slide, 417, 28, Dim(Cream, A), EAlign::Centre);
+		DrawBanner();
 	}
+	Alpha = 1;
 	if (Game->Fade > 0)
 	{
 		Panel(0, 0, W, H, FLinearColor(0, 0, 0, FMath::Clamp(Game->Fade / Game->FadeLength, 0.f, 1.f)));
 	}
 }
 
+/** Missions, wins and other news, on a soft band of dusk. */
+void ANLHud::DrawBanner()
+{
+	const float T = 4.2f - Game->BannerTime, In = FMath::InterpEaseOut(0.f, 1.f, FMath::Min(1.f, T * 2.4f), 3.f);
+	Alpha = FMath::Min(1.f, T * 4) * FMath::Min(1.f, Game->BannerTime * 2);
+	const FLinearColor C = Game->bBannerGood ? Gold : Coral;
+	const float Y = 236, Half = 900 * (.6f + .4f * In);
+	Cell(EIcon::Fade, W / 2, Y - 20, Half, 196, Dim(Deep, .72f), FVector2D(.02f, .1f), FVector2D(.98f, .9f));
+	Cell(EIcon::Fade, W / 2 - Half, Y - 20, Half, 196, Dim(Deep, .72f), FVector2D(.98f, .1f), FVector2D(.02f, .9f));
+	for (const float Side : { -1.f, 1.f })
+	{
+		Round(W / 2 + (Side > 0 ? 34 : -34 - 190 * In), Y - 2, 190 * In, 4, 2, C);
+	}
+	Paws(W / 2, Y, 12, C);
+	Words(Game->BannerTitle, W / 2, Y + 22 + 16 * (1 - In), 78, C, EAlign::Centre, true, true, W - 260);
+	Words(Game->BannerLine, W / 2, Y + 122, 28, Cream, EAlign::Centre, false, true, W - 260);
+}
+
+/** Two people talking: a sheet of paper with the speaker's face beside it. */
 void ANLHud::DrawScene()
 {
 	const ANLStory* Story = Game->Story;
 	const FLine& L = Story->Lines[Story->Line];
-	Panel(0, 0, W, 96, FLinearColor::Black);
-	Panel(0, H - 176, W, 176, FLinearColor::Black);
-	float Y = H - 156;
-	if (!L.Who.IsEmpty())
+	const int32 Key = GetTypeHash(L.Text) + Story->Line;
+	if (Key != SeenLine)
 	{
-		const bool bYou = L.Who == "You";
-		Words(bYou ? CatKinds[Game->Cat->CatIndex].Name : *L.Who, W / 2, Y - 4, 34, bYou ? Teal * 1.5f : Gold, EAlign::Centre, true);
+		SeenLine = Key;
+		LineAge = 0;
 	}
-	Y += 40;
-	for (const FString& Row : Wrap(L.Text, 29, FMath::Min(W - 260, 1240.f)))
+	// Soft dark edges keep the picture wide without black bars
+	Cell(EIcon::Glow, -W * .1f, H - 420, W * 1.2f, 840, Dim(Deep, .80f));
+	Cell(EIcon::Glow, -W * .1f, -190, W * 1.2f, 380, Dim(Deep, .55f));
+	const float In = FMath::InterpEaseOut(0.f, 1.f, FMath::Min(1.f, LineAge * 6), 2.f);
+	const float Wide = FMath::Min(W - 200, 1240.f), X = W / 2 - Wide / 2;
+	TArray<FKeyHint> Keys = { { KeyName("Use"), TEXT("Next") } };
+	if (Story->Line > 0) { Keys.Add({ bPadLast ? TEXT("B") : TEXT("Q"), TEXT("Back a line") }); }
+	Keys.Add({ bPadLast ? TEXT("View") : TEXT("L"), TEXT("What was said") });
+	Keys.Add({ bPadLast ? TEXT("Menu") : TEXT("Esc"), TEXT("Skip scene") });
+	if (Story->bLog)
 	{
-		Words(Row, W / 2, Y, 29, L.Who.IsEmpty() ? FLinearColor(.75f, .80f, .95f) : White, EAlign::Centre);
-		Y += 38;
+		DrawLog();
+		return;
 	}
-	Words(KeyName("Use") + TEXT("  next      Esc  skip scene"), W - 40, 36, 20, Dim(White, .55f), EAlign::Right);
+	int32 Left = Story->Typed();
+	const bool bDone = Left >= Tongue::Tr(L.Text).Len();
+	auto Letters = [&Left](const FString& Row) { const FString Now = Row.Left(FMath::Max(0, Left)); Left -= Row.Len() + 1; return Now; }; // The line writes itself
+	if (L.Who.IsEmpty())
+	{
+		const TArray<FString> Rows = Wrap(L.Text, 30, Wide - 160);
+		const float High = 60 + Rows.Num() * 42, Y = H - 96 - High;
+		Glass(X, Y, Wide, High, 26, .80f);
+		Alpha = In;
+		for (int32 i = 0; i < Rows.Num(); ++i) { Words(Letters(Rows[i]), W / 2 - Measure(Rows[i], 30).X / 2, Y + 26 + i * 42, 30, Cream); }
+		Alpha = 1;
+		Hints(Keys, X + Wide - 8, H - 70, EAlign::Right);
+		return;
+	}
+	const bool bYou = L.Who == "You";
+	const FString Name = bYou ? FString(CatKinds[Game->Cat->CatIndex].Name) : L.Who;
+	const FLinearColor C = ColourOf(Name);
+	const float R = 92, TextX = bYou ? X + 56 : X + 236;
+	const TArray<FString> Rows = Wrap(L.Text, 30, Wide - 300);
+	const float High = FMath::Max(176.f, 84 + Rows.Num() * 42.f), Y = H - 92 - High;
+	Sheet(X, Y, Wide, High, 34);
+	Avatar(Name, bYou ? X + Wide - 116 : X + 116, Y + High / 2 - 24 + 10 * (1 - In), R * (.94f + .06f * In));
+	// The name on a tab that sticks out of the paper
+	const float Tab = FMath::Max(150.f, Measure(Name, 30, true).X + 56), TabX = bYou ? X + Wide - 236 - Tab : X + 236 - 28;
+	Shade(TabX, Y - 22, Tab, 50, 20, .35f);
+	Round(TabX, Y - 26, Tab, 52, 26, C);
+	Words(Name, TabX + Tab / 2, Y - 20, 30, Cream, EAlign::Centre, true, false);
+	Alpha = In;
+	const float Top = Y + 14 + (High - Rows.Num() * 42) / 2;
+	for (int32 i = 0; i < Rows.Num(); ++i) { Words(Letters(Rows[i]), TextX, Top + i * 42, 30, Script, EAlign::Left, false, false); }
+	Alpha = 1;
+	if (bDone)
+	{
+		Paws(bYou ? X + Wide - 250 : X + Wide - 44, Y + High - 34 + 4 * FMath::Sin(LineAge * 6), 12, C);
+	}
+	Hints(Keys, X + Wide - 8, H - 70, EAlign::Right);
+}
+
+/** Everything said in this scene so far, the newest at the bottom. */
+void ANLHud::DrawLog()
+{
+	ANLStory* Story = Game->Story;
+	const float LW = 1080, X = W / 2 - LW / 2, Top = 196, End = H - 170;
+	Panel(0, 0, W, H, Dim(Ink, .55f));
+	Sheet(X, 76, LW, H - 200, 34);
+	Words(TEXT("Everything said so far"), X + 56, 104, 44, Script, EAlign::Left, true, false, LW - 112);
+	struct FSaid { FString Name; TArray<FString> Rows; float Y; };
+	TArray<FSaid> All;
+	float Long = 0;
+	for (int32 i = 0; i <= Story->Line; ++i)
+	{
+		const FLine& L = Story->Lines[i];
+		All.Add({ L.Who == "You" ? FString(CatKinds[Game->Cat->CatIndex].Name) : L.Who, Wrap(L.Text, 26, LW - 220), Long });
+		Long += All.Last().Rows.Num() * 37 + (L.Who.IsEmpty() ? 26 : 62);
+	}
+	const float Most = FMath::Max(0.f, Long - (End - Top));
+	Story->LogUp = FMath::Clamp(Story->LogUp, 0.f, Most);
+	const float From = Top - Most + Story->LogUp;
+	auto Fits = [&](float Y, float High) { return Y >= Top - 4 && Y + High <= End + 4; };
+	for (const FSaid& Q : All)
+	{
+		float Y = From + Q.Y;
+		if (!Q.Name.IsEmpty())
+		{
+			if (Fits(Y, 58)) { Avatar(Q.Name, X + 92, Y + 32, 27); }
+			if (Fits(Y, 34)) { Words(Q.Name, X + 146, Y, 26, FMath::Lerp(ColourOf(Q.Name), Script, .25f), EAlign::Left, true, false); }
+			Y += 36;
+		}
+		for (const FString& R : Q.Rows)
+		{
+			if (Fits(Y, 32)) { Words(R, X + 146, Y, 26, Q.Name.IsEmpty() ? Dim(Script, .66f) : Script, EAlign::Left, false, false); }
+			Y += 37;
+		}
+	}
+	if (Most > 0) // How far along
+	{
+		const float Track = End - Top, Knob = FMath::Max(50.f, Track * Track / Long);
+		Round(X + LW - 40, Top, 8, Track, 4, Dim(Script, .12f));
+		Round(X + LW - 40, Top + (Track - Knob) * (1 - Story->LogUp / Most), 8, Knob, 4, Coral);
+	}
+	Hints({ { bPadLast ? TEXT("Left stick") : TEXT("Wheel"), TEXT("Scroll") }, { bPadLast ? TEXT("B") : TEXT("L"), TEXT("Close") } }, X + LW - 8, H - 92, EAlign::Right);
+}
+
+/** Munji or Leo, with a face so it is clear who is talking. */
+void ANLHud::DrawRadio()
+{
+	const ANLStory* Story = Game->Story;
+	if (Story->Air.IsEmpty() || Story->AirTime <= 0)
+	{
+		return;
+	}
+	const FLine& L = Story->Air[0];
+	const float In = FMath::InterpEaseOut(0.f, 1.f, FMath::Clamp(Story->AirTime * 4, 0.f, 1.f), 3.f), Wide = 590, X = 40;
+	const TArray<FString> Rows = Wrap(L.Text, 23, Wide - 176);
+	const float High = FMath::Max(118.f, 72 + Rows.Num() * 31.f), Y = H - 190 - High;
+	Alpha = In;
+	Shift.X = -70 * (1 - In);
+	Glass(X, Y, Wide, High, 30, .84f);
+	Avatar(L.Who, X + 68, Y + High / 2 + 2 * FMath::Sin(Story->AirTime * 9), 47);
+	const FLinearColor C = FMath::Lerp(ColourOf(L.Who), Cream, .25f);
+	const float Name = Words(L.Who, X + 138, Y + 17, 26, C, EAlign::Left, true, false);
+	if (!Story->IsHere(L.Who))
+	{
+		Icon(EIcon::Radio, X + 138 + Name + 22, Y + 33, 24, Dim(C, .5f + .5f * FMath::Abs(FMath::Sin(Story->AirTime * 4))));
+	}
+	for (int32 i = 0; i < Rows.Num(); ++i) { Words(Rows[i], X + 138, Y + 53 + i * 31, 23, Cream, EAlign::Left, false, false); }
+	Alpha = 1;
+	Shift.X = 0;
 }
 
 void ANLHud::DrawNames()
@@ -210,7 +261,7 @@ void ANLHud::DrawNames()
 	const APlayerController* PC = GetOwningPlayerController();
 	for (const AFolk* F : Game->Town->Folk)
 	{
-		if (!IsValid(F) || F->IsDown())
+		if (!IsValid(F) || F->IsDown() || F->IsHidden())
 		{
 			continue;
 		}
@@ -219,7 +270,7 @@ void ANLHud::DrawNames()
 		const bool bHurt = F->IsFoe() && F->Health < F->MaxHealth;
 		const bool bWatch = F->Alert > .05f && F->IsFoe() && F->Mind != EMind::Fight;
 		const bool bPhone = F->Mind == EMind::Report;
-		if (D > 2600 || !(bTalk || bHurt || bWatch || bPhone || (!F->Title.IsEmpty() && D < 1200)))
+		if (D > 2600 || !(bTalk || bHurt || bWatch || bPhone || (!F->Title.IsEmpty() && D < 1000)))
 		{
 			continue;
 		}
@@ -229,56 +280,98 @@ void ANLHud::DrawNames()
 			continue;
 		}
 		P /= S;
+		if (P.X < -250 || P.X > W + 250 || P.Y < -100 || P.Y > H + 400)
+		{
+			continue; // Beside the camera, where the sums throw it miles away
+		}
+		const float Near = FMath::GetMappedRangeValueClamped(FVector2D(400, 2600), FVector2D(1, .78f), D); // Further away, a little smaller
 		if (bPhone)
 		{
 			const float Wag = 4 * FMath::Sin(GetWorld()->GetTimeSeconds() * 22);
-			Disc(P.X + Wag, P.Y - 34, 21, Coral);
-			Words(TEXT("!"), P.X + Wag, P.Y - 57, 38, White, EAlign::Centre, true, false);
-			P.Y -= 58;
+			Disc(P.X + Wag, P.Y - 32, 23, Cream);
+			Disc(P.X + Wag, P.Y - 32, 20, Coral);
+			Icon(EIcon::Exclaim, P.X + Wag, P.Y - 32, 28, Cream);
+			P.Y -= 60;
 		}
 		else if (bWatch)
 		{
 			// Fills up as the guard makes up his mind
-			Disc(P.X, P.Y - 24, 17, Dim(Ink, .8f));
-			Disc(P.X, P.Y - 24, 14, F->Alert > .6f ? Coral : Gold, 0, 360 * FMath::Min(1.f, F->Alert));
-			P.Y -= 42;
+			Disc(P.X, P.Y - 26, 21, Dim(Ink, .82f));
+			Arc(P.X, P.Y - 26, 16, 6, 0, 360 * FMath::Min(1.f, F->Alert), F->Alert > .6f ? Coral : Gold);
+			Icon(EIcon::Eye, P.X, P.Y - 26, 17, Cream);
+			P.Y -= 52;
 		}
 		if (bHurt)
 		{
-			const float Wide = F->bBoss ? 220 : 76;
-			Bar(P.X - Wide / 2, P.Y - 8, Wide, 7, F->Health / F->MaxHealth, Coral);
-			P.Y -= 16;
+			const float Wide = F->bBoss ? 230 : 84;
+			Bar(P.X - Wide / 2, P.Y - 10, Wide, 9, F->Health / F->MaxHealth, Coral, Dim(Ink, .75f));
+			P.Y -= 20;
 		}
 		if (bTalk)
 		{
-			const FVector2D Z = Measure(F->Bubble, 21);
-			Panel(P.X - Z.X / 2 - 11, P.Y - 42, Z.X + 22, 34, Dim(Cream, .95f));
-			Words(F->Bubble, P.X, P.Y - 39, 21, Ink, EAlign::Centre, false, false);
+			const float Size = 22 * Near;
+			const TArray<FString> Rows = Wrap(F->Bubble, Size, 420);
+			float Wide = 0;
+			for (const FString& Q : Rows) { Wide = FMath::Max(Wide, float(Measure(Q, Size).X)); }
+			const float High = Rows.Num() * Size * 1.32f + 20, Pop = FMath::Min(1.f, F->BubbleTime * 5);
+			Alpha = Pop;
+			P.X = FMath::Clamp(P.X, Wide / 2 + 40, W - Wide / 2 - 40);
+			P.Y = FMath::Clamp(P.Y, High + 40, H - 60);
+			const float X = P.X - Wide / 2 - 18, Y = P.Y - High - 14;
+			Shade(X, Y + 5, Wide + 36, High, 26, .40f);
+			Icon(EIcon::Arrow, P.X, P.Y - 9, -26, Paper); // Turned over, it makes the tail
+			Round(X, Y, Wide + 36, High, 19, Paper);
+			for (int32 i = 0; i < Rows.Num(); ++i) { Words(Rows[i], P.X, Y + 8 + i * Size * 1.32f, Size, Script, EAlign::Centre, false, false); }
+			Alpha = 1;
 		}
-		else if (!F->Title.IsEmpty() && D < 1200)
+		else if (!F->Title.IsEmpty() && D < 1000)
 		{
-			Words(F->Title, P.X, P.Y - 34, 23, F->IsFoe() ? Coral : Cream, EAlign::Centre, true);
+			Alpha = FMath::GetMappedRangeValueClamped(FVector2D(760, 1000), FVector2D(1, 0), D);
+			const float Wide = Measure(F->Title, 22, true).X;
+			if (P.X < Wide / 2 + 20 || P.X > W - Wide / 2 - 20 || P.Y < 50 || P.Y > H)
+			{
+				Alpha = 1;
+				continue;
+			}
+			Round(P.X - Wide / 2 - 15, P.Y - 40, Wide + 30, 34, 17, Dim(F->IsFoe() ? Of(0x8A2F33) : Ink, .62f));
+			Words(F->Title, P.X, P.Y - 37, 22, Cream, EAlign::Centre, true, false);
+			Alpha = 1;
 		}
 	}
 }
 
-/** The objective arrow. It slides round the edge of the screen when the target is out of view. */
+/** Where to go: the story, and Wrench with a spare when the car has given up. */
 void ANLHud::DrawMarker()
 {
 	FVector At;
 	bool bNew = false;
+	if (!Game->Town->Help.IsZero())
+	{
+		Pointer(Game->Town->Help, Of(0xE08A3C), EIcon::Wrench, Cream);
+	}
 	if (Game->InRun())
 	{
 		At = Game->RunGates[Game->RunAt];
 	}
+	else if (Game->Thief.IsValid())
+	{
+		At = Game->Thief->GetActorLocation();
+	}
 	else if (!Game->Story->Target(At))
 	{
-		if (!Game->Story->NextStart(At))
+		if (!Game->Story->Lead(At))
 		{
 			return;
 		}
 		bNew = true;
 	}
+	const bool bThief = Game->Thief.IsValid() && !Game->InRun();
+	Pointer(At, bThief ? Coral : bNew ? Teal : Gold, Game->InRun() ? EIcon::Flag : bNew ? EIcon::Exclaim : bThief ? EIcon::Paw : EIcon::Star, bNew || bThief ? Cream : Script);
+}
+
+/** A marker over a place. It slides round the edge of the screen when the place is out of view. */
+void ANLHud::Pointer(FVector At, FLinearColor C, EIcon I, FLinearColor On)
+{
 	const float D = FVector::Dist(At, Game->Cat->Spot());
 	if (D < 170)
 	{
@@ -296,430 +389,530 @@ void ANLHud::DrawMarker()
 		P = Screen / S;
 	}
 	const FBox2D Frame(FVector2D(70, 130), FVector2D(W - 70, H - 260));
+	FVector2D Dir = FVector2D::ZeroVector;
 	if (!bFront || !Frame.IsInside(P))
 	{
-		FVector2D Dir = bFront ? P - FVector2D(W / 2, H / 2) : FVector2D(Local.Y, -Local.Z + FMath::Abs(Local.X) * .15f);
+		Dir = bFront ? P - FVector2D(W / 2, H / 2) : FVector2D(Local.Y, -Local.Z + FMath::Abs(Local.X) * .15f);
 		Dir = Dir.IsNearlyZero() ? FVector2D(0, 1) : Dir.GetSafeNormal();
 		const float KX = FMath::Abs(Dir.X) > .001f ? (W / 2 - 80) / FMath::Abs(Dir.X) : 1e6f, KY = FMath::Abs(Dir.Y) > .001f ? 330 / FMath::Abs(Dir.Y) : 1e6f;
 		P = FVector2D(W / 2, H / 2 - 40) + Dir * FMath::Min(KX, KY);
 	}
-	const FLinearColor C = bNew ? Teal * 1.6f : Gold;
-	Disc(P.X, P.Y, 15, Dim(Ink, .75f));
-	Disc(P.X, P.Y, 11, C);
-	if (bNew)
+	const float Beat = 1 + .06f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 4);
+	if (!Dir.IsZero())
 	{
-		Words(TEXT("!"), P.X, P.Y - 15, 24, Ink, EAlign::Centre, true, false);
+		// A nose that points the way
+		const float A = FMath::RadiansToDegrees(FMath::Atan2(Dir.X, -Dir.Y));
+		Arc(P.X, P.Y, 27, 5, A - 28, A + 28, C);
 	}
+	Cell(EIcon::Glow, P.X - 34, P.Y - 30, 68, 68, Dim(Deep, .6f));
+	Disc(P.X, P.Y, 19 * Beat, Cream);
+	Disc(P.X, P.Y, 16 * Beat, C);
+	Icon(I, P.X, P.Y, 21 * Beat, On);
 	const float Rise = At.Z - Game->Cat->Spot().Z;
-	Words(FString::Printf(TEXT("%d m%s"), FMath::RoundToInt(D / 100), Rise > 300 ? TEXT("  up") : Rise < -300 ? TEXT("  down") : TEXT("")), P.X, P.Y + 17, 20, White, EAlign::Centre);
+	Words(FString::Printf(TEXT("%d m%s"), FMath::RoundToInt(D / 100), Rise > 300 ? TEXT("  up") : Rise < -300 ? TEXT("  down") : TEXT("")), P.X, P.Y + 25, 20, Cream, EAlign::Centre);
 }
 
-void ANLHud::DrawMap(float X, float Y, float MW, float MH, FVector2D Centre, float Scale, bool bBig)
+/** The cat's face with its health around it, and beside it only what is in use. */
+void ANLHud::DrawVitals()
 {
-	// World X runs right and world Y runs down, so north is the top of the page
-	const FBox2D Frame(FVector2D(X, Y), FVector2D(X + MW, Y + MH));
-	auto At = [&](FVector2D P) { return FVector2D(X + MW / 2, Y + MH / 2) + (P - Centre) * Scale; };
-	auto Block = [&](FVector2D A, FVector2D B, FLinearColor C)
+	const APlayerCat* Cat = Game->Cat;
+	const FCatKind& Kind = CatKinds[Cat->CatIndex];
+	const float Ready = FMath::Clamp(1 - Cat->AbilityWait / Kind.Cooldown, 0.f, 1.f), Part = Cat->Health / Cat->MaxHealth;
+	SeenHealth = SeenHealth <= 0 ? Part : FMath::FInterpTo(SeenHealth, Part, Dt, 5); // The loss drains away behind the bar
+	const bool bChange = Part < .995f || Cat->Stamina < Cat->MaxStamina * .98f || Ready < 1 || Cat->IsAiming() || Cat->Treat != ETreat::None || Cat->Car || Game->Save->Lives != SeenLives || Game->Town->Paws() > 0 || Game->ShowsHints() || Age < 4;
+	SeenLives = Game->Save->Lives;
+	Alpha = Show(Vital, bChange, 3.5f);
+	Shift.X = -40 * (1 - Alpha);
+	if (Alpha < .01f)
 	{
-		A = FVector2D::Max(At(A), Frame.Min);
-		B = FVector2D::Min(At(B), Frame.Max);
-		if (B.X > A.X && B.Y > A.Y)
-		{
-			Panel(A.X, A.Y, B.X - A.X, B.Y - A.Y, C);
-		}
-	};
-	Panel(X - 4, Y - 4, MW + 8, MH + 8, Dim(Ink, .85f));
-	Panel(X, Y, MW, MH, FLinearColor(.045f, .040f, .070f, .92f));
-	Block(FVector2D(-30000, 11300), FVector2D(30000, 40000), FLinearColor(.40f, .30f, .17f));
-	Block(FVector2D(-30000, 13800), FVector2D(30000, 40000), FLinearColor(.02f, .19f, .24f));
-	Block(FVector2D(-400, 11300), FVector2D(400, 16900), FLinearColor(.24f, .12f, .06f));
-	for (int32 i = 0; i < 5; ++i)
+		Alpha = 1;
+		Shift.X = 0;
+		return;
+	}
+	const float X = 104, Y = H - 108, R = 46;
+	const bool bLow = Part < .3f;
+	Avatar(Kind.Name, X, Y, R);
+	Arc(X, Y, R + 13, 11, -148, 148, Dim(Ink, .78f));
+	Arc(X, Y, R + 13, 7, -148, -148 + 296 * SeenHealth, Dim(Cream, .75f));
+	Arc(X, Y, R + 13, 7, -148, -148 + 296 * Part, bLow ? FMath::Lerp(Coral, Cream, .3f + .3f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 9)) : Leaf);
+	Round(X - 34, Y + R + 1, 68, 30, 15, Ink);
+	Icon(EIcon::Heart, X - 14, Y + R + 16, 19, Coral);
+	Words(FString::FromInt(Game->Save->Lives), X + 11, Y + R + 1, 23, Cream, EAlign::Centre, true, false);
+	const float BX = X + R + 34;
+	float BY = Y + 30;
+	if (!Cat->Car)
 	{
-		for (int32 j = 0; j < 4; ++j)
+		// The ability, with its own small clock
+		const float Wide = Measure(Kind.Ability, 21).X + 106;
+		Round(BX, BY - 21, Wide, 42, 21, Dim(Ink, .66f));
+		Arc(BX + 21, BY, 15, 4, 0, 360, Dim(Cream, .18f));
+		Arc(BX + 21, BY, 15, 4, 0, 360 * Ready, Ready >= 1 ? Mint : Dim(Mint, .7f));
+		Icon(EIcon::Bolt, BX + 21, BY, 19, Ready >= 1 ? Gold : Dim(Cream, .45f));
+		KeyCap(KeyName("Ability"), BX + 46, BY - 11, 18);
+		Words(Kind.Ability, BX + 88, BY - 14, 21, Dim(Cream, Ready >= 1 ? 1 : .55f), EAlign::Left, false, false);
+		if (Cat->bHas[Cat->Gadget])
 		{
-			const FVector2D A(-15000 + i * 6000 + 500, -10400 + j * 5200 + 500);
-			Block(A, A + FVector2D(5000, 4200), i == 2 && j == 2 ? FLinearColor(.06f, .22f, .07f) : FLinearColor(.17f, .15f, .19f));
+			static const EIcon Tools[] = { EIcon::Slingshot, EIcon::Hairball, EIcon::Yarn, EIcon::Laser };
+			const FGadgetKind& G = GadgetKinds[Cat->Gadget];
+			const FString T = G.Pack ? FString::Printf(TEXT("%s  %d"), G.Name, Cat->Ammo[Cat->Gadget]) : FString(G.Name);
+			const float GX = BX + Wide + 10, GW = Measure(T, 21).X + 62;
+			Round(GX, BY - 21, GW, 42, 21, Cat->IsAiming() ? Dim(Coral, .92f) : Dim(Ink, .66f));
+			Icon(Tools[Cat->Gadget], GX + 24, BY, 26, Cream);
+			Words(T, GX + 44, BY - 14, 21, Cream, EAlign::Left, false, false);
 		}
 	}
-	for (const FBox2D& R : Game->City->RoofBoxes())
+	BY -= 40;
+	const float Breath = Cat->Stamina / Cat->MaxStamina;
+	if (Breath < .985f)
 	{
-		Block(R.Min, R.Max, FLinearColor(.34f, .28f, .32f));
+		Bar(BX + 4, BY, 210, 9, Breath, Breath < .25f ? Coral : Gold, Dim(Ink, .7f));
 	}
-	auto Pin = [&](FVector P, FLinearColor C, float R, const FString& Letter, bool bEdge)
+	if (Cat->Treat != ETreat::None)
 	{
-		FVector2D Q = At(FVector2D(P));
-		if (!Frame.ExpandBy(-R).IsInside(Q))
-		{
-			if (!bEdge)
-			{
-				return;
-			}
-			Q = FVector2D(FMath::Clamp(Q.X, X + R, X + MW - R), FMath::Clamp(Q.Y, Y + R, Y + MH - R));
-		}
-		Disc(Q.X, Q.Y, R + 2, Ink);
-		Disc(Q.X, Q.Y, R, C);
-		if (!Letter.IsEmpty())
-		{
-			Words(Letter, Q.X, Q.Y - R * 1.02f, R * 1.55f, Ink, EAlign::Centre, true, false);
-		}
-	};
-	if (bBig)
-	{
-		struct FLabel { const TCHAR* Text; float X, Y; };
-		static const FLabel Labels[] = { { TEXT("Olive's Rooms"), -12200, -1900 }, { TEXT("Garage"), -1260, -1900 }, { TEXT("Milk Bar"), -6100, 1900 }, { TEXT("Nine Bit Arcade"), -5900, 8500 },
-			{ TEXT("Litterbox Market"), -6000, -2600 }, { TEXT("First Fidelity Fur"), 6000, -2600 }, { TEXT("Fountain Park"), 0, 2600 }, { TEXT("The Pier"), 2300, 15400 }, { TEXT("Beach"), -9000, 12500 } };
-		for (const FLabel& L : Labels)
-		{
-			const FVector2D Q = At(FVector2D(L.X, L.Y));
-			Words(L.Text, Q.X, Q.Y - 13, 21, Cream, EAlign::Centre, true);
-		}
+		const int32 Left = FMath::CeilToInt(Cat->TreatTime);
+		const FString Clock = FString::Printf(TEXT("%d:%02d"), Left / 60, Left % 60);
+		const float Wide = Measure(Treats[int32(Cat->Treat)].Short, 21).X + Measure(Clock, 21).X + 74;
+		Round(BX, BY - 46, Wide, 38, 19, Dim(Ink, .66f));
+		Icon(EIcon::Cup, BX + 22, BY - 27, 24, Gold);
+		const float End = Words(Treats[int32(Cat->Treat)].Short, BX + 42, BY - 40, 21, Cream, EAlign::Left, false, false);
+		Words(Clock, BX + 56 + End, BY - 40, 21, Gold, EAlign::Left, false, false);
 	}
+	Alpha = 1;
+	Shift.X = 0;
+}
+
+void ANLHud::Money(float X, float Y, EAlign A)
+{
+	const FString T = FString::Printf(TEXT("$%d"), FMath::RoundToInt(Game->MoneyShown));
+	const float Wide = Measure(T, 30, true).X + 78;
+	X -= A == EAlign::Right ? Wide : 0;
+	Glass(X, Y, Wide, 54, 27, .74f);
+	Icon(EIcon::Coin, X + 30, Y + 27, 36, Gold);
+	Words(T, X + 54, Y + 9, 30, Cream, EAlign::Left, true, false);
+}
+
+/** Money when it changes, and the paws of the police while they are after you. */
+void ANLHud::DrawPurse()
+{
 	const ATown* Town = Game->Town;
-	if (Town->Paws() > 0 && Town->IsHidden())
+	const bool bMoney = Game->Save->Money != SeenMoney;
+	SeenMoney = Game->Save->Money;
+	Alpha = Show(Purse, bMoney || Age < 3 || Game->Cat->Prompt.Contains(TEXT("$")), 4);
+	if (Alpha > .01f)
 	{
-		const FVector2D Q = At(FVector2D(Town->SeenAt));
-		const float R = FMath::Min(3200 * Scale, MW * .35f);
-		if (Frame.ExpandBy(-R * .4f).IsInside(Q))
+		Shift.X = 40 * (1 - Alpha);
+		Money(W - 40, 36, EAlign::Right);
+		Shift.X = 0;
+	}
+	Alpha = 1;
+	if (Town->Paws() != SeenPaws)
+	{
+		PawAge = 0;
+		SeenPaws = Town->Paws();
+	}
+	PawAge += Dt;
+	if (Town->Paws() > 0)
+	{
+		const float Y = 36 + 66 * Purse.A, Wide = 5 * 42 + 40, X = W - 40 - Wide;
+		const bool bBlink = Town->IsHidden() && FMath::Fmod(GetWorld()->GetTimeSeconds(), .6f) < .3f;
+		Glass(X, Y, Wide, 60, 30, .74f);
+		for (int32 i = 0; i < 5; ++i)
 		{
-			Disc(Q.X, Q.Y, R, FLinearColor(.1f, .25f, 1, .25f));
+			const bool bOn = i < Town->Paws();
+			const float Pop = bOn && i == Town->Paws() - 1 ? 1 + .7f * FMath::Exp(-PawAge * 6) : 1;
+			Paws(X + 41 + i * 42, Y + 30, 16 * Pop, bOn ? (bBlink ? Dim(Gold, .35f) : Gold) : Dim(Cream, .14f));
+		}
+		if (Town->IsHidden())
+		{
+			Words(TEXT("Out of sight"), W - 60, Y + 66, 20, Cream, EAlign::Right);
 		}
 	}
-	for (const FSpot& Q : Game->Spots)
-	{
-		if (!Q.Letter.IsEmpty() && Q.Shown())
-		{
-			Pin(Q.At, Q.Colour, bBig ? 13 : 9, Q.Letter, false);
-		}
-	}
-	for (const ACar* C : Town->Cars)
-	{
-		if (IsValid(C) && (C->bCop || (C->bOwned && !C->Driver)))
-		{
-			Pin(C->GetActorLocation(), C->bCop ? FLinearColor(.15f, .35f, 1) : Teal * 1.6f, C->bCop ? 7 : 8, FString(), C->bCop);
-		}
-	}
-	for (const AFolk* F : Town->Folk)
-	{
-		if (IsValid(F) && !F->IsDown() && (F->Side == ESide::Police || F->Mind == EMind::Fight || (F->Side == ESide::Guard && F->bKeep)))
-		{
-			Pin(F->GetActorLocation(), F->Side == ESide::Police ? FLinearColor(.15f, .35f, 1) : Coral, 5, FString(), false);
-		}
-	}
-	FVector Goal;
+}
+
+/** What to do. After a while the card fades and only the words stay. */
+void ANLHud::DrawGoal()
+{
+	FString Head, Goal, Clock, Face;
+	FLinearColor C = Gold;
+	bool bLate = false;
+	EIcon I = EIcon::Star;
+	const FStep* Step = Game->Story->Step();
+	FVector At;
 	if (Game->InRun())
 	{
-		Pin(Game->RunGates[Game->RunAt], Gold, 9, FString(), true);
+		Head = Game->RunName;
+		Goal = FString::Printf(TEXT("%d of %d"), Game->RunAt, Game->RunGates.Num());
+		Clock = FString::Printf(TEXT("%.1f s"), FMath::Max(0.f, Game->RunLeft));
+		bLate = Game->RunLeft < 8;
+		I = EIcon::Flag;
 	}
-	else if (Game->Story->Target(Goal))
+	else if (Step && !Step->Goal.IsEmpty())
 	{
-		Pin(Goal, Gold, 9, FString(), true);
+		Head = Game->Story->Current()->Title;
+		Goal = Step->Need ? Step->Goal + FString::Printf(TEXT("  (%d of %d)"), FMath::Clamp(Step->Got(), 0, Step->Need), Step->Need) : Step->Goal;
+		if (Step->Limit > 0)
+		{
+			const float Left = FMath::Max(0.f, Step->Limit * (Game->Prefs->bGentle ? 1.4f : 1) - Game->Story->StepTime);
+			Clock = FString::Printf(TEXT("%.0f s left"), Left);
+			bLate = Left < 15;
+		}
 	}
-	else if (Game->Story->NextStart(Goal))
+	else if (!Step && Game->Story->Lead(At))
 	{
-		Pin(Goal, Teal * 1.6f, bBig ? 14 : 11, TEXT("!"), true);
+		Face = Game->Story->LeadName();
+		Goal = Face.IsEmpty() ? FString(TEXT("Your story starts on the pier")) : FString::Printf(TEXT("%s wants a word"), *Face);
+		C = Mint;
 	}
-	// The player, as an arrow
-	const FVector2D Me = At(FVector2D(Game->Cat->Spot()));
-	const float Yaw = (Game->Cat->Car ? Game->Cat->Car->GetActorRotation().Yaw : Game->Cat->GetActorRotation().Yaw);
-	auto Tip = [&](float A, float R) { return (Me + FVector2D(FMath::Cos(FMath::DegreesToRadians(Yaw + A)), FMath::Sin(FMath::DegreesToRadians(Yaw + A))) * R) * S; };
-	for (const float R : { 17.f, 13.f })
+	GoalAge += Dt;
+	if (Goal != SeenGoal)
 	{
-		FCanvasTriangleItem Arrow(Tip(0, R), Tip(140, R), Tip(-140, R), GWhiteTexture);
-		Arrow.SetColor(R > 15 ? Ink : White);
-		Canvas->DrawItem(Arrow);
+		SeenGoal = Goal;
+		GoalAge = 0;
 	}
+	float Y = 36;
+	if (!Goal.IsEmpty())
+	{
+		const float Card = Show(Busy, GoalAge < 9 || !Clock.IsEmpty() || Game->ShowsHints(), .1f), In = FMath::InterpEaseOut(0.f, 1.f, FMath::Min(1.f, GoalAge * 3), 3.f);
+		const TArray<FString> Rows = Wrap(Goal, 25, 520);
+		float Wide = Head.IsEmpty() ? 0 : Measure(Head, 27, true).X;
+		for (const FString& R : Rows) { Wide = FMath::Max(Wide, float(Measure(R, 25).X)); }
+		Wide += 116;
+		const float High = 34 + (Head.IsEmpty() ? 0 : 38) + Rows.Num() * 34 + (Clock.IsEmpty() ? 0 : 44);
+		Alpha = In * (.74f + .26f * Card); // Never without its dark back, or it is lost on a sunny roof
+		Glass(36, Y, Wide, High, 26, .74f);
+		Alpha = In * (.82f + .18f * Card);
+		Shift.X = -30 * (1 - In);
+		if (Face.IsEmpty())
+		{
+			Disc(74, Y + 38, 22, Dim(C, .95f));
+			Icon(I, 74, Y + 38, 28, Script);
+		}
+		else
+		{
+			Avatar(Face, 74, Y + High / 2, 25);
+		}
+		float K = Y + 17;
+		if (!Head.IsEmpty())
+		{
+			Words(Head, 112, K - 3, 27, C, EAlign::Left, true);
+			K += 38;
+		}
+		for (const FString& R : Rows)
+		{
+			Words(R, 112, K, 25, Cream);
+			K += 34;
+		}
+		if (!Clock.IsEmpty())
+		{
+			Icon(EIcon::Clock, 124, K + 20, 26, bLate ? Coral : Gold);
+			Words(Clock, 146, K + 4, 28, bLate ? Coral : Gold, EAlign::Left, true);
+		}
+		Alpha = 1;
+		Shift.X = 0;
+		Y += High + 14;
+	}
+	if (Game->ShowsHints())
+	{
+		DrawHints(Y);
+	}
+}
+
+void ANLHud::DrawHints(float Y)
+{
+	const APlayerCat* Cat = Game->Cat;
+	const FString Move = bPadLast ? KeyName("Forward") : KeyName("Forward") + TEXT(" ") + KeyName("Left") + TEXT(" ") + KeyName("Back") + TEXT(" ") + KeyName("Right");
+	TArray<FKeyHint> L;
+	if (Cat->Car)
+	{
+		L = { { Move, TEXT("Drive and steer") }, { KeyName("Jump"), TEXT("Handbrake") }, { KeyName("Meow"), TEXT("Horn") }, { KeyName("Radio"), TEXT("Radio") }, { KeyName("Use"), TEXT("Get out") } };
+	}
+	else
+	{
+		L = { { Move, TEXT("Move") }, { KeyName("Sprint"), TEXT("Sprint") }, { KeyName("Sneak"), TEXT("Sneak, or let go of a wall") },
+			{ KeyName("Jump"), TEXT("Jump. At a wall, hold ") + KeyName("Forward") + TEXT(" to climb") }, { KeyName("Claw"), TEXT("Claw, or pounce at speed") },
+			{ KeyName("Dodge"), TEXT("Dodge") }, { KeyName("Use"), TEXT("Use, talk, drive") }, { KeyName("Ability"), CatKinds[Cat->CatIndex].AbilityHelp }, { KeyName("Meow"), TEXT("Meow") } };
+		if (Cat->bHas[0] || Cat->bHas[1] || Cat->bHas[2] || Cat->bHas[3])
+		{
+			L.Add({ KeyName("Aim"), TEXT("Aim, then ") + KeyName(bPadLast ? "Fire" : "Claw") + TEXT(" to fire") });
+			L.Add({ KeyName("Gadget"), TEXT("Next gadget") });
+		}
+	}
+	L.Add({ KeyName("Map"), TEXT("Map") });
+	L.Add({ KeyName("Quests"), TEXT("Quest list") });
+	L.Add({ KeyName("Bag"), TEXT("Bag") });
+	if (!bPadLast) { L.Add({ KeyName("Photo"), TEXT("Take a photo") }); }
+	L.Add({ bPadLast ? TEXT("Menu") : TEXT("Esc"), TEXT("Menu") });
+	L.Add({ KeyName("Hints"), TEXT("Show or hide this list") });
+	float Keys = 0, Wide = 0;
+	for (const FKeyHint& Q : L)
+	{
+		Keys = FMath::Max(Keys, KeyCap(Q.Key, 0, 0, 18, false));
+		Wide = FMath::Max(Wide, float(Measure(Q.What, 20).X));
+	}
+	Glass(36, Y, Keys + Wide + 66, L.Num() * 33 + 26, 24, .62f);
+	for (const FKeyHint& Q : L)
+	{
+		KeyCap(Q.Key, 58, Y + 19, 18);
+		Words(Q.What, 58 + Keys + 18, Y + 17, 20, Dim(Cream, .92f), EAlign::Left, false, false);
+		Y += 33;
+	}
+}
+
+void ANLHud::DrawPrompt(const FString& T)
+{
+	const float Wide = Keyed(T, 0, 0, 27, Cream, EAlign::Left, false, false) + 60;
+	Glass(W / 2 - Wide / 2, H - 252, Wide, 64, 32, .80f);
+	Keyed(T, W / 2, H - 238, 27, Cream, EAlign::Centre, false);
+}
+
+void ANLHud::DrawCar()
+{
+	const ACar* Car = Game->Cat->Car;
+	const float X = W - 420, Y = H - 104, Part = FMath::Abs(Car->Forward()) / (Car->TopSpeed * 1.25f), Well = Car->Health / Car->MaxHealth;
+	Cell(EIcon::Glow, X - 110, Y - 104, 220, 220, Dim(Deep, .6f));
+	Disc(X, Y, 68, Dim(Ink, .80f));
+	Arc(X, Y, 58, 8, -130, 130, Dim(Cream, .14f));
+	Arc(X, Y, 58, 8, -130, -130 + 260 * FMath::Min(1.f, Part), Part > .8f ? Coral : Gold);
+	Words(FString::Printf(TEXT("%d"), FMath::RoundToInt(FMath::Abs(Car->Forward()) * .036f * 1.6f)), X, Y - 32, 46, Cream, EAlign::Centre, true, false);
+	Words(TEXT("km/h"), X, Y + 16, 18, Dim(Cream, .7f), EAlign::Centre, false, false);
+	// How much more it will take. Red comes at the same third as the smoke
+	const bool bBad = Well < 1 / 3.f;
+	const FLinearColor C = bBad ? Coral : Well < .55f ? Gold : Mint;
+	const float BX = X - 330, Beat = bBad ? .5f + .5f * FMath::Sin(GetWorld()->GetRealTimeSeconds() * 6) : 0;
+	Glass(BX, Y - 26, 244, 52, 26, .78f);
+	Icon(EIcon::Wrench, BX + 32, Y, 30 + 4 * Beat, bBad ? Coral : Dim(Cream, .85f));
+	Bar(BX + 58, Y - 8, 164, 16, Well, C, Dim(Cream, .16f));
+}
+
+/** The vault: stop the needle in the gap four times. */
+void ANLHud::DrawLock()
+{
+	const ANLStory* Story = Game->Story;
+	const float X = W / 2, Y = H / 2 - 20;
+	Cell(EIcon::Glow, X - 290, Y - 280, 580, 580, Dim(Deep, .85f));
+	Disc(X, Y, 158, Of(0x3A3346));
+	Disc(X, Y, 148, Of(0x241D30));
+	Arc(X, Y, 128, 26, 0, 360, Of(0x3A3346));
+	for (int32 i = 0; i < 24; ++i) { Arc(X, Y, 128, 14, i * 15 - .6f, i * 15 + .6f, Dim(Cream, .25f)); }
+	Arc(X, Y, 128, 26, Story->Notch - 19, Story->Notch + 19, Gold);
+	Arc(X, Y, 122, 48, Story->Needle - 1.6f, Story->Needle + 1.6f, Cream);
+	Disc(X, Y, 92, Of(0x17111F));
+	for (int32 i = 0; i < 4; ++i)
+	{
+		Disc(X - 48 + i * 32, Y + 34, 9, i < Story->Pins ? Mint : Dim(Cream, .16f));
+	}
+	Icon(EIcon::Lock, X, Y - 22, 62, Cream);
+	const FString T = KeyName("Use") + TEXT("  when the needle is in the gap");
+	const float Wide = Keyed(T, 0, 0, 25, Cream, EAlign::Left, false, false) + 56;
+	Glass(X - Wide / 2, Y + 186, Wide, 60, 30, .8f);
+	Keyed(T, X, Y + 199, 25, Cream, EAlign::Centre, false);
 }
 
 void ANLHud::DrawPlay()
 {
+	Fx::Draw(Canvas, S);
 	const APlayerCat* Cat = Game->Cat;
 	const ATown* Town = Game->Town;
-	DrawNames();
-	DrawMarker();
-
-	// Health and stamina
-	const float Low = H - 60;
-	Bar(40, Low - 26, 300, 18, Cat->Health / Cat->MaxHealth, Cat->Health < Cat->MaxHealth * .3f ? Coral : FLinearColor(.32f, .72f, .22f));
-	Bar(40, Low, 300, 10, Cat->Stamina / Cat->MaxStamina, Gold);
-	const FCatKind& Kind = CatKinds[Cat->CatIndex];
-	const float Ready = 1 - Cat->AbilityWait / Kind.Cooldown;
-	Disc(384, Low - 9, 27, Dim(Ink, .75f));
-	Disc(384, Low - 9, 23, Ready >= 1 ? Teal * 1.5f : Teal * .5f, 0, 360 * FMath::Clamp(Ready, .02f, 1.f));
-	Words(KeyName("Ability"), 384, Low - 25, 24, White, EAlign::Centre, true);
-	Words(Kind.Ability, 422, Low - 22, 21, Dim(White, Ready >= 1 ? 1 : .5f));
-	if (Cat->bHas[Cat->Gadget] && !Cat->Car)
-	{
-		const FGadgetKind& G = GadgetKinds[Cat->Gadget];
-		Words(G.Pack ? FString::Printf(TEXT("%s  %d"), G.Name, Cat->Ammo[Cat->Gadget]) : FString(G.Name), 40, Low - 70, 26, Cat->IsAiming() ? Gold : Cream, EAlign::Left, true);
-	}
-	// Lives and money
-	Paw(W - 60, 58, 19, Coral);
-	Words(FString::Printf(TEXT("%d"), Game->Save->Lives), W - 88, 38, 36, Cream, EAlign::Right, true);
-	Words(FString::Printf(TEXT("$%d"), FMath::RoundToInt(Game->MoneyShown)), W - 118 - Measure(FString::FromInt(Game->Save->Lives), 36, true).X, 38, 36, Gold, EAlign::Right, true);
 	const float T = GetWorld()->GetTimeSeconds();
-	if (Town->Paws() > 0)
-	{
-		const bool bBlink = Town->IsHidden() && FMath::Fmod(T, .6f) < .3f;
-		for (int32 i = 0; i < 5; ++i)
-		{
-			Paw(W - 60 - (4 - i) * 46, 118, 19, i < Town->Paws() ? (bBlink ? Dim(Gold, .35f) : Gold) : Dim(Ink, .55f));
-		}
-		if (Town->IsHidden())
-		{
-			Words(TEXT("Out of sight"), W - 40, 146, 20, Cream, EAlign::Right);
-		}
-	}
-	DrawMap(W - 290, H - 290, 250, 250, FVector2D(Cat->Spot()), .0235f, false);
-
-	// What to do, on a dark card. Its height comes from the frame before
-	float Y = 40;
-	FVector Next;
-	if (GoalHeight > 0 && (Game->InRun() || Game->Story->Step() || Game->Story->NextStart(Next)))
-	{
-		Panel(24, 28, GoalWidth + 32, GoalHeight, Dim(Ink, .60f));
-		Panel(24, 28, 5, GoalHeight, Gold);
-	}
-	GoalWidth = 420;
-	if (Game->InRun())
-	{
-		Words(Game->RunName, 40, Y, 34, Gold, EAlign::Left, true);
-		Words(FString::Printf(TEXT("%.1f s     %d of %d"), FMath::Max(0.f, Game->RunLeft), Game->RunAt, Game->RunGates.Num()), 40, Y + 42, 28, Game->RunLeft < 8 ? Coral : White);
-		Y += 90;
-	}
-	else if (const FStep* Step = Game->Story->Step(); Step && !Step->Goal.IsEmpty())
-	{
-		Words(Game->Story->Missions[Game->Story->Mission].Title, 40, Y, 30, Gold, EAlign::Left, true);
-		Y += 40;
-		for (const FString& Row : Wrap(Step->Need ? Step->Goal + FString::Printf(TEXT("  (%d of %d)"), FMath::Clamp(Step->Got(), 0, Step->Need), Step->Need) : Step->Goal, 25, 620))
-		{
-			GoalWidth = FMath::Max(GoalWidth, Words(Row, 40, Y, 25, White));
-			Y += 32;
-		}
-	}
-	else if (FVector P; Game->Story->NextStart(P))
-	{
-		const FMission& M = Game->Story->Missions[Game->Save->Mission];
-		Words(M.Giver.IsEmpty() ? FString(TEXT("Your story starts on the pier")) : FString::Printf(TEXT("%s wants a word"), *M.Giver), 40, Y, 28, Teal * 1.7f, EAlign::Left, true);
-		Y += 40;
-	}
-	if (Game->ShowsHints())
-	{
-		Y += 14;
-		GoalWidth = FMath::Max(GoalWidth, 540.f);
-		struct FHint { FString Key, What; };
-		const FString Move = KeyName("Forward") + TEXT(" ") + KeyName("Left") + TEXT(" ") + KeyName("Back") + TEXT(" ") + KeyName("Right");
-		TArray<FHint> Hints;
-		if (Cat->Car)
-		{
-			Hints = { { Move, TEXT("Drive and steer") }, { KeyName("Jump"), TEXT("Handbrake") }, { KeyName("Meow"), TEXT("Horn") }, { KeyName("Use"), TEXT("Get out") } };
-		}
-		else
-		{
-			Hints = { { Move, TEXT("Move") }, { KeyName("Sprint"), TEXT("Sprint") }, { KeyName("Sneak"), TEXT("Sneak, or let go of a wall") },
-				{ KeyName("Jump"), TEXT("Jump. At a wall, hold ") + KeyName("Forward") + TEXT(" to climb") }, { KeyName("Claw"), TEXT("Claw, or pounce at speed") },
-				{ KeyName("Dodge"), TEXT("Dodge") }, { KeyName("Use"), TEXT("Use, talk, drive") }, { KeyName("Ability"), TEXT("Special ability") }, { KeyName("Meow"), TEXT("Meow") } };
-			if (Cat->bHas[0] || Cat->bHas[1] || Cat->bHas[2] || Cat->bHas[3])
-			{
-				Hints.Add({ KeyName("Aim"), TEXT("Aim, then ") + KeyName("Claw") + TEXT(" to fire") });
-				Hints.Add({ KeyName("Gadget"), TEXT("Next gadget") });
-			}
-		}
-		Hints.Add({ KeyName("Map"), TEXT("Map") });
-		Hints.Add({ TEXT("Esc"), TEXT("Menu") });
-		Hints.Add({ KeyName("Hints"), TEXT("Show or hide this list") });
-		for (const FHint& Q : Hints)
-		{
-			Words(Q.Key, 40, Y, 20, Gold);
-			Words(Q.What, 190, Y, 20, White);
-			Y += 27;
-		}
-	}
-	GoalHeight = Y > 41 ? Y - 20 : 0;
-	if (Cat->Car)
-	{
-		Words(FString::Printf(TEXT("%d"), FMath::RoundToInt(FMath::Abs(Cat->Car->Forward()) * .036f * 1.6f)), W - 380, H - 118, 64, Cream, EAlign::Right, true);
-		Words(TEXT("km/h"), W - 372, H - 84, 20, Cream);
-		Bar(W - 470, H - 50, 150, 9, Cat->Car->Health / 100, Cat->Car->Health < 40 ? Coral : Cream);
-	}
-	if (Cat->IsAiming())
-	{
-		Disc(W / 2, H / 2, 5, Ink);
-		Disc(W / 2, H / 2, 3, Gold);
-	}
-	if (!Cat->Prompt.IsEmpty())
-	{
-		const float Wide = Measure(Cat->Prompt, 27).X;
-		Panel(W / 2 - Wide / 2 - 18, H - 236, Wide + 36, 46, Dim(Ink, .78f));
-		Words(Cat->Prompt, W / 2, H - 231, 27, Cream, EAlign::Centre);
-	}
-	if (const FStep* Step = Game->Story->Step(); Step && Game->Story->HoldTime > 0)
-	{
-		Bar(W / 2 - 110, H - 178, 220, 10, Game->Story->HoldTime / Step->Hold, Gold);
-	}
-	if (Game->Story->bCracking)
-	{
-		const float X = W / 2, V = H / 2 - 20;
-		Disc(X, V, 152, Dim(Ink, .85f));
-		Disc(X, V, 140, FLinearColor(.16f, .15f, .20f));
-		Disc(X, V, 140, Gold, Game->Story->Notch - 19, Game->Story->Notch + 19);
-		Disc(X, V, 104, FLinearColor(.07f, .06f, .10f));
-		Disc(X, V, 134, White, Game->Story->Needle - 2, Game->Story->Needle + 2);
-		Words(FString::Printf(TEXT("%d / 4"), Game->Story->Pins), X, V - 34, 56, Cream, EAlign::Centre, true);
-		Words(KeyName("Use") + TEXT("  when the needle is in the gap"), X, V + 172, 24, White, EAlign::Centre);
-	}
-	if (Game->PopTime > 0)
-	{
-		const float A = FMath::Min(1.f, Game->PopTime * 2);
-		Words(Game->PopText, W / 2, 190 - 14 * (1 - A), 40, Dim(Gold, A), EAlign::Centre, true);
-	}
 	if (Cat->HurtTime < .5f)
 	{
-		Panel(0, 0, W, H, FLinearColor(.7f, .02f, .02f, .30f * (1 - Cat->HurtTime * 2)));
+		Cell(EIcon::Vignette, 0, 0, W, H, Of(0xC4281E, .75f * (1 - Cat->HurtTime * 2)), FVector2D(.02f, .02f), FVector2D(.98f, .98f));
+	}
+	else if (Cat->Health < Cat->MaxHealth * .3f && !Cat->IsKnockedOut())
+	{
+		Cell(EIcon::Vignette, 0, 0, W, H, Of(0xC4281E, .22f + .10f * FMath::Sin(T * 5)), FVector2D(.02f, .02f), FVector2D(.98f, .98f));
 	}
 	if (Cat->VanishTime > 0)
 	{
-		Panel(0, 0, W, H, FLinearColor(.03f, .01f, .12f, .28f));
+		Cell(EIcon::Vignette, 0, 0, W, H, Of(0x2B1B55, .9f), FVector2D(.02f, .02f), FVector2D(.98f, .98f));
+	}
+	DrawNames();
+	DrawMarker();
+	DrawVitals();
+	DrawPurse();
+	DrawRadio();
+	DrawMap(W - 284, H - 284, 244, 244, FVector2D(Cat->Spot()), .0235f, false);
+	DrawGoal();
+	if (Cat->Car)
+	{
+		DrawCar();
+	}
+	if (Cat->IsAiming())
+	{
+		Arc(W / 2, H / 2, 13, 2.5f, 0, 360, Dim(Cream, .8f));
+		Disc(W / 2, H / 2, 4.5f, Ink);
+		Disc(W / 2, H / 2, 3, Gold);
+	}
+	if (!Cat->Prompt.IsEmpty() && !Game->FishState)
+	{
+		DrawPrompt(Cat->Prompt);
+	}
+	if (const FStep* Step = Game->Story->Step(); Step && Game->Story->HoldTime > 0)
+	{
+		Bar(W / 2 - 120, H - 176, 240, 12, Game->Story->HoldTime / Step->Hold, Gold, Dim(Ink, .75f));
+	}
+	if (Game->Story->bCracking)
+	{
+		DrawLock();
+	}
+	DrawFishing();
+	if (Game->PopTime > 0)
+	{
+		const float Fade = FMath::Min(1.f, Game->PopTime * 2);
+		Alpha = Fade;
+		Shift.Y = -14 * (1 - Fade);
+		const float Size = 27;
+		const TArray<FString> Lines = Wrap(Game->PopText, Size, 860);
+		float Wide = 0;
+		for (const FString& L : Lines) { Wide = FMath::Max(Wide, float(Measure(L, Size).X)); }
+		Wide += 92;
+		Glass(W / 2 - Wide / 2, 146, Wide, 24 + Lines.Num() * 36, 30, .78f);
+		Paws(W / 2 - Wide / 2 + 34, 176, 12, Gold);
+		for (int32 i = 0; i < Lines.Num(); ++i) { Words(Lines[i], W / 2 + 18, 158 + i * 36, Size, Cream, EAlign::Centre, false, false); }
+		Shift.Y = 0;
+		Alpha = 1;
+	}
+	if (Game->SaveShown > 0) // A paw that turns while the game is saved
+	{
+		Alpha = FMath::Min(1.f, Game->SaveShown * 2) * FMath::Min(1.f, (2 - Game->SaveShown) * 5);
+		const float Wide = Measure(TEXT("Saved"), 20).X + 62, X = W - 304 - Wide;
+		Round(X, H - 74, Wide, 38, 19, Dim(Ink, .66f));
+		Arc(X + 22, H - 55, 13, 3, 0, 360, Dim(Cream, .18f));
+		Arc(X + 22, H - 55, 13, 3, 0, 360 * FMath::Min(1.f, 2 - Game->SaveShown), Mint);
+		Paws(X + 22, H - 55, 6, Cream);
+		Words(TEXT("Saved"), X + 42, H - 68, 20, Cream, EAlign::Left, false, false);
+		Alpha = 1;
+	}
+	if (Game->RecapTime > 0 && Game->BannerTime <= 0) // Where was I?
+	{
+		const float In = FMath::Min(1.f, (9 - Game->RecapTime) * 1.5f) * FMath::Min(1.f, Game->RecapTime * 2);
+		const float Wide = FMath::Max3(float(Measure(Game->Recap[0], 27).X), float(Measure(Game->Recap[1], 27).X), 300.f) + 150, X = W / 2 - Wide / 2, Y = 264;
+		Alpha = In;
+		Shift.Y = -18 * (1 - In);
+		Glass(X, Y, Wide, 156, 32, .82f);
+		Disc(X + 56, Y + 78, 32, Coral);
+		Icon(EIcon::Book, X + 56, Y + 78, 40, Cream);
+		Words(TEXT("Where were we?"), X + 108, Y + 18, 26, Gold, EAlign::Left, true, false);
+		Words(Game->Recap[0], X + 108, Y + 58, 27, Cream, EAlign::Left, false, false);
+		Words(Game->Recap[1], X + 108, Y + 98, 27, Mint, EAlign::Left, false, false);
+		Shift.Y = 0;
+		Alpha = 1;
 	}
 	if (Cat->IsKnockedOut())
 	{
-		Panel(0, 0, W, H, FLinearColor(0, 0, 0, .45f));
-		Words(Town->Paws() > 0 ? TEXT("BUSTED") : TEXT("LIFE LOST"), W / 2, H / 2 - 100, 130, Coral, EAlign::Centre, true);
-		Words(FString::Printf(TEXT("%d to go"), FMath::Max(0, Game->Save->Lives - 1)), W / 2, H / 2 + 50, 34, Cream, EAlign::Centre);
+		Panel(0, 0, W, H, Dim(Deep, .55f));
+		Cell(EIcon::Vignette, 0, 0, W, H, Dim(Deep, .9f), FVector2D(.02f, .02f), FVector2D(.98f, .98f));
+		Sticker(Town->Paws() > 0 ? TEXT("BUSTED") : TEXT("LIFE LOST"), W / 2, H / 2 - 130, 136, Coral, EAlign::Centre, 7);
+		const int32 Left = FMath::Max(0, Game->Save->Lives - 1);
+		for (int32 i = 0; i < 9; ++i)
+		{
+			Icon(EIcon::Heart, W / 2 + (i - 4) * 46, H / 2 + 66, 38, i < Left ? Coral : Dim(Cream, .18f));
+		}
+		Words(FString::Printf(TEXT("%d to go"), Left), W / 2, H / 2 + 100, 30, Cream, EAlign::Centre);
 	}
 }
 
-void ANLHud::DrawMenu()
+void ANLHud::DrawFishing()
 {
-	const EScreen Scr = Game->Screen;
-	const float T = GetWorld()->GetRealTimeSeconds();
-	float X = 150, Y = 470, Size = 40, Step = 62;
-	FString Head;
-	const bool bOver = Scr != EScreen::Title;
-	if (bOver)
+	if (!Game->FishState)
 	{
-		Panel(0, 0, W, H, Dim(Ink, Scr == EScreen::Cats ? .35f : .72f));
+		return;
 	}
-	switch (Scr)
+	const float T = GetWorld()->GetRealTimeSeconds(), X = W / 2;
+	if (Game->FishState == 2)
 	{
-	case EScreen::Title:
-		// Shade the left so the words stand out against any sky
-		for (int32 i = 0; i < 48; ++i)
+		Sticker(TEXT("A bite!"), X, 350 + 6 * FMath::Sin(T * 30), 100, Gold, EAlign::Centre, 6);
+	}
+	DrawPrompt(Game->FishState == 1 ? FString(TEXT("Wait for a bite...")) : Game->FishState == 2 ? KeyName("Use") + TEXT("  now!") : TEXT("Hold ") + KeyName("Use") + TEXT(" to pull. Stay with the fish"));
+	if (Game->FishState < 3)
+	{
+		return;
+	}
+	const float L = X + 330, Top = 260, High = 480, Half = Game->PullReach() * High;
+	auto At = [&](float V) { return Top + (1 - V) * High; };
+	const bool bOn = FMath::Abs(Game->Pull - Game->Swim) < Game->PullReach();
+	Glass(L - 18, Top - 18, 146, High + 36, 34, .82f);
+	Round(L, Top, 70, High, 24, Of(0x1E5563));
+	for (int32 i = 0; i < 7; ++i) // Bubbles
+	{
+		const float Up = FMath::Frac(T * (.10f + .02f * i) + i * .37f);
+		Disc(L + 14 + FMath::Frac(i * .618f) * 42, Top + High - 14 - Up * (High - 28), 3 + i % 3, Dim(Cream, .22f * (1 - Up)));
+	}
+	const float From = FMath::Max(Top, At(Game->Pull) - Half), To = FMath::Min(Top + High, At(Game->Pull) + Half);
+	Round(L, From, 70, To - From, 20, bOn ? Dim(Leaf, .92f) : Dim(Cream, .40f));
+	Icon(EIcon::Fish, L + 35, At(Game->Swim), 54, bOn ? Cream : Gold);
+	Round(L + 84, Top, 26, High, 13, Dim(Deep, .7f));
+	const float Reel = FMath::Max(26.f, High * Game->Reeled);
+	Round(L + 84, Top + High - Reel, 26, Reel, 13, Game->Reeled < .25f ? Coral : Gold);
+}
+
+void ANLHud::DrawArcade()
+{
+	const float T = GetWorld()->GetRealTimeSeconds(), FW = 720, FH = 800, X0 = W / 2 - FW / 2, Y0 = 150;
+	const FLinearColor Cyan(.10f, .85f, .95f), Hot(1, .16f, .55f), Dark(.012f, .010f, .040f);
+	Panel(0, 0, W, H, Dim(Deep, .55f));
+	Cell(EIcon::Glow, X0 - 400, -200, FW + 800, H + 400, Dim(Hot, .18f));
+	Sheet(X0 - 40, Y0 - 126, FW + 80, FH + 232, 46, FLinearColor(.075f, .035f, .14f));
+	Round(X0 - 10, Y0 - 10, FW + 20, FH + 20, 22, Hot);
+	Round(X0, Y0, FW, FH, 14, Dark);
+	for (int32 i = 0; i < 46; ++i) // Stars
+	{
+		const float SX = FMath::Frac(i * .6180f), SY = FMath::Frac(i * .381f + T * (.010f + .008f * (i % 3)));
+		Panel(X0 + 8 + SX * (FW - 16), Y0 + 8 + SY * (FH - 16), 3, 3, FLinearColor(.4f, .4f, .8f, .25f + .25f * (i % 3)));
+	}
+	Sticker(TEXT("SARDINE DROP"), W / 2, Y0 - 104, 66, Cyan, EAlign::Centre, 4);
+	Words(FString::Printf(TEXT("%05d"), Game->ArcadeScore), X0 + 20, Y0 + 12, 42, Cream, EAlign::Left, true);
+	Words(FString::Printf(TEXT("Best  %05d"), FMath::Max(Game->ArcadeScore, Game->Save->ArcadeBest)), X0 + FW - 20, Y0 + 18, 27, Gold, EAlign::Right, true);
+	for (int32 i = 0; i < Game->ArcadeLives; ++i)
+	{
+		Icon(EIcon::Heart, X0 + 36 + i * 38, Y0 + 86, 32, Hot);
+	}
+	for (const ANLGame::FDrop& D : Game->Drops)
+	{
+		const float X = X0 + D.X * FW, Y = Y0 + D.Y * FH;
+		if (Y < Y0 + 24 || Y > Y0 + FH - 24)
 		{
-			Panel(i * 26, 0, 26, H, Dim(Ink, .80f * FMath::Square(1 - i / 48.f)));
+			continue;
 		}
-		Words(TEXT("NINE LIVES"), 146, 92, 176, Cream, EAlign::Left, true);
-		Words(TEXT("3"), 146 + Measure(TEXT("NINE LIVES"), 176, true).X + 26, 92, 176, Coral, EAlign::Left, true);
-		Words(TEXT("The Crown Sardine"), 154, 278, 62, Cream, EAlign::Left, true);
-		Words(TEXT("Demo"), 156, 352, 26, Cream);
-		break;
-	case EScreen::Slots: Head = TEXT("Choose a save"); Y = 330; Step = 88; break;
-	case EScreen::Cats: Head = TEXT("Who fell off the truck?"); Y = 250; Step = 60; break;
-	case EScreen::Pause: Head = TEXT("Paused"); Y = 330; break;
-	case EScreen::Settings: Head = TEXT("Settings"); Y = 290; Step = 58; Size = 34; break;
-	case EScreen::Keys: Head = TEXT("Controls"); Y = 230; Step = 45; Size = 27; break;
-	case EScreen::Shop: Head = TEXT("Mabel's back room"); Y = 330; break;
-	case EScreen::Choice: Head = Game->ChoiceTitle; Y = 430; Step = 86; break;
-	case EScreen::Ending: Head = Game->Save->Ending == 1 ? TEXT("The alley owns itself") : TEXT("The landlord"); Y = 860; break;
-	default: break;
-	}
-	if (!Head.IsEmpty())
-	{
-		Words(Head, X, 130, 84, Gold, EAlign::Left, true);
-	}
-	if (Scr == EScreen::Map)
-	{
-		const float Scale = FMath::Min((W - 520) / 33000, (H - 190) / 28500);
-		DrawMap(60, 150, W - 480, H - 210, FVector2D(0, 3000), Scale, true);
-		Words(TEXT("The Litterbox"), 60, 60, 60, Gold, EAlign::Left, true);
-		float K = 170;
-		for (const FSpot& Q : Game->Spots)
+		if (D.Kind == 2) // A cucumber
 		{
-			if (!Q.Letter.IsEmpty() && Q.Shown())
-			{
-				Disc(W - 385, K + 14, 13, Q.Colour);
-				Words(Q.Letter, W - 385, K + 1, 20, Ink, EAlign::Centre, true, false);
-				FString Name = Q.Prompt;
-				Words(Name, W - 360, K, 22, White);
-				K += 38;
-			}
+			Round(X - 36, Y - 14, 72, 28, 14, FLinearColor(.10f, .55f, .12f));
+			Round(X - 30, Y - 11, 60, 7, 3, FLinearColor(.35f, .8f, .25f, .7f));
+			for (int32 i = -1; i < 2; ++i) { Disc(X + i * 18, Y + 3, 3, FLinearColor(.5f, .9f, .3f)); }
 		}
-		Words(FString::Printf(TEXT("Golden sardines   %d of %d"), FMath::CountBits(uint64(uint32(Game->Save->Sardines))), Game->City->Sardines.Num()), W - 398, K + 20, 22, Gold);
-		X = W - 398;
-		Y = H - 130;
-	}
-	if (Scr == EScreen::Choice)
-	{
-		float K = 250;
-		for (const FString& Row : Wrap(Game->ChoiceText, 30, 1000))
+		else
 		{
-			Words(Row, X, K, 30, Cream);
-			K += 40;
-		}
-	}
-	if (Scr == EScreen::Shop)
-	{
-		Words(FString::Printf(TEXT("You have $%d"), Game->Save->Money), X, 240, 32, Cream);
-	}
-	if (Scr == EScreen::Keys)
-	{
-		Words(Game->Capture >= 0 ? TEXT("Press the new key. Esc cancels") : TEXT("Choose an action, then press the new key"), X, H - 100, 22, Gold);
-	}
-	if (Scr == EScreen::Ending)
-	{
-		const UNLSave* G = Game->Save;
-		const FString Rows[] = {
-			FString::Printf(TEXT("Played as %s for %d minutes"), CatKinds[G->CatIndex].Name, FMath::RoundToInt(G->Played / 60)),
-			FString::Printf(TEXT("The bank job was %s"), G->bLoud ? TEXT("heard three streets away") : TEXT("quiet, until it wasn't")),
-			FString::Printf(TEXT("$%d of other people's property broken"), G->Damage),
-			FString::Printf(TEXT("%d opponents sent for a nap"), G->Defeated),
-			FString::Printf(TEXT("%d of %d golden sardines found"), FMath::CountBits(uint64(uint32(G->Sardines))), Game->City->Sardines.Num()),
-			FString(TEXT("Thank you for playing the demo. The street race, the rooftop trial and the sardines are still out there.")) };
-		float K = 300;
-		for (const FString& R : Rows)
-		{
-			Words(R, X, K, 32, Cream);
-			K += 62;
+			if (D.Kind) { Cell(EIcon::Glow, X - 60, Y - 60, 120, 120, Dim(Gold, .45f + .2f * FMath::Sin(T * 12))); }
+			Icon(EIcon::Fish, X, Y, 64, D.Kind ? Gold : FLinearColor(.55f, .72f, .90f));
 		}
 	}
-	for (int32 i = 0; i < Game->Items.Num(); ++i)
+	// The cat, with its mouth open
 	{
-		FMenuItem& M = Game->Items[i];
-		const bool bPick = i == Game->Pick;
-		const float Push = bPick ? 14 + 3 * FMath::Sin(T * 6) : 0;
-		const float Wide = FMath::Max(Measure(M.Label, Size, true).X, M.Value.IsEmpty() ? 0 : 640) + 40;
-		M.Area = FBox2D(FVector2D(X - 20, Y - 6) * S, FVector2D(X + Wide + 20, Y + Step - 10) * S);
-		if (bPick)
+		const float X = X0 + Game->ArcadeX * FW, Y = Y0 + .91f * FH;
+		const FLinearColor C = Game->ArcadeHurt > 0 && FMath::Fmod(T, .12f) < .06f ? White : FLinearColor(1, .42f, .08f);
+		for (const float Side : { -1.f, 1.f })
 		{
-			Panel(X - 20, Y - 6, Wide + 40, Size * 1.35f, Dim(Coral, .88f));
-			Panel(X - 32, Y - 6, 7, Size * 1.35f, Gold);
+			Icon(EIcon::Arrow, X + Side * 25, Y - 34, 40, C); // Ears
 		}
-		Words(M.Label, X + Push, Y - 1, Size, !M.bOn ? Dim(White, .35f) : bPick ? White : Cream, EAlign::Left, true);
-		if (!M.Value.IsEmpty())
+		Disc(X, Y, 42, C);
+		for (const float Side : { -1.f, 1.f })
 		{
-			Words(Game->Capture == i ? TEXT("press a key") : M.Value, X + 640, Y + Size * .12f, Size * .78f, bPick ? White : Gold, EAlign::Right);
+			Disc(X + Side * 16, Y - 10, 9, Cream);
+			Disc(X + Side * 16, Y - 11, 5, Dark);
 		}
-		Y += Step;
+		Disc(X, Y + 16, 11, Dark);
 	}
-	if (Scr == EScreen::Cats)
+	const FString Go = bPadLast ? TEXT("A") : TEXT("Enter"), Out = bPadLast ? TEXT("B") : TEXT("Esc");
+	if (Game->bArcadeOver)
 	{
-		const FCatKind& K = CatKinds[FMath::Clamp(Game->PickedCat, 0, 5)];
-		const float PX = W - 760;
-		Panel(PX - 30, 600, 720, 400, Dim(Ink, .82f));
-		Words(K.Name, PX, 612, 66, Gold, EAlign::Left, true);
-		Words(K.Breed, PX, 688, 24, Teal * 1.8f);
-		float Q = 724;
-		for (const FString& Row : Wrap(K.Bio, 24, 660))
-		{
-			Words(Row, PX, Q, 24, White);
-			Q += 31;
-		}
-		Words(K.Good, PX, 832, 24, FLinearColor(.45f, .85f, .35f));
-		Words(K.Bad, PX + 340, 832, 24, Coral);
-		Words(K.Ability, PX, 880, 32, Gold, EAlign::Left, true);
-		Words(K.AbilityHelp, PX, 924, 23, Cream);
+		Round(X0 + 30, Y0 + 240, FW - 60, 300, 30, Dim(Deep, .92f));
+		Words(Game->bArcadeBest ? TEXT("NEW BEST") : TEXT("GAME OVER"), W / 2, Y0 + 268, 90, Game->bArcadeBest ? Gold : Hot, EAlign::Centre, true);
+		Words(FString::Printf(TEXT("Tickets paid out   +$%d"), Game->ArcadeScore / 20), W / 2, Y0 + 390, 30, Cream, EAlign::Centre);
+		Hints({ { Go, TEXT("Again for $2") }, { Out, TEXT("Leave") } }, W / 2, Y0 + 462, EAlign::Centre, 26);
 	}
-	if (Scr != EScreen::Map && Scr != EScreen::Ending)
+	else if (Game->ArcadeTime < 5)
 	{
-		Words(Scr == EScreen::Title ? TEXT("Arrow keys or mouse to choose, Enter to confirm") : TEXT("Enter  choose        Esc  back"), 150, H - 64, 20, Dim(White, .6f));
+		Words(TEXT("Catch the sardines. Not the cucumbers"), W / 2, Y0 + 330, 32, Cream, EAlign::Centre);
 	}
+	Hints({ { bPadLast ? KeyName("Left") : KeyName("Left") + TEXT(" ") + KeyName("Right"), TEXT("Move") }, { Out, TEXT("Leave") } }, W / 2, Y0 + FH + 36, EAlign::Centre, 24);
 }
